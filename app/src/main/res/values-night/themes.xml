@@ -1,0 +1,7 @@
+<resources>
+    <!-- Base application theme for Jetpack Compose -->
+    <style name="Theme.Cg" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#090B13</item>
+        <item name="android:navigationBarColor">#090B13</item>
+    </style>
+</resources>

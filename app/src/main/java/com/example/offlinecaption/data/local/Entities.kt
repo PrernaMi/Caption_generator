@@ -1,0 +1,31 @@
+package com.example.offlinecaption.data.local
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "projects")
+data class ProjectEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val sourceVideoUri: String,
+    val createdAtEpochMs: Long,
+    val modifiedAtEpochMs: Long,
+    val durationMs: Long,
+    val width: Int,
+    val height: Int,
+    val selectedLanguageCode: String,
+    val selectedModelId: String?,
+    val status: String,
+    val segmentsJson: String,
+    val styleJson: String,
+    val animationJson: String
+)
+
+@Entity(tableName = "model_installations")
+data class ModelInstallationEntity(
+    @PrimaryKey val modelId: String,
+    val installedPath: String?,
+    val status: String,
+    val installedAtEpochMs: Long?,
+    val modelSizeBytes: Long
+)

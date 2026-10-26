@@ -20,9 +20,11 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         maven { url = uri("https://jitpack.io") }
+        maven { url = uri("https://artifactory.appodeal.com/appodeal-public/") }
     }
 }
 
 rootProject.name = "cg"
+
 include(":app")
  

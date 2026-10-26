@@ -38,6 +38,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.offlinecaption.core.theme.PrimaryButtonColor
+import com.example.offlinecaption.core.theme.TextAndIconWhite
 import com.example.offlinecaption.core.theme.VnBackground
 import com.example.offlinecaption.core.theme.VnCyanAccent
 import com.example.offlinecaption.core.theme.VnGold

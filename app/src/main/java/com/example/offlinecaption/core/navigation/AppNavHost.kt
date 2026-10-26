@@ -8,18 +8,27 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.offlinecaption.core.common.AppContainer
+import com.example.offlinecaption.features.animations.AnimationSelectorScreen
+import com.example.offlinecaption.features.captions.FontColorSelectorScreen
 import com.example.offlinecaption.features.editor.EditorScreen
 import com.example.offlinecaption.features.editor.EditorViewModel
+import com.example.offlinecaption.features.export.ExportConfigScreen
+import com.example.offlinecaption.features.export.ExportProgressScreen
+import com.example.offlinecaption.features.history.HistoryScreen
 import com.example.offlinecaption.features.home.HomeScreen
 import com.example.offlinecaption.features.home.HomeViewModel
-import com.example.offlinecaption.features.importvideo.ImportVideoScreen
-import com.example.offlinecaption.features.languages.LanguagesScreen
+import com.example.offlinecaption.features.importvideo.VideoPickerScreen
+import com.example.offlinecaption.features.importvideo.VideoPreviewScreen
+import com.example.offlinecaption.features.languages.LanguageSelectionScreen
 import com.example.offlinecaption.features.languages.LanguagesViewModel
 import com.example.offlinecaption.features.modelmanager.ModelManagerScreen
 import com.example.offlinecaption.features.modelmanager.ModelManagerViewModel
-import com.example.offlinecaption.features.premium.PremiumScreen
-import com.example.offlinecaption.features.settings.SettingsScreen
+import com.example.offlinecaption.features.premium.PremiumPaywallScreen
+import com.example.offlinecaption.features.recognition.GenerationProgressScreen
+import com.example.offlinecaption.features.settings.SettingsStorageScreen
 import com.example.offlinecaption.features.settings.SettingsViewModel
+import java.net.URLDecoder
+import java.nio.charset.StandardCharsets
 
 @Composable
 fun AppNavHost(
@@ -30,26 +39,41 @@ fun AppNavHost(
         navController = navController,
         startDestination = NavDestination.Home.route
     ) {
+        // 1. Home Screen
         composable(NavDestination.Home.route) {
-            val viewModel: HomeViewModel = viewModel(
+            val homeViewModel: HomeViewModel = viewModel(
                 factory = HomeViewModel.provideFactory(container.projectRepository)
             )
             HomeScreen(
-                viewModel = viewModel,
-                onNavigateToImport = {
-                    navController.navigate(NavDestination.ImportVideo.route)
+                viewModel = homeViewModel,
+                onNavigateToNewVideo = {
+                    navController.navigate(NavDestination.VideoPicker.route)
                 },
-                onNavigateToEditor = { projectId ->
-                    navController.navigate(NavDestination.Editor.createRoute(projectId))
+                onNavigateToAutoCaptions = {
+                    navController.navigate(NavDestination.VideoPicker.route)
+                },
+                onNavigateToLanguages = {
+                    navController.navigate(NavDestination.LanguageSelection.createRoute())
+                },
+                onNavigateToStyles = {
+                    val firstProject = homeViewModel.uiState.value.projects.firstOrNull()
+                    if (firstProject != null) {
+                        navController.navigate(NavDestination.FontColorSelector.createRoute(firstProject.id))
+                    } else {
+                        navController.navigate(NavDestination.VideoPicker.route)
+                    }
+                },
+                onNavigateToHistory = {
+                    navController.navigate(NavDestination.History.route)
                 },
                 onNavigateToModels = {
                     navController.navigate(NavDestination.ModelManager.route)
                 },
-                onNavigateToLanguages = {
-                    navController.navigate(NavDestination.Languages.route)
+                onNavigateToEditor = { projectId ->
+                    navController.navigate(NavDestination.Editor.createRoute(projectId))
                 },
                 onNavigateToSettings = {
-                    navController.navigate(NavDestination.Settings.route)
+                    navController.navigate(NavDestination.SettingsStorage.route)
                 },
                 onNavigateToPremium = {
                     navController.navigate(NavDestination.Premium.route)
@@ -57,33 +81,78 @@ fun AppNavHost(
             )
         }
 
-        composable(NavDestination.ImportVideo.route) {
-            val homeViewModel: HomeViewModel = viewModel(
-                factory = HomeViewModel.provideFactory(container.projectRepository)
-            )
-            ImportVideoScreen(
+        // 2. Video Picker Screen
+        composable(NavDestination.VideoPicker.route) {
+            VideoPickerScreen(
                 onBack = { navController.popBackStack() },
-                onCreateProject = { name, uri ->
-                    homeViewModel.createNewProject(name, uri)
-                    navController.popBackStack()
+                onVideoSelected = { uri, name ->
+                    navController.navigate(NavDestination.VideoPreview.createRoute(uri, name))
                 }
             )
         }
 
+        // 3. Video Preview Screen
         composable(
-            route = NavDestination.Editor.route,
-            arguments = listOf(navArgument("projectId") { type = NavType.StringType })
-        ) { backStackEntry ->
-            val projectId = backStackEntry.arguments?.getString("projectId").orEmpty()
-            val viewModel: EditorViewModel = viewModel(
-                factory = EditorViewModel.provideFactory(projectId, container.projectRepository)
+            route = NavDestination.VideoPreview.route,
+            arguments = listOf(
+                navArgument("videoUri") { type = NavType.StringType },
+                navArgument("videoName") { type = NavType.StringType }
             )
-            EditorScreen(
-                viewModel = viewModel,
-                onBack = { navController.popBackStack() }
+        ) { backStackEntry ->
+            val rawUri = backStackEntry.arguments?.getString("videoUri").orEmpty()
+            val rawName = backStackEntry.arguments?.getString("videoName").orEmpty()
+            val uri = URLDecoder.decode(rawUri, StandardCharsets.UTF_8.toString())
+            val name = URLDecoder.decode(rawName, StandardCharsets.UTF_8.toString())
+
+            val homeViewModel: HomeViewModel = viewModel(
+                factory = HomeViewModel.provideFactory(container.projectRepository)
+            )
+
+            VideoPreviewScreen(
+                videoUri = uri,
+                videoName = name,
+                onBack = { navController.popBackStack() },
+                onProceedToLanguages = { vUri, vName ->
+                    homeViewModel.createNewProject(vName, vUri)
+                    navController.navigate(NavDestination.LanguageSelection.createRoute())
+                }
             )
         }
 
+        // 4. Language Selection Screen
+        composable(
+            route = NavDestination.LanguageSelection.route,
+            arguments = listOf(
+                navArgument("projectId") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }
+            )
+        ) { backStackEntry ->
+            val projectId = backStackEntry.arguments?.getString("projectId")
+            val languagesViewModel: LanguagesViewModel = viewModel(
+                factory = LanguagesViewModel.provideFactory(container.languageRepository)
+            )
+            val homeViewModel: HomeViewModel = viewModel(
+                factory = HomeViewModel.provideFactory(container.projectRepository)
+            )
+
+            LanguageSelectionScreen(
+                viewModel = languagesViewModel,
+                projectId = projectId,
+                onBack = { navController.popBackStack() },
+                onLanguageSelected = { langCode ->
+                    val targetId = projectId ?: homeViewModel.uiState.value.projects.firstOrNull()?.id ?: "sample"
+                    navController.navigate(NavDestination.GenerationProgress.createRoute(targetId))
+                },
+                onNavigateToModelManager = {
+                    navController.navigate(NavDestination.ModelManager.route)
+                }
+            )
+        }
+
+        // 5. Model Download Manager Screen
         composable(NavDestination.ModelManager.route) {
             val viewModel: ModelManagerViewModel = viewModel(
                 factory = ModelManagerViewModel.provideFactory(container.modelRepository)
@@ -94,28 +163,145 @@ fun AppNavHost(
             )
         }
 
-        composable(NavDestination.Languages.route) {
-            val viewModel: LanguagesViewModel = viewModel(
-                factory = LanguagesViewModel.provideFactory(container.languageRepository)
+        // 6. Caption Generation Progress Screen
+        composable(
+            route = NavDestination.GenerationProgress.route,
+            arguments = listOf(navArgument("projectId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val projectId = backStackEntry.arguments?.getString("projectId").orEmpty()
+            GenerationProgressScreen(
+                projectId = projectId,
+                onBack = { navController.popBackStack() },
+                onNavigateToEditor = { id ->
+                    navController.navigate(NavDestination.Editor.createRoute(id)) {
+                        popUpTo(NavDestination.Home.route)
+                    }
+                }
             )
-            LanguagesScreen(
+        }
+
+        // 7. Caption Editor Screen
+        composable(
+            route = NavDestination.Editor.route,
+            arguments = listOf(navArgument("projectId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val projectId = backStackEntry.arguments?.getString("projectId").orEmpty()
+            val viewModel: EditorViewModel = viewModel(
+                factory = EditorViewModel.provideFactory(projectId, container.projectRepository)
+            )
+            EditorScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+                onNavigateToStyles = { id ->
+                    navController.navigate(NavDestination.FontColorSelector.createRoute(id))
+                },
+                onNavigateToAnimations = { id ->
+                    navController.navigate(NavDestination.AnimationSelector.createRoute(id))
+                },
+                onNavigateToExport = { id ->
+                    navController.navigate(NavDestination.ExportConfig.createRoute(id))
+                }
+            )
+        }
+
+        // 8. Font & Color Selector Screen
+        composable(
+            route = NavDestination.FontColorSelector.route,
+            arguments = listOf(navArgument("projectId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val projectId = backStackEntry.arguments?.getString("projectId").orEmpty()
+            val viewModel: EditorViewModel = viewModel(
+                factory = EditorViewModel.provideFactory(projectId, container.projectRepository)
+            )
+            FontColorSelectorScreen(
                 viewModel = viewModel,
                 onBack = { navController.popBackStack() }
             )
         }
 
-        composable(NavDestination.Settings.route) {
-            val viewModel: SettingsViewModel = viewModel(
+        // 9. Animation Selector Screen
+        composable(
+            route = NavDestination.AnimationSelector.route,
+            arguments = listOf(navArgument("projectId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val projectId = backStackEntry.arguments?.getString("projectId").orEmpty()
+            val viewModel: EditorViewModel = viewModel(
+                factory = EditorViewModel.provideFactory(projectId, container.projectRepository)
+            )
+            AnimationSelectorScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        // 10. Export Configuration Screen
+        composable(
+            route = NavDestination.ExportConfig.route,
+            arguments = listOf(navArgument("projectId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val projectId = backStackEntry.arguments?.getString("projectId").orEmpty()
+            ExportConfigScreen(
+                projectId = projectId,
+                exportRepository = container.exportRepository,
+                onBack = { navController.popBackStack() },
+                onExportStarted = { jobId ->
+                    navController.navigate(NavDestination.ExportProgress.createRoute(jobId))
+                },
+                onNavigateToPremium = {
+                    navController.navigate(NavDestination.Premium.route)
+                }
+            )
+        }
+
+        // 11. Export Progress & Result Screen
+        composable(
+            route = NavDestination.ExportProgress.route,
+            arguments = listOf(navArgument("jobId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val jobId = backStackEntry.arguments?.getString("jobId").orEmpty()
+            ExportProgressScreen(
+                jobId = jobId,
+                exportRepository = container.exportRepository,
+                onBack = { navController.popBackStack() },
+                onDone = {
+                    navController.popBackStack(NavDestination.Home.route, inclusive = false)
+                }
+            )
+        }
+
+        // 12. Projects & History Screen
+        composable(NavDestination.History.route) {
+            val homeViewModel: HomeViewModel = viewModel(
+                factory = HomeViewModel.provideFactory(container.projectRepository)
+            )
+            HistoryScreen(
+                viewModel = homeViewModel,
+                onBack = { navController.popBackStack() },
+                onNavigateToEditor = { projectId ->
+                    navController.navigate(NavDestination.Editor.createRoute(projectId))
+                },
+                onStartNewProject = {
+                    navController.navigate(NavDestination.VideoPicker.route)
+                }
+            )
+        }
+
+        // 13. Settings & Storage Screen
+        composable(NavDestination.SettingsStorage.route) {
+            val settingsViewModel: SettingsViewModel = viewModel(
                 factory = SettingsViewModel.provideFactory(container.settingsRepository)
             )
-            SettingsScreen(
-                viewModel = viewModel,
+            SettingsStorageScreen(
+                viewModel = settingsViewModel,
+                storageManager = container.storageManager,
                 onBack = { navController.popBackStack() }
             )
         }
 
+        // 14. Premium Paywall Screen
         composable(NavDestination.Premium.route) {
-            PremiumScreen(
+            PremiumPaywallScreen(
+                billingRepository = container.billingRepository,
                 onBack = { navController.popBackStack() }
             )
         }

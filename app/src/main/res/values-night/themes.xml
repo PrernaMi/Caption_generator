@@ -1,7 +1,9 @@
 <resources>
-    <!-- Base application theme for Jetpack Compose -->
+    <!-- Strict Custom Design System - No Material defaults (no purple, no teal) -->
     <style name="Theme.Cg" parent="android:Theme.Material.NoActionBar">
-        <item name="android:statusBarColor">#090B13</item>
-        <item name="android:navigationBarColor">#090B13</item>
+        <item name="android:windowBackground">@color/global_background</item>
+        <item name="android:colorBackground">@color/global_background</item>
+        <item name="android:statusBarColor">@color/global_background</item>
+        <item name="android:navigationBarColor">@color/global_background</item>
     </style>
 </resources>

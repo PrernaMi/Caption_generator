@@ -85,9 +85,7 @@ fun PremiumScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, VnGold, RoundedCornerShape(16.dp)),
+                modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = VnSurfaceVariant),
                 shape = RoundedCornerShape(16.dp)
             ) {
@@ -99,13 +97,13 @@ fun PremiumScreen(
                         modifier = Modifier
                             .size(54.dp)
                             .clip(CircleShape)
-                            .background(VnGold.copy(alpha = 0.2f)),
+                            .background(PrimaryButtonColor),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Diamond,
                             contentDescription = null,
-                            tint = VnGold,
+                            tint = TextAndIconWhite,
                             modifier = Modifier.size(28.dp)
                         )
                     }
@@ -125,9 +123,7 @@ fun PremiumScreen(
             }
 
             Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, VnOutlineLuminous, RoundedCornerShape(14.dp)),
+                modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = VnSurface),
                 shape = RoundedCornerShape(14.dp)
             ) {

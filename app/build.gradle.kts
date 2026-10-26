@@ -95,6 +95,11 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging)
 
+    // Media Processing & Offline STT
+    implementation(libs.ffmpeg.kit.full)
+    implementation(libs.onnxruntime.android)
+    implementation(libs.sherpa.onnx)
+
     // Google Play Billing
     implementation(libs.billing.ktx)
 

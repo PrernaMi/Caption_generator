@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <!-- Strict Custom Design System Palette (ONLY 4 HEX CODES) -->
+    <!-- Global Background (all screens): #17191d -->
+    <color name="global_background">#17191d</color>
+    <!-- Surface/Cards Background: #313339 -->
+    <color name="surface_cards">#313339</color>
+    <!-- Primary Buttons: #2a5ed0 -->
+    <color name="primary_button">#2a5ed0</color>
+    <!-- All Text and Icons: #ffffff (White) -->
+    <color name="text_and_icons">#ffffff</color>
 </resources>

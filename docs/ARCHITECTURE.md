@@ -31,6 +31,7 @@ The application is engineered using **Clean Architecture** combined with the uni
 2. **`core/`**:
    - `common/`: Dependency container ([AppContainer](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/core/common/AppContainer.kt)).
    - `database/`: Room database setup ([AppDatabase](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/core/database/AppDatabase.kt)).
+   - `files/`: On-device storage and cache manager ([StorageManager](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/core/files/StorageManager.kt)).
    - `navigation/`: Type-safe navigation routes and host ([AppNavHost](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/core/navigation/AppNavHost.kt)).
    - `theme/`: Visual Novel cyber-dark theme ([Color](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/core/theme/Color.kt), [Type](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/core/theme/Type.kt), [Theme](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/core/theme/Theme.kt)).
 3. **`domain/`**:
@@ -39,14 +40,21 @@ The application is engineered using **Clean Architecture** combined with the uni
 4. **`data/`**:
    - `local/`: Room entities and DAOs (`ProjectDao`, `ModelInstallationDao`, `ProjectMapper`).
    - `repositories/`: Repository implementations (`LocalProjectRepository`, `OfflineModelRepository`, `StaticLanguageRepository`, `DataStoreSettingsRepository`, `LocalExportRepository`, `PlayBillingRepository`).
-5. **`features/`**:
-   - `home/`: Project list, quick hubs, sample project creator.
-   - `importvideo/`: Video selection & project initialization.
-   - `editor/`: Live subtitle overlay preview, font styling, segment timeline.
-   - `modelmanager/`: Offline speech model catalog, disk storage manager, downloads.
-   - `languages/`: 10+ supported offline languages.
-   - `settings/`: DataStore-backed persistent user preferences.
-   - `premium/`: Pro perks showcase and billing integration placeholder.
+5. **Complete 14 Screens UI (`features/`)**:
+   - `1. Home` ([HomeScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/home/HomeScreen.kt)): App header, prominent New Video action, recent projects, quick action tiles (Auto Captions, Languages, Styles, History), model status badge, and Pro entry.
+   - `2. Video Picker/Import` ([VideoPickerScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/importvideo/VideoPickerScreen.kt)): Photo Picker gallery launcher, format specifications, and sample reels.
+   - `3. Video Preview` ([VideoPreviewScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/importvideo/VideoPreviewScreen.kt)): Media canvas, play/scrub controls, format breakdown (duration, resolution, audio format), and continue action.
+   - `4. Language Selection` ([LanguageSelectionScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/languages/LanguageSelectionScreen.kt)): Searchable list of 10+ languages with offline support badges and confirmation action.
+   - `5. Model Download Manager` ([ModelManagerScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/modelmanager/ModelManagerScreen.kt)): Speech model catalog, memory footprint, disk sizes, download progress, and model deletion.
+   - `6. Caption Generation Progress` ([GenerationProgressScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/recognition/GenerationProgressScreen.kt)): 4-stage pipeline visualization (Audio Extraction, Model Load, Neural Inference, Segment Construction).
+   - `7. Caption Editor` ([EditorScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/editor/EditorScreen.kt)): Video playback canvas with scrub bar, live subtitle overlay preview, editable segments with timestamp adjustments, and action toolbar.
+   - `8. Font & Color Selector` ([FontColorSelectorScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/captions/FontColorSelectorScreen.kt)): Font families, font size slider, primary text colors, karaoke highlight colors, background opacity, and live preview.
+   - `9. Animation Selector` ([AnimationSelectorScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/animations/AnimationSelectorScreen.kt)): Presets (Karaoke Glow, Pop-in, Fade, Typewriter, Bounce, None), speed, active scale multiplier, and live animated preview.
+   - `10. Export Configuration` ([ExportConfigScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/export/ExportScreens.kt)): Resolution choices (720p, 1080p, 4K Pro), subtitle burn-in toggle, SRT/VTT file export, 60fps toggle, and export trigger.
+   - `11. Export Progress & Result` ([ExportProgressScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/export/ExportScreens.kt)): Status card, progress bar, output summary, and completion actions.
+   - `12. Projects & History` ([HistoryScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/history/HistoryScreen.kt)): Searchable project list, subtitle counts, timestamps, and delete actions.
+   - `13. Settings & Storage Management` ([SettingsStorageScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/settings/SettingsStorageScreen.kt)): On-device storage breakdown (models, cache, exports), one-tap cache clear, high contrast, and karaoke preferences.
+   - `14. Premium Paywall` ([PremiumPaywallScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/premium/PremiumPaywallScreen.kt)): Pro perk showcase, pricing tier cards (Monthly / Lifetime), restore purchases, and deferred Play Billing status.
 6. **`ai/` & `media/`**:
    - `ai/engine/SpeechRecognitionEngine`: Decoupled transcription abstraction.
    - `ai/nativebridge/NativeLibraryLoader`: Platform native JNI loader abstraction.

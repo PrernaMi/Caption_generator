@@ -97,9 +97,7 @@ fun ImportVideoScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, VnOutlineLuminous, RoundedCornerShape(16.dp)),
+                modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = VnSurfaceVariant),
                 shape = RoundedCornerShape(16.dp)
             ) {
@@ -111,13 +109,13 @@ fun ImportVideoScreen(
                         modifier = Modifier
                             .size(48.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(VnCyanAccent.copy(alpha = 0.15f)),
+                            .background(PrimaryButtonColor),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.VideoFile,
                             contentDescription = null,
-                            tint = VnCyanAccent,
+                            tint = TextAndIconWhite,
                             modifier = Modifier.size(28.dp)
                         )
                     }
@@ -138,9 +136,7 @@ fun ImportVideoScreen(
             }
 
             Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, VnOutline, RoundedCornerShape(14.dp)),
+                modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = VnSurface),
                 shape = RoundedCornerShape(14.dp)
             ) {

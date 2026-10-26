@@ -18,6 +18,9 @@ room = "2.6.1"
 datastore = "1.1.2"
 okhttp = "4.12.0"
 billing = "7.1.1"
+ffmpegKit = "6.0-2.LTS"
+onnxruntime = "1.20.0"
+sherpaOnnx = "v1.10.37"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -66,6 +69,11 @@ androidx-datastore-preferences = { group = "androidx.datastore", name = "datasto
 # Network / Downloads
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 okhttp-logging = { group = "com.squareup.okhttp3", name = "logging-interceptor", version.ref = "okhttp" }
+
+# Media Processing & Offline STT
+ffmpeg-kit-full = { group = "com.arthenica", name = "ffmpeg-kit-full", version.ref = "ffmpegKit" }
+onnxruntime-android = { group = "com.microsoft.onnxruntime", name = "onnxruntime-android", version.ref = "onnxruntime" }
+sherpa-onnx = { group = "com.github.k2-fsa.sherpa-onnx", name = "sherpa-onnx", version.ref = "sherpaOnnx" }
 
 # Billing
 billing-ktx = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "billing" }

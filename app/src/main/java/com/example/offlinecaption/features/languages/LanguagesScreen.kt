@@ -100,9 +100,7 @@ fun LanguagesScreen(
 
             items(uiState.languages, key = { it.code }) { lang ->
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, VnOutline, RoundedCornerShape(12.dp)),
+                    modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = VnSurface),
                     shape = RoundedCornerShape(12.dp)
                 ) {

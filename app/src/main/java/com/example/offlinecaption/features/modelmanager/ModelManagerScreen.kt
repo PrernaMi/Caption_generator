@@ -1,7 +1,6 @@
 package com.example.offlinecaption.features.modelmanager
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,10 +17,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.CloudDownload
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -52,8 +51,6 @@ import androidx.compose.ui.unit.sp
 import com.example.offlinecaption.core.theme.VnBackground
 import com.example.offlinecaption.core.theme.VnCyanAccent
 import com.example.offlinecaption.core.theme.VnError
-import com.example.offlinecaption.core.theme.VnOutline
-import com.example.offlinecaption.core.theme.VnOutlineLuminous
 import com.example.offlinecaption.core.theme.VnPrimaryViolet
 import com.example.offlinecaption.core.theme.VnSuccess
 import com.example.offlinecaption.core.theme.VnSurface
@@ -94,9 +91,12 @@ fun ModelManagerScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier.size(48.dp)
+                    ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                             contentDescription = "Back",
                             tint = VnTextPrimary
                         )
@@ -113,22 +113,31 @@ fun ModelManagerScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
+                Spacer(modifier = Modifier.height(4.dp))
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, VnOutlineLuminous, RoundedCornerShape(14.dp)),
+                    modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = VnSurfaceVariant),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = "Offline On-Device Inference",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = VnCyanAccent
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Outlined.Memory,
+                                contentDescription = null,
+                                tint = VnCyanAccent,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "On-Device Speech Engine",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = VnCyanAccent
+                            )
+                        }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Models run completely locally using ONNX Runtime / Sherpa. Once downloaded, no internet connection is required for transcription.",
+                            text = "Models run completely locally on your hardware. Once installed, no network connection is ever used for transcription.",
                             style = MaterialTheme.typography.bodySmall,
                             color = VnTextSecondary
                         )
@@ -142,10 +151,9 @@ fun ModelManagerScreen(
                 val isDownloading = item.installation?.status == InstallationStatus.DOWNLOADING
 
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, VnOutline, RoundedCornerShape(14.dp)),
+                    modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = VnSurface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Column(
@@ -191,13 +199,14 @@ fun ModelManagerScreen(
                             if (isInstalled) {
                                 OutlinedButton(
                                     onClick = { viewModel.deleteModel(meta.id) },
+                                    modifier = Modifier.height(48.dp),
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = VnError),
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.Delete,
+                                        imageVector = Icons.Outlined.DeleteOutline,
                                         contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
+                                        modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text("Remove Model")
@@ -205,19 +214,21 @@ fun ModelManagerScreen(
                             } else {
                                 Button(
                                     onClick = { viewModel.downloadModel(meta.id) },
+                                    modifier = Modifier.height(48.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = VnPrimaryViolet),
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.CloudDownload,
+                                        imageVector = Icons.Outlined.CloudDownload,
                                         contentDescription = null,
                                         tint = Color.White,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(20.dp)
                                     )
-                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = if (isDownloading) "Downloading..." else "Download",
-                                        color = Color.White
+                                        text = if (isDownloading) "Downloading..." else "Download Model",
+                                        color = Color.White,
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                                     )
                                 }
                             }

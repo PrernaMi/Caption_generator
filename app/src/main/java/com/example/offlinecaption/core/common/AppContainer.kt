@@ -34,6 +34,7 @@ interface AppContainer {
     val exportRepository: ExportRepository
     val billingRepository: BillingRepository
     val nativeLibraryLoader: NativeLibraryLoader
+    val storageManager: com.example.offlinecaption.core.files.StorageManager
 }
 
 class DefaultAppContainer(private val context: Context) : AppContainer {
@@ -75,5 +76,9 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
 
     override val nativeLibraryLoader: NativeLibraryLoader by lazy {
         DefaultNativeLibraryLoader()
+    }
+
+    override val storageManager: com.example.offlinecaption.core.files.StorageManager by lazy {
+        com.example.offlinecaption.core.files.StorageManager(context)
     }
 }

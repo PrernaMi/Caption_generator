@@ -195,11 +195,20 @@ fun AppNavHost(
                 onNavigateToStyles = { id ->
                     navController.navigate(NavDestination.FontColorSelector.createRoute(id))
                 },
+                onNavigateToFontSelection = { id ->
+                    navController.navigate(NavDestination.FontColorSelector.createRoute(id))
+                },
+                onNavigateToColorSelection = { id ->
+                    navController.navigate(NavDestination.FontColorSelector.createRoute(id))
+                },
                 onNavigateToAnimations = { id ->
                     navController.navigate(NavDestination.AnimationSelector.createRoute(id))
                 },
                 onNavigateToExport = { id ->
                     navController.navigate(NavDestination.ExportConfig.createRoute(id))
+                },
+                onGenerateCaptions = { id ->
+                    navController.navigate(NavDestination.GenerationProgress.createRoute(id))
                 }
             )
         }

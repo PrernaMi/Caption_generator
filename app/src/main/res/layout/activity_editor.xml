@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/global_background">
+
+    <!-- Top Bar -->
+    <androidx.appcompat.widget.Toolbar
+        android:id="@+id/toolbarEditor"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:background="@color/global_background"
+        app:title="Video Editor"
+        app:titleTextColor="@color/text_and_icons"
+        app:navigationIcon="@drawable/ic_back" />
+
+    <!-- Centered 9:16 Video Player Reel Container -->
+    <FrameLayout
+        android:id="@+id/framePlayerCenterArea"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:padding="16dp">
+
+        <FrameLayout
+            android:id="@+id/framePlayerReel"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_card_player"
+            android:clipToOutline="true">
+
+            <!-- Media3 PlayerView for Vertical Reels -->
+            <androidx.media3.ui.PlayerView
+                android:id="@+id/playerView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                app:use_controller="false"
+                app:resize_mode="zoom" />
+
+            <!-- Subtitle Preview Text -->
+            <TextView
+                android:id="@+id/tvSubtitlePreview"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|center_horizontal"
+                android:layout_marginBottom="36dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:paddingLeft="14dp"
+                android:paddingRight="14dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:background="@drawable/bg_card_surface"
+                android:text="Offline AI Captions"
+                android:textColor="@color/text_and_icons"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:gravity="center" />
+
+            <!-- Center Play/Pause Overlay -->
+            <ImageButton
+                android:id="@+id/btnPlayPause"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_circle_primary"
+                android:contentDescription="Play or Pause"
+                android:src="@android:drawable/ic_media_play" />
+        </FrameLayout>
+    </FrameLayout>
+
+    <!-- Bottom Panel: Styling Options Horizontal Scrolling Area -->
+    <LinearLayout
+        android:id="@+id/layoutStylingSection"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Styling Options"
+            android:textColor="@color/text_and_icons"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:paddingLeft="16dp"
+            android:paddingRight="16dp"
+            android:paddingBottom="6dp" />
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none"
+            android:paddingLeft="16dp"
+            android:paddingRight="16dp"
+            android:clipToPadding="false">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <!-- 1. Font Selection Card (Background #313339, 0dp elevation, 0dp stroke) -->
+                <LinearLayout
+                    android:id="@+id/cardFontSelection"
+                    android:layout_width="140dp"
+                    android:layout_height="88dp"
+                    android:layout_marginEnd="12dp"
+                    android:background="@drawable/bg_card_surface"
+                    android:orientation="vertical"
+                    android:padding="12dp"
+                    android:gravity="center_vertical"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Font Selection"
+                        android:textColor="@color/text_and_icons"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Sans-Serif / Bold"
+                        android:textColor="@color/text_and_icons"
+                        android:alpha="0.75"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <!-- 2. Color Selection Card (Background #313339, 0dp elevation, 0dp stroke) -->
+                <LinearLayout
+                    android:id="@+id/cardColorSelection"
+                    android:layout_width="140dp"
+                    android:layout_height="88dp"
+                    android:layout_marginEnd="12dp"
+                    android:background="@drawable/bg_card_surface"
+                    android:orientation="vertical"
+                    android:padding="12dp"
+                    android:gravity="center_vertical"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Color Selection"
+                        android:textColor="@color/text_and_icons"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Text &amp; Highlight"
+                        android:textColor="@color/text_and_icons"
+                        android:alpha="0.75"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <!-- 3. Animation Card (Background #313339, 0dp elevation, 0dp stroke) -->
+                <LinearLayout
+                    android:id="@+id/cardAnimationSelection"
+                    android:layout_width="140dp"
+                    android:layout_height="88dp"
+                    android:background="@drawable/bg_card_surface"
+                    android:orientation="vertical"
+                    android:padding="12dp"
+                    android:gravity="center_vertical"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Animation Style"
+                        android:textColor="@color/text_and_icons"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Fade / Pop / Wave"
+                        android:textColor="@color/text_and_icons"
+                        android:alpha="0.75"
+                        android:textSize="11sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </HorizontalScrollView>
+    </LinearLayout>
+
+    <!-- Action Button: Generate Captions (#2a5ed0 with white text, 0dp elevation) -->
+    <Button
+        android:id="@+id/btnGenerateCaptions"
+        android:layout_width="match_parent"
+        android:layout_height="54dp"
+        android:layout_margin="16dp"
+        android:text="Generate Captions"
+        android:textColor="@color/text_and_icons"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:background="@drawable/bg_button_primary"
+        android:elevation="0dp"
+        android:stateListAnimator="@null" />
+
+</LinearLayout>

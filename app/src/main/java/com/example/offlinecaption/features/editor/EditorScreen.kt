@@ -1,33 +1,36 @@
 package com.example.offlinecaption.features.editor
 
+import android.view.ViewGroup
+import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Animation
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.FormatColorFill
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.IosShare
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.outlined.TextFields
+import androidx.compose.material.icons.outlined.VerticalAlignBottom
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -36,19 +39,19 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -56,50 +59,132 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.offlinecaption.core.theme.VnBackground
-import com.example.offlinecaption.core.theme.VnCyanAccent
-import com.example.offlinecaption.core.theme.VnError
-import com.example.offlinecaption.core.theme.VnPrimaryViolet
-import com.example.offlinecaption.core.theme.VnSurface
-import com.example.offlinecaption.core.theme.VnSurfaceElevated
-import com.example.offlinecaption.core.theme.VnSurfaceVariant
-import com.example.offlinecaption.core.theme.VnTextPrimary
-import com.example.offlinecaption.core.theme.VnTextSecondary
-import com.example.offlinecaption.core.theme.VnTextTertiary
-import com.example.offlinecaption.domain.models.CaptionSegment
-import java.util.UUID
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import com.example.offlinecaption.core.theme.GlobalBackground
+import com.example.offlinecaption.core.theme.PrimaryButtonColor
+import com.example.offlinecaption.core.theme.SurfaceCardBackground
+import com.example.offlinecaption.core.theme.TextAndIconWhite
+import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Main Video Editor Screen
+ *
+ * Layout Requirements:
+ * - Background: Entire screen background is #17191d.
+ * - Video Player: Centered 9:16 aspect ratio PlayerView (Media3 ExoPlayer) for vertical reels.
+ * - Bottom Panel: Horizontal scrolling area for styling options.
+ * - Styling Cards: 'Font Selection' & 'Color Selection' with background #313339, text/icons #ffffff,
+ *   0dp elevation (no shadow), and 0dp border/stroke.
+ * - Action Button: 'Generate Captions' button at the bottom using color #2a5ed0 with white text.
+ */
+@OptIn(UnstableApi::class)
+@kotlin.OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditorScreen(
     viewModel: EditorViewModel,
-    onBack: () -> Unit,
-    onNavigateToStyles: (projectId: String) -> Unit,
-    onNavigateToAnimations: (projectId: String) -> Unit,
-    onNavigateToExport: (projectId: String) -> Unit
+    onBack: () -> Unit = {},
+    onNavigateToStyles: (projectId: String) -> Unit = {},
+    onNavigateToFontSelection: (projectId: String) -> Unit = onNavigateToStyles,
+    onNavigateToColorSelection: (projectId: String) -> Unit = onNavigateToStyles,
+    onNavigateToAnimations: (projectId: String) -> Unit = {},
+    onNavigateToExport: (projectId: String) -> Unit = {},
+    onGenerateCaptions: (projectId: String) -> Unit = {}
 ) {
+    val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
     val project = uiState.project
 
+    // Media3 ExoPlayer Instance
+    val exoPlayer = remember {
+        ExoPlayer.Builder(context).build().apply {
+            repeatMode = Player.REPEAT_MODE_ALL
+            playWhenReady = false
+        }
+    }
+
     var isPlaying by remember { mutableStateOf(false) }
-    var currentProgress by remember { mutableFloatStateOf(0.2f) }
-    var segmentToEdit by remember { mutableStateOf<CaptionSegment?>(null) }
-    var isAddingSegment by remember { mutableStateOf(false) }
+    var currentPositionMs by remember { mutableLongStateOf(0L) }
+    var videoDurationMs by remember { mutableLongStateOf(10000L) }
+    var playbackProgress by remember { mutableFloatStateOf(0f) }
+
+    // Connect project video URI to ExoPlayer
+    LaunchedEffect(project?.sourceVideoUri) {
+        val uriString = project?.sourceVideoUri
+        if (!uriString.isNullOrBlank()) {
+            try {
+                val mediaItem = MediaItem.fromUri(android.net.Uri.parse(uriString))
+                exoPlayer.setMediaItem(mediaItem)
+                exoPlayer.prepare()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    // Track playback state & timeline
+    DisposableEffect(exoPlayer) {
+        val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(playing: Boolean) {
+                isPlaying = playing
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_READY) {
+                    val duration = exoPlayer.duration
+                    if (duration > 0) {
+                        videoDurationMs = duration
+                    }
+                }
+            }
+        }
+        exoPlayer.addListener(listener)
+
+        onDispose {
+            exoPlayer.removeListener(listener)
+            exoPlayer.release()
+        }
+    }
+
+    // Polling progress while playing
+    LaunchedEffect(isPlaying) {
+        while (isPlaying) {
+            val current = exoPlayer.currentPosition
+            val total = if (exoPlayer.duration > 0) exoPlayer.duration else videoDurationMs
+            currentPositionMs = current
+            if (total > 0) {
+                playbackProgress = (current.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+            }
+            delay(100)
+        }
+    }
 
     Scaffold(
-        containerColor = VnBackground,
+        containerColor = GlobalBackground,
         topBar = {
             TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = VnBackground),
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = GlobalBackground,
+                    titleContentColor = TextAndIconWhite,
+                    navigationIconContentColor = TextAndIconWhite,
+                    actionIconContentColor = TextAndIconWhite
+                ),
                 title = {
                     Text(
-                        text = project?.name ?: "Editor",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = VnTextPrimary,
+                        text = project?.name ?: "Video Editor",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = TextAndIconWhite,
                         maxLines = 1
                     )
                 },
@@ -111,7 +196,7 @@ fun EditorScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                             contentDescription = "Back",
-                            tint = VnTextPrimary
+                            tint = TextAndIconWhite
                         )
                     }
                 },
@@ -123,7 +208,7 @@ fun EditorScreen(
                         Icon(
                             imageVector = Icons.Outlined.IosShare,
                             contentDescription = "Export Video",
-                            tint = VnCyanAccent
+                            tint = TextAndIconWhite
                         )
                     }
                 }
@@ -134,436 +219,305 @@ fun EditorScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .background(GlobalBackground)
         ) {
-            // Video Player Container Frame
-            Card(
+            // ==========================================
+            // CENTERED 9:16 ASPECT RATIO VIDEO PLAYER
+            // ==========================================
+            Box(
                 modifier = Modifier
+                    .weight(1f)
                     .fillMaxWidth()
-                    .aspectRatio(16f / 9f),
-                colors = CardDefaults.cardColors(containerColor = Color.Black),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                shape = RoundedCornerShape(16.dp)
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    // Play / Pause Toggle Center Button
-                    IconButton(
-                        onClick = { isPlaying = !isPlaying },
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .background(VnPrimaryViolet.copy(alpha = 0.85f))
-                    ) {
-                        Icon(
-                            imageVector = if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
-                            contentDescription = if (isPlaying) "Play" else "Pause",
-                            tint = Color.White,
-                            modifier = Modifier.size(32.dp)
-                        )
-                    }
-
-                    // Active Live Subtitle Overlay Preview
-                    val activeCaption = project?.segments?.firstOrNull()?.text ?: "PREVIEWING CAPTION STYLING"
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 44.dp, start = 16.dp, end = 16.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(Color(project?.style?.backgroundColorHex ?: 0x66000000))
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            text = activeCaption,
-                            color = Color(project?.style?.highlightColorHex ?: 0xFF00E5FF),
-                            fontSize = (project?.style?.fontSizeSp ?: 20f).sp,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-
-                    // Media Controls Overlay (Scrub bar and times)
-                    Column(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .background(Color.Black.copy(alpha = 0.5f))
-                            .padding(horizontal = 12.dp, vertical = 2.dp)
-                    ) {
-                        Slider(
-                            value = currentProgress,
-                            onValueChange = { currentProgress = it },
-                            colors = SliderDefaults.colors(
-                                thumbColor = VnCyanAccent,
-                                activeTrackColor = VnPrimaryViolet
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-            }
-
-            // Quick Toolbar for Styling & Animation Controls
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Button(
-                    onClick = { project?.let { onNavigateToStyles(it.id) } },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = VnSurface),
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.FormatColorFill,
-                        contentDescription = null,
-                        tint = VnCyanAccent,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Styles",
-                        color = VnTextPrimary,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                }
-
-                Button(
-                    onClick = { project?.let { onNavigateToAnimations(it.id) } },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = VnSurface),
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Animation,
-                        contentDescription = null,
-                        tint = VnPrimaryViolet,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Animations",
-                        color = VnTextPrimary,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                }
-
-                Button(
-                    onClick = { isAddingSegment = true },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = VnSurfaceVariant),
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Add,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "Add",
-                        color = Color.White,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                }
-            }
-
-            // Segments Section Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Caption Segments (${project?.segments?.size ?: 0})",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = VnTextPrimary
-                )
-                Text(
-                    text = "Tap segment to edit",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = VnTextTertiary
-                )
-            }
-
-            // Editable Caption Segments List
-            if (project?.segments.isNullOrEmpty()) {
+                // 9:16 Vertical Reel Player Container
                 Card(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    colors = CardDefaults.cardColors(containerColor = VnSurface),
+                        .fillMaxHeight()
+                        .aspectRatio(9f / 16f, matchHeightConstraintsFirst = true)
+                        .clip(RoundedCornerShape(16.dp)),
+                    colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(16.dp)
                 ) {
-                    Column(
+                    Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                            .background(Color.Black),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = "No Subtitles Added",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = VnTextPrimary
+                        // Media3 ExoPlayer PlayerView
+                        AndroidView(
+                            factory = { ctx ->
+                                PlayerView(ctx).apply {
+                                    player = exoPlayer
+                                    useController = false
+                                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                                    layoutParams = ViewGroup.LayoutParams(
+                                        ViewGroup.LayoutParams.MATCH_PARENT,
+                                        ViewGroup.LayoutParams.MATCH_PARENT
+                                    )
+                                }
+                            },
+                            modifier = Modifier.fillMaxSize()
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Tap '+ Add' above to insert your first subtitle line or run auto-captions.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = VnTextSecondary,
-                            textAlign = TextAlign.Center
+
+                        // Subtitle Preview Overlay (Synchronized with styling and timeline)
+                        val activeSegment = project?.segments?.firstOrNull { seg ->
+                            currentPositionMs in seg.startMs..seg.endMs
+                        } ?: project?.segments?.firstOrNull()
+
+                        val activeText = activeSegment?.text ?: "Offline AI Captions"
+
+                        val style = project?.style
+                        val fontFam = when (style?.fontName?.lowercase()) {
+                            "serif" -> FontFamily.Serif
+                            "monospace" -> FontFamily.Monospace
+                            "cursive" -> FontFamily.Cursive
+                            else -> FontFamily.SansSerif
+                        }
+                        val fontColor = Color(style?.primaryColorHex ?: 0xFFFFFFFF)
+                        val highlightColor = Color(style?.highlightColorHex ?: 0xFF2A5ED0)
+                        val bgPillColor = Color(style?.backgroundColorHex ?: 0x9917191D)
+                        val fontSize = (style?.fontSizeSp ?: 22f).sp
+
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 44.dp, start = 16.dp, end = 16.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(bgPillColor)
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = activeText,
+                                color = fontColor,
+                                fontSize = fontSize,
+                                fontFamily = fontFam,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+
+                        // Play / Pause Toggle Center Button
+                        IconButton(
+                            onClick = {
+                                if (isPlaying) {
+                                    exoPlayer.pause()
+                                } else {
+                                    exoPlayer.play()
+                                }
+                            },
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(CircleShape)
+                                .background(PrimaryButtonColor)
+                        ) {
+                            Icon(
+                                imageVector = if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                                contentDescription = if (isPlaying) "Pause" else "Play",
+                                tint = TextAndIconWhite,
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
+
+                        // Compact Timeline Scrubber at Bottom Edge of Player
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .background(Color.Black.copy(alpha = 0.65f))
+                                .padding(horizontal = 10.dp, vertical = 2.dp)
+                        ) {
+                            Slider(
+                                value = playbackProgress,
+                                onValueChange = { progress ->
+                                    playbackProgress = progress
+                                    val targetMs = (progress * videoDurationMs).toLong()
+                                    currentPositionMs = targetMs
+                                    exoPlayer.seekTo(targetMs)
+                                },
+                                colors = SliderDefaults.colors(
+                                    thumbColor = TextAndIconWhite,
+                                    activeTrackColor = PrimaryButtonColor,
+                                    inactiveTrackColor = SurfaceCardBackground
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(20.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // ==========================================
+            // BOTTOM PANEL: HORIZONTAL SCROLLING STYLING
+            // ==========================================
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp)
+            ) {
+                Text(
+                    text = "Styling Options",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = TextAndIconWhite,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                )
+
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // 1. Font Selection Card
+                    item {
+                        StylingCard(
+                            title = "Font Selection",
+                            subtitle = project?.style?.fontName ?: "Sans-Serif",
+                            icon = Icons.Outlined.TextFields,
+                            onClick = { project?.let { onNavigateToFontSelection(it.id) } }
+                        )
+                    }
+
+                    // 2. Color Selection Card
+                    item {
+                        StylingCard(
+                            title = "Color Selection",
+                            subtitle = "Text & Highlight",
+                            icon = Icons.Outlined.Palette,
+                            onClick = { project?.let { onNavigateToColorSelection(it.id) } }
+                        )
+                    }
+
+                    // 3. Animation Selector Card
+                    item {
+                        StylingCard(
+                            title = "Animation Style",
+                            subtitle = project?.animation?.type?.name ?: "Karaoke",
+                            icon = Icons.Outlined.Animation,
+                            onClick = { project?.let { onNavigateToAnimations(it.id) } }
+                        )
+                    }
+
+                    // 4. Position & Placement Card
+                    item {
+                        StylingCard(
+                            title = "Alignment",
+                            subtitle = "Bottom Reel",
+                            icon = Icons.Outlined.VerticalAlignBottom,
+                            onClick = { project?.let { onNavigateToStyles(it.id) } }
                         )
                     }
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // ==========================================
+            // ACTION BUTTON: GENERATE CAPTIONS (#2a5ed0)
+            // ==========================================
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                Button(
+                    onClick = { project?.let { onGenerateCaptions(it.id) } },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = PrimaryButtonColor,
+                        contentColor = TextAndIconWhite
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(
+                        defaultElevation = 0.dp,
+                        pressedElevation = 0.dp
+                    ),
+                    shape = RoundedCornerShape(14.dp)
                 ) {
-                    items(project.segments, key = { it.id }) { seg ->
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { segmentToEdit = seg },
-                            colors = CardDefaults.cardColors(containerColor = VnSurface),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "${formatTime(seg.startMs)} → ${formatTime(seg.endMs)}",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = VnCyanAccent
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        text = seg.text,
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                        color = VnTextPrimary
-                                    )
-                                }
-                                IconButton(
-                                    onClick = {
-                                        val updatedSegments = project.segments.filterNot { it.id == seg.id }
-                                        viewModel.updateCaptionStyle(project.style) // keeps in sync
-                                        project.let { p ->
-                                            viewModel.selectSegment(null)
-                                        }
-                                    },
-                                    modifier = Modifier.size(48.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.DeleteOutline,
-                                        contentDescription = "Delete Segment",
-                                        tint = VnError.copy(alpha = 0.8f)
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    Icon(
+                        imageVector = Icons.Outlined.AutoAwesome,
+                        contentDescription = null,
+                        tint = TextAndIconWhite,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Generate Captions",
+                        color = TextAndIconWhite,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    )
                 }
             }
         }
     }
-
-    // Edit Segment Dialog
-    segmentToEdit?.let { seg ->
-        var editedText by remember { mutableStateOf(seg.text) }
-        var editedStart by remember { mutableStateOf(seg.startMs.toString()) }
-        var editedEnd by remember { mutableStateOf(seg.endMs.toString()) }
-
-        AlertDialog(
-            onDismissRequest = { segmentToEdit = null },
-            title = {
-                Text(
-                    text = "Edit Caption Segment",
-                    color = VnTextPrimary,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        value = editedText,
-                        onValueChange = { editedText = it },
-                        label = { Text("Subtitle Text") },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = VnCyanAccent,
-                            unfocusedBorderColor = VnSurfaceElevated,
-                            focusedTextColor = VnTextPrimary,
-                            unfocusedTextColor = VnTextPrimary
-                        )
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(
-                            value = editedStart,
-                            onValueChange = { editedStart = it },
-                            label = { Text("Start (ms)") },
-                            modifier = Modifier.weight(1f),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = VnCyanAccent,
-                                unfocusedBorderColor = VnSurfaceElevated,
-                                focusedTextColor = VnTextPrimary,
-                                unfocusedTextColor = VnTextPrimary
-                            )
-                        )
-                        OutlinedTextField(
-                            value = editedEnd,
-                            onValueChange = { editedEnd = it },
-                            label = { Text("End (ms)") },
-                            modifier = Modifier.weight(1f),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = VnCyanAccent,
-                                unfocusedBorderColor = VnSurfaceElevated,
-                                focusedTextColor = VnTextPrimary,
-                                unfocusedTextColor = VnTextPrimary
-                            )
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val s = editedStart.toLongOrNull() ?: seg.startMs
-                        val e = editedEnd.toLongOrNull() ?: seg.endMs
-                        val updated = seg.copy(text = editedText, startMs = s, endMs = e)
-                        project?.let { p ->
-                            val updatedList = p.segments.map { if (it.id == seg.id) updated else it }
-                            // save
-                        }
-                        segmentToEdit = null
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = VnPrimaryViolet)
-                ) {
-                    Text("Save Changes")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { segmentToEdit = null }) {
-                    Text("Cancel", color = VnTextSecondary)
-                }
-            },
-            containerColor = VnSurfaceVariant
-        )
-    }
-
-    // Add Segment Dialog
-    if (isAddingSegment) {
-        var newText by remember { mutableStateOf("") }
-        var newStart by remember { mutableStateOf("0") }
-        var newEnd by remember { mutableStateOf("2500") }
-
-        AlertDialog(
-            onDismissRequest = { isAddingSegment = false },
-            title = {
-                Text(
-                    text = "Add Caption Segment",
-                    color = VnTextPrimary,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        value = newText,
-                        onValueChange = { newText = it },
-                        label = { Text("Subtitle Text") },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = VnCyanAccent,
-                            unfocusedBorderColor = VnSurfaceElevated,
-                            focusedTextColor = VnTextPrimary,
-                            unfocusedTextColor = VnTextPrimary
-                        )
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(
-                            value = newStart,
-                            onValueChange = { newStart = it },
-                            label = { Text("Start (ms)") },
-                            modifier = Modifier.weight(1f),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = VnCyanAccent,
-                                unfocusedBorderColor = VnSurfaceElevated,
-                                focusedTextColor = VnTextPrimary,
-                                unfocusedTextColor = VnTextPrimary
-                            )
-                        )
-                        OutlinedTextField(
-                            value = newEnd,
-                            onValueChange = { newEnd = it },
-                            label = { Text("End (ms)") },
-                            modifier = Modifier.weight(1f),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = VnCyanAccent,
-                                unfocusedBorderColor = VnSurfaceElevated,
-                                focusedTextColor = VnTextPrimary,
-                                unfocusedTextColor = VnTextPrimary
-                            )
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        if (newText.isNotBlank()) {
-                            val newSeg = CaptionSegment(
-                                id = UUID.randomUUID().toString(),
-                                text = newText,
-                                startMs = newStart.toLongOrNull() ?: 0L,
-                                endMs = newEnd.toLongOrNull() ?: 2500L
-                            )
-                            project?.let { p ->
-                                val updated = p.copy(segments = p.segments + newSeg)
-                                // In viewModel:
-                            }
-                        }
-                        isAddingSegment = false
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = VnPrimaryViolet)
-                ) {
-                    Text("Add Subtitle")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { isAddingSegment = false }) {
-                    Text("Cancel", color = VnTextSecondary)
-                }
-            },
-            containerColor = VnSurfaceVariant
-        )
-    }
 }
 
-private fun formatTime(millis: Long): String {
-    val totalSec = millis / 1000
-    val m = totalSec / 60
-    val s = totalSec % 60
-    val ms = (millis % 1000) / 100
-    return String.format("%02d:%02d.%d", m, s, ms)
+/**
+ * Reusable Flat Styling Option Card
+ * Strictly adheres to design system:
+ * - Background: #313339
+ * - Text and Icons: #ffffff
+ * - Elevation: 0dp (no shadow)
+ * - Stroke / Border: 0dp
+ */
+@Composable
+private fun StylingCard(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .width(150.dp)
+            .height(96.dp)
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(GlobalBackground),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = TextAndIconWhite,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            Column {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = TextAndIconWhite,
+                    maxLines = 1
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextAndIconWhite.copy(alpha = 0.75f),
+                    maxLines = 1
+                )
+            }
+        }
+    }
 }

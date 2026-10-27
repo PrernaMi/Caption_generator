@@ -24,6 +24,7 @@ import com.example.offlinecaption.features.languages.LanguagesViewModel
 import com.example.offlinecaption.features.modelmanager.ModelManagerScreen
 import com.example.offlinecaption.features.modelmanager.ModelManagerViewModel
 import com.example.offlinecaption.features.premium.PremiumPaywallScreen
+import com.example.offlinecaption.features.recognition.CaptionGenerationViewModel
 import com.example.offlinecaption.features.recognition.GenerationProgressScreen
 import com.example.offlinecaption.features.settings.SettingsStorageScreen
 import com.example.offlinecaption.features.settings.SettingsViewModel
@@ -169,8 +170,18 @@ fun AppNavHost(
             arguments = listOf(navArgument("projectId") { type = NavType.StringType })
         ) { backStackEntry ->
             val projectId = backStackEntry.arguments?.getString("projectId").orEmpty()
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val generationViewModel: CaptionGenerationViewModel = viewModel(
+                factory = CaptionGenerationViewModel.provideFactory(
+                    projectId = projectId,
+                    projectRepository = container.projectRepository,
+                    audioExtractor = container.audioExtractor,
+                    context = context.applicationContext
+                )
+            )
             GenerationProgressScreen(
                 projectId = projectId,
+                viewModel = generationViewModel,
                 onBack = { navController.popBackStack() },
                 onNavigateToEditor = { id ->
                     navController.navigate(NavDestination.Editor.createRoute(id)) {

@@ -1,5 +1,10 @@
 package com.example.offlinecaption.features.recognition
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,10 +23,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Audiotrack
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.Timeline
@@ -41,53 +48,75 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.example.offlinecaption.core.theme.VnBackground
-import com.example.offlinecaption.core.theme.VnCyanAccent
-import com.example.offlinecaption.core.theme.VnPrimaryViolet
-import com.example.offlinecaption.core.theme.VnSuccess
-import com.example.offlinecaption.core.theme.VnSurface
-import com.example.offlinecaption.core.theme.VnSurfaceElevated
-import com.example.offlinecaption.core.theme.VnSurfaceVariant
-import com.example.offlinecaption.core.theme.VnTextPrimary
-import com.example.offlinecaption.core.theme.VnTextSecondary
-import com.example.offlinecaption.core.theme.VnTextTertiary
+import com.example.offlinecaption.core.theme.GlobalBackground
+import com.example.offlinecaption.core.theme.PrimaryButtonColor
+import com.example.offlinecaption.core.theme.SurfaceCardBackground
+import com.example.offlinecaption.core.theme.TextAndIconWhite
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GenerationProgressScreen(
     projectId: String,
+    viewModel: CaptionGenerationViewModel,
     onBack: () -> Unit,
     onNavigateToEditor: (projectId: String) -> Unit
 ) {
+    val uiState by viewModel.uiState.collectAsState()
+
+    // Kick off generation as soon as this screen is shown
+    LaunchedEffect(projectId) {
+        viewModel.startGeneration()
+    }
+
+    // Navigate to editor automatically when generation completes
+    LaunchedEffect(uiState.isComplete) {
+        if (uiState.isComplete) {
+            val doneId = uiState.completedProjectId ?: projectId
+            onNavigateToEditor(doneId)
+        }
+    }
+
+    val animatedProgress by animateFloatAsState(
+        targetValue = uiState.overallProgress,
+        animationSpec = tween(durationMillis = 400),
+        label = "progress_anim"
+    )
+
     Scaffold(
-        containerColor = VnBackground,
+        containerColor = GlobalBackground,
         topBar = {
             TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = VnBackground),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = GlobalBackground),
                 title = {
                     Text(
-                        text = "Generating Captions",
+                        text = if (uiState.isComplete) "Captions Ready!" else "Generating Captions",
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = VnTextPrimary
+                        color = TextAndIconWhite
                     )
                 },
                 navigationIcon = {
                     IconButton(
-                        onClick = onBack,
+                        onClick = {
+                            viewModel.cancelGeneration()
+                            onBack()
+                        },
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                             contentDescription = "Back",
-                            tint = VnTextPrimary
+                            tint = TextAndIconWhite
                         )
                     }
                 }
@@ -106,12 +135,12 @@ fun GenerationProgressScreen(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Header Progress Card
+                // ── Main Progress Card ──────────────────────────────────────
                 item {
                     Spacer(modifier = Modifier.height(4.dp))
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = VnSurfaceVariant),
+                        colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                         shape = RoundedCornerShape(16.dp)
                     ) {
@@ -123,46 +152,86 @@ fun GenerationProgressScreen(
                                 modifier = Modifier
                                     .size(72.dp)
                                     .clip(CircleShape)
-                                    .background(VnPrimaryViolet.copy(alpha = 0.15f)),
+                                    .background(PrimaryButtonColor.copy(alpha = 0.15f)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                CircularProgressIndicator(
-                                    color = VnCyanAccent,
-                                    strokeWidth = 3.dp,
-                                    modifier = Modifier.size(44.dp)
+                                when {
+                                    uiState.isComplete -> Icon(
+                                        imageVector = Icons.Outlined.CheckCircle,
+                                        contentDescription = null,
+                                        tint = PrimaryButtonColor,
+                                        modifier = Modifier.size(44.dp)
+                                    )
+                                    uiState.isError -> Icon(
+                                        imageVector = Icons.Outlined.ErrorOutline,
+                                        contentDescription = null,
+                                        tint = Color(0xFFE57373),
+                                        modifier = Modifier.size(44.dp)
+                                    )
+                                    else -> CircularProgressIndicator(
+                                        color = PrimaryButtonColor,
+                                        strokeWidth = 3.dp,
+                                        modifier = Modifier.size(44.dp)
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(14.dp))
+
+                            Text(
+                                text = when {
+                                    uiState.isComplete -> "${uiState.segmentsCreated} captions generated!"
+                                    uiState.isError -> "Generation Failed"
+                                    else -> uiState.stageMessage
+                                },
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = when {
+                                    uiState.isError -> Color(0xFFE57373)
+                                    else -> TextAndIconWhite
+                                },
+                                textAlign = TextAlign.Center
+                            )
+
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            Text(
+                                text = when {
+                                    uiState.isError -> uiState.errorMessage ?: "Please try again."
+                                    uiState.isComplete -> "${uiState.wordsFound} words • ${uiState.audioDurationMs / 1000}s audio • Offline"
+                                    else -> "Running on-device neural transcription • Zero data leaves your phone"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextAndIconWhite.copy(alpha = 0.7f),
+                                textAlign = TextAlign.Center
+                            )
+
+                            if (!uiState.isError) {
+                                Spacer(modifier = Modifier.height(16.dp))
+                                LinearProgressIndicator(
+                                    progress = { animatedProgress },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(6.dp)
+                                        .clip(RoundedCornerShape(3.dp)),
+                                    color = PrimaryButtonColor,
+                                    trackColor = GlobalBackground
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = "${(animatedProgress * 100).toInt()}%",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = TextAndIconWhite.copy(alpha = 0.5f)
                                 )
                             }
-                            Spacer(modifier = Modifier.height(14.dp))
-                            Text(
-                                text = "Extracting Speech Timestamps",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = VnTextPrimary
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "Running on-device neural transcription • Zero data leaves phone",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = VnTextSecondary
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            LinearProgressIndicator(
-                                progress = { 0.65f },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(6.dp)
-                                    .clip(RoundedCornerShape(3.dp)),
-                                color = VnCyanAccent,
-                                trackColor = VnSurfaceElevated
-                            )
                         }
                     }
                 }
 
-                // Pipeline Stages Card
+                // ── Pipeline Stages Status ──────────────────────────────────
                 item {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = VnSurface),
+                        colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                         shape = RoundedCornerShape(14.dp)
                     ) {
@@ -171,39 +240,80 @@ fun GenerationProgressScreen(
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             Text(
-                                text = "Offline Pipeline Stages",
+                                text = "Offline Pipeline",
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = VnTextPrimary
+                                color = TextAndIconWhite
                             )
 
                             PipelineStageRow(
-                                title = "1. Audio Track Extraction",
-                                subtitle = "Extracted 16kHz Mono audio stream",
+                                title = "1. Audio Extraction",
+                                subtitle = "16kHz mono WAV via FFmpeg",
                                 icon = Icons.Outlined.Audiotrack,
-                                isComplete = true,
-                                isInProgress = false
+                                isComplete = uiState.isAudioExtracted,
+                                isInProgress = uiState.stage == PipelineStage.EXTRACTING_AUDIO
                             )
                             PipelineStageRow(
-                                title = "2. Speech Model Initialization",
-                                subtitle = "Loaded Whisper model into memory",
+                                title = "2. Model Initialization",
+                                subtitle = "Sherpa-ONNX loaded from internal storage",
                                 icon = Icons.Outlined.Memory,
-                                isComplete = true,
-                                isInProgress = false
+                                isComplete = uiState.isModelLoaded,
+                                isInProgress = uiState.stage == PipelineStage.LOADING_MODEL
                             )
                             PipelineStageRow(
-                                title = "3. Acoustic Inference & Alignment",
-                                subtitle = "Computing word probabilities and bounds",
+                                title = "3. AI Transcription",
+                                subtitle = "Word-by-word timestamps extraction",
                                 icon = Icons.Outlined.RecordVoiceOver,
-                                isComplete = false,
-                                isInProgress = true
+                                isComplete = uiState.isInferenceComplete,
+                                isInProgress = uiState.isInferenceRunning
                             )
                             PipelineStageRow(
                                 title = "4. Segment Construction",
-                                subtitle = "Grouping words into readable caption lines",
+                                subtitle = "Grouping words into readable subtitle lines",
                                 icon = Icons.Outlined.Timeline,
-                                isComplete = false,
-                                isInProgress = false
+                                isComplete = uiState.isSegmentsComplete,
+                                isInProgress = uiState.isSegmentsBuilding
                             )
+                        }
+                    }
+                }
+
+                // ── Stats Card (visible when complete) ─────────────────────
+                if (uiState.isComplete) {
+                    item {
+                        AnimatedVisibility(
+                            visible = true,
+                            enter = fadeIn(animationSpec = tween(400)),
+                            exit = fadeOut()
+                        ) {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    horizontalArrangement = Arrangement.SpaceEvenly
+                                ) {
+                                    StatChip(
+                                        label = "Segments",
+                                        value = "${uiState.segmentsCreated}",
+                                        icon = Icons.Outlined.AutoAwesome
+                                    )
+                                    StatChip(
+                                        label = "Words",
+                                        value = "${uiState.wordsFound}",
+                                        icon = Icons.Outlined.RecordVoiceOver
+                                    )
+                                    StatChip(
+                                        label = "Duration",
+                                        value = "${uiState.audioDurationMs / 1000}s",
+                                        icon = Icons.Outlined.Timeline
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -211,47 +321,70 @@ fun GenerationProgressScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Action Buttons
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onBack,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(52.dp),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Close,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Cancel")
+            // ── Bottom Action Buttons ───────────────────────────────────────
+            when {
+                uiState.isError -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { viewModel.cancelGeneration(); onBack() },
+                            modifier = Modifier.weight(1f).height(52.dp),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(Icons.Outlined.Close, null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Go Back", color = TextAndIconWhite)
+                        }
+                        Button(
+                            onClick = { viewModel.startGeneration() },
+                            modifier = Modifier.weight(1.5f).height(52.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = PrimaryButtonColor),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                text = "Retry",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                color = TextAndIconWhite
+                            )
+                        }
+                    }
                 }
 
-                Button(
-                    onClick = { onNavigateToEditor(projectId) },
-                    modifier = Modifier
-                        .weight(1.5f)
-                        .height(52.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = VnPrimaryViolet),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Edit,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Open Editor",
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White
-                    )
+                uiState.isComplete -> {
+                    Button(
+                        onClick = { onNavigateToEditor(uiState.completedProjectId ?: projectId) },
+                        modifier = Modifier.fillMaxWidth().height(54.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryButtonColor),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Edit,
+                            contentDescription = null,
+                            tint = TextAndIconWhite,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Open Caption Editor",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = TextAndIconWhite
+                        )
+                    }
+                }
+
+                else -> {
+                    OutlinedButton(
+                        onClick = { viewModel.cancelGeneration(); onBack() },
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Outlined.Close, null, modifier = Modifier.size(18.dp), tint = TextAndIconWhite)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Cancel", color = TextAndIconWhite)
+                    }
                 }
             }
         }
@@ -276,26 +409,31 @@ private fun PipelineStageRow(
                 .clip(CircleShape)
                 .background(
                     when {
-                        isComplete -> VnSuccess.copy(alpha = 0.15f)
-                        isInProgress -> VnCyanAccent.copy(alpha = 0.15f)
-                        else -> VnSurfaceElevated
+                        isComplete -> PrimaryButtonColor.copy(alpha = 0.2f)
+                        isInProgress -> PrimaryButtonColor.copy(alpha = 0.12f)
+                        else -> SurfaceCardBackground
                     }
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = when {
-                    isComplete -> Icons.Outlined.Check
-                    else -> icon
-                },
-                contentDescription = null,
-                tint = when {
-                    isComplete -> VnSuccess
-                    isInProgress -> VnCyanAccent
-                    else -> VnTextTertiary
-                },
-                modifier = Modifier.size(18.dp)
-            )
+            if (isInProgress) {
+                CircularProgressIndicator(
+                    color = PrimaryButtonColor,
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(20.dp)
+                )
+            } else {
+                Icon(
+                    imageVector = if (isComplete) Icons.Outlined.Check else icon,
+                    contentDescription = null,
+                    tint = when {
+                        isComplete -> PrimaryButtonColor
+                        isInProgress -> PrimaryButtonColor
+                        else -> TextAndIconWhite.copy(alpha = 0.35f)
+                    },
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -304,13 +442,48 @@ private fun PipelineStageRow(
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontWeight = if (isInProgress) FontWeight.Bold else FontWeight.Medium
                 ),
-                color = if (isInProgress) VnCyanAccent else VnTextPrimary
+                color = when {
+                    isInProgress -> PrimaryButtonColor
+                    isComplete -> TextAndIconWhite
+                    else -> TextAndIconWhite.copy(alpha = 0.45f)
+                }
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.labelSmall,
-                color = VnTextSecondary
+                color = TextAndIconWhite.copy(alpha = 0.5f)
             )
         }
+    }
+}
+
+@Composable
+private fun StatChip(label: String, value: String, icon: ImageVector) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(PrimaryButtonColor.copy(alpha = 0.15f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = PrimaryButtonColor,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = TextAndIconWhite
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = TextAndIconWhite.copy(alpha = 0.6f)
+        )
     }
 }

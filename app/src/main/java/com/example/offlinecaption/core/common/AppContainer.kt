@@ -35,6 +35,8 @@ interface AppContainer {
     val billingRepository: BillingRepository
     val nativeLibraryLoader: NativeLibraryLoader
     val storageManager: com.example.offlinecaption.core.files.StorageManager
+    val audioExtractor: com.example.offlinecaption.media.audio.AudioExtractor
+    val modelDownloader: com.example.offlinecaption.ai.download.ModelDownloader
 }
 
 class DefaultAppContainer(private val context: Context) : AppContainer {
@@ -80,5 +82,13 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
 
     override val storageManager: com.example.offlinecaption.core.files.StorageManager by lazy {
         com.example.offlinecaption.core.files.StorageManager(context)
+    }
+
+    override val audioExtractor: com.example.offlinecaption.media.audio.AudioExtractor by lazy {
+        com.example.offlinecaption.media.audio.FfmpegAudioExtractor(context)
+    }
+
+    override val modelDownloader: com.example.offlinecaption.ai.download.ModelDownloader by lazy {
+        com.example.offlinecaption.ai.download.DefaultModelDownloader(context)
     }
 }

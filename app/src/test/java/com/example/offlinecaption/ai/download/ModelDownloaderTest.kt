@@ -19,19 +19,22 @@ class ModelDownloaderTest {
     @Test
     fun testModelDownloadStateProperties() {
         val downloading = ModelDownloadState.Downloading(
+            currentFileName = "model.int8.onnx",
             progress = 0.5f,
             bytesDownloaded = 50_000_000L,
             totalBytes = 100_000_000L,
             speedBytesPerSec = 5_000_000L
         )
         assertEquals(0.5f, downloading.progress, 0.001f)
+        assertEquals("model.int8.onnx", downloading.currentFileName)
         assertEquals(50_000_000L, downloading.bytesDownloaded)
         assertEquals(100_000_000L, downloading.totalBytes)
         assertEquals(5_000_000L, downloading.speedBytesPerSec)
 
         val completedDir = tempFolder.newFolder("completed_model")
-        val completed = ModelDownloadState.Completed(completedDir)
+        val completed = ModelDownloadState.Completed(languageCode = "hi", modelDirectory = completedDir)
         assertEquals(completedDir, completed.modelDirectory)
+        assertEquals("hi", completed.languageCode)
 
         val error = ModelDownloadState.Error("Network timeout")
         assertEquals("Network timeout", error.message)

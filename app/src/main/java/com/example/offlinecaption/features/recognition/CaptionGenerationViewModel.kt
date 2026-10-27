@@ -183,23 +183,50 @@ class CaptionGenerationViewModel(
         Log.i(TAG, "Stage 1 complete: WAV at ${wavFile.absolutePath} (${wavFile.length()} bytes)")
 
         // ── Stage 2: Initialize the Sherpa-ONNX model ───────────────────────
-        updateStage(PipelineStage.LOADING_MODEL, 0.30f, "Loading offline AI model…")
+        updateStage(PipelineStage.LOADING_MODEL, 0.30f, "Preparing offline AI model…")
         Log.i(TAG, "Stage 2: Initializing SubtitleEngine from internal storage")
 
-        // Use the downloaded model directory. If no model is downloaded, try common defaults.
-        val modelDir = resolveModelDirectory()
-            ?: throw RuntimeException(
-                "No AI model found in internal storage.\n" +
-                "Please download a model first via the Model Manager."
-            )
+        // 1. Resolve model by specific language code
+        val selectedLang = project.selectedLanguageCode.lowercase().trim()
+        val modelInfo = com.example.offlinecaption.ai.manager.ModelManager.getDetailedModelInfo(selectedLang)
+
+        val downloader = com.example.offlinecaption.ai.download.DefaultModelDownloader(context)
+        val isDownloaded = downloader.isModelDownloaded(selectedLang)
+
+        if (!isDownloaded) {
+            updateStage(PipelineStage.LOADING_MODEL, 0.32f, "Downloading ${modelInfo.name} (${modelInfo.sizeDisplay})…")
+            val dlResult = downloader.downloadLanguageModel(selectedLang) { state ->
+                if (state is com.example.offlinecaption.ai.download.ModelDownloadState.Downloading) {
+                    val overall = 0.30f + (state.progress * 0.12f)
+                    val mbDl = state.bytesDownloaded / (1024 * 1024)
+                    val mbTot = state.totalBytes / (1024 * 1024)
+                    updateStage(PipelineStage.LOADING_MODEL, overall, "Downloading: $mbDl MB / $mbTot MB (${(state.progress * 100).toInt()}%)")
+                }
+            }
+            if (dlResult.isFailure) {
+                throw RuntimeException("Failed to download AI model for $selectedLang: ${dlResult.exceptionOrNull()?.message}")
+            }
+        }
+
+        val targetDir = downloader.getModelDirectory(selectedLang)
+        val modelDir = if (targetDir.exists() && targetDir.isDirectory && downloader.isModelDownloaded(selectedLang)) {
+            targetDir
+        } else {
+            resolveModelDirectory(selectedLang)
+                ?: resolveModelDirectory(modelInfo.id)
+                ?: throw RuntimeException(
+                    "Model '${modelInfo.name}' could not be located in internal storage at: ${targetDir.absolutePath}"
+                )
+        }
 
         val engine = SubtitleEngine(
             modelDir = modelDir,
+            languageCode = selectedLang,
             numThreads = 2
         )
         subtitleEngine = engine
 
-        updateStage(PipelineStage.LOADING_MODEL, 0.40f, "Model initialized — running offline")
+        updateStage(PipelineStage.LOADING_MODEL, 0.44f, "Model loaded (${modelInfo.name})")
         Log.i(TAG, "Stage 2 complete: SubtitleEngine ready with model from ${modelDir.absolutePath}")
 
         // ── Stage 3: Run offline AI inference ───────────────────────────────
@@ -267,10 +294,17 @@ class CaptionGenerationViewModel(
     }
 
     /**
-     * Scans the app's internal storage `models/` directory for any valid model folder.
-     * Returns the first directory containing a `tokens.txt` and at least one `.onnx` file.
+     * Resolves the model directory for [targetModelName] in internal storage.
+     * Falls back to any directory containing a `tokens.txt` and `.onnx` file.
      */
-    private fun resolveModelDirectory(): File? {
+    private fun resolveModelDirectory(targetModelName: String? = null): File? {
+        if (!targetModelName.isNullOrBlank()) {
+            val targetDir = com.example.offlinecaption.ai.manager.ModelManager.getModelDir(context, targetModelName)
+            if (targetDir.exists() && targetDir.isDirectory) {
+                return targetDir
+            }
+        }
+
         val modelsRoot = File(context.filesDir, "models")
         if (!modelsRoot.exists()) return null
 

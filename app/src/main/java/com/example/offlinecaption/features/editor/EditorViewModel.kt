@@ -3,6 +3,7 @@ package com.example.offlinecaption.features.editor
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.offlinecaption.domain.models.CaptionAnimation
 import com.example.offlinecaption.domain.models.CaptionSegment
 import com.example.offlinecaption.domain.models.CaptionStyle
 import com.example.offlinecaption.domain.models.VideoProject
@@ -53,9 +54,34 @@ class EditorViewModel(
         _uiState.value = _uiState.value.copy(selectedSegment = segment)
     }
 
+    fun updateSegmentText(segmentId: String, newText: String) {
+        val current = _uiState.value.project ?: return
+        val updatedSegments = current.segments.map { segment ->
+            if (segment.id == segmentId) {
+                segment.copy(text = newText)
+            } else {
+                segment
+            }
+        }
+        val updatedProject = current.copy(segments = updatedSegments)
+        _uiState.value = _uiState.value.copy(project = updatedProject)
+        viewModelScope.launch {
+            projectRepository.saveProject(updatedProject)
+        }
+    }
+
     fun updateCaptionStyle(newStyle: CaptionStyle) {
         val current = _uiState.value.project ?: return
         val updated = current.copy(style = newStyle)
+        _uiState.value = _uiState.value.copy(project = updated)
+        viewModelScope.launch {
+            projectRepository.saveProject(updated)
+        }
+    }
+
+    fun updateCaptionAnimation(newAnim: CaptionAnimation) {
+        val current = _uiState.value.project ?: return
+        val updated = current.copy(animation = newAnim)
         _uiState.value = _uiState.value.copy(project = updated)
         viewModelScope.launch {
             projectRepository.saveProject(updated)

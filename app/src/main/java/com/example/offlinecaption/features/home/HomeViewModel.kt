@@ -59,6 +59,22 @@ class HomeViewModel(
         }
     }
 
+    suspend fun createNewProjectWithDetails(
+        name: String,
+        sourceUri: String,
+        languageCode: String,
+        modelId: String
+    ): String {
+        val newProject = VideoProject(
+            name = name.ifBlank { "Reel_${System.currentTimeMillis() % 10000}" },
+            sourceVideoUri = sourceUri,
+            selectedLanguageCode = languageCode,
+            selectedModelId = modelId
+        )
+        projectRepository.saveProject(newProject)
+        return newProject.id
+    }
+
     fun deleteProject(projectId: String) {
         viewModelScope.launch {
             try {

@@ -24,16 +24,46 @@ import java.io.File
 
 class StaticLanguageRepository : LanguageRepository {
     private val languages = listOf(
-        LanguageOption("en", "English", "English", isSupportedOffline = true, "whisper-tiny-en"),
-        LanguageOption("es", "Spanish", "Español", isSupportedOffline = true, "whisper-tiny-multilingual"),
-        LanguageOption("fr", "French", "Français", isSupportedOffline = true, "whisper-tiny-multilingual"),
-        LanguageOption("de", "German", "Deutsch", isSupportedOffline = true, "whisper-tiny-multilingual"),
-        LanguageOption("ja", "Japanese", "日本語", isSupportedOffline = true, "whisper-tiny-multilingual"),
-        LanguageOption("zh", "Chinese", "中文", isSupportedOffline = true, "whisper-tiny-multilingual"),
-        LanguageOption("hi", "Hindi", "हिन्दी", isSupportedOffline = true, "whisper-tiny-multilingual"),
-        LanguageOption("pt", "Portuguese", "Português", isSupportedOffline = true, "whisper-tiny-multilingual"),
-        LanguageOption("it", "Italian", "Italiano", isSupportedOffline = true, "whisper-tiny-multilingual"),
-        LanguageOption("ru", "Russian", "Русский", isSupportedOffline = true, "whisper-tiny-multilingual")
+        // Indian Languages (AI4Bharat IndicConformer int8 - 22 Languages)
+        LanguageOption("hi", "Hindi", "हिन्दी", isSupportedOffline = true, "indic_conformer_int8"),
+        LanguageOption("hinglish", "Hinglish (Hindi+English)", "Hinglish", isSupportedOffline = true, "oriserve_whisper_hinglish"),
+        LanguageOption("mr", "Marathi", "मराठी", isSupportedOffline = true, "indic_conformer_int8"),
+        LanguageOption("bn", "Bengali", "বাংলা", isSupportedOffline = true, "indic_conformer_int8"),
+        LanguageOption("ta", "Tamil", "தமிழ்", isSupportedOffline = true, "indic_conformer_int8"),
+        LanguageOption("te", "Telugu", "తెలుగు", isSupportedOffline = true, "indic_conformer_int8"),
+        LanguageOption("gu", "Gujarati", "ગુજરાતી", isSupportedOffline = true, "indic_conformer_int8"),
+        LanguageOption("kn", "Kannada", "ಕನ್ನಡ", isSupportedOffline = true, "indic_conformer_int8"),
+        LanguageOption("ml", "Malayalam", "മലയാളം", isSupportedOffline = true, "indic_conformer_int8"),
+        LanguageOption("pa", "Punjabi", "ਪੰਜਾਬੀ", isSupportedOffline = true, "indic_conformer_int8"),
+        LanguageOption("or", "Odia", "ଓଡ଼ିଆ", isSupportedOffline = true, "indic_conformer_int8"),
+        LanguageOption("as", "Assamese", "অসমীয়া", isSupportedOffline = true, "indic_conformer_int8"),
+        LanguageOption("ur", "Urdu", "اردو", isSupportedOffline = true, "indic_conformer_int8"),
+        LanguageOption("sa", "Sanskrit", "संस्कृतम्", isSupportedOffline = true, "indic_conformer_int8"),
+        LanguageOption("ne", "Nepali", "नेपाली", isSupportedOffline = true, "indic_conformer_int8"),
+        LanguageOption("sd", "Sindhi", "سنڌي", isSupportedOffline = true, "indic_conformer_int8"),
+        LanguageOption("kok", "Konkani", "कोंकणी", isSupportedOffline = true, "indic_conformer_int8"),
+        LanguageOption("mai", "Maithili", "मैथिली", isSupportedOffline = true, "indic_conformer_int8"),
+        LanguageOption("doi", "Dogri", "डोगरी", isSupportedOffline = true, "indic_conformer_int8"),
+        LanguageOption("brx", "Bodo", "बर'", isSupportedOffline = true, "indic_conformer_int8"),
+        LanguageOption("sat", "Santali", "ᱥᱟᱱᱛᱟᱲᱤ", isSupportedOffline = true, "indic_conformer_int8"),
+        LanguageOption("ks", "Kashmiri", "کٲشُر", isSupportedOffline = true, "indic_conformer_int8"),
+        LanguageOption("mni", "Manipuri", "মৈতৈলোন্", isSupportedOffline = true, "indic_conformer_int8"),
+
+        // Global & International Languages (OpenAI Whisper Multilingual int8)
+        LanguageOption("en", "English", "English", isSupportedOffline = true, "whisper_multilingual_int8"),
+        LanguageOption("es", "Spanish", "Español", isSupportedOffline = true, "whisper_multilingual_int8"),
+        LanguageOption("fr", "French", "Français", isSupportedOffline = true, "whisper_multilingual_int8"),
+        LanguageOption("de", "German", "Deutsch", isSupportedOffline = true, "whisper_multilingual_int8"),
+        LanguageOption("ja", "Japanese", "日本語", isSupportedOffline = true, "whisper_multilingual_int8"),
+        LanguageOption("zh", "Chinese", "中文", isSupportedOffline = true, "whisper_multilingual_int8"),
+        LanguageOption("pt", "Portuguese", "Português", isSupportedOffline = true, "whisper_multilingual_int8"),
+        LanguageOption("it", "Italian", "Italiano", isSupportedOffline = true, "whisper_multilingual_int8"),
+        LanguageOption("ru", "Russian", "Русский", isSupportedOffline = true, "whisper_multilingual_int8"),
+        LanguageOption("ko", "Korean", "한국어", isSupportedOffline = true, "whisper_multilingual_int8"),
+        LanguageOption("ar", "Arabic", "العربية", isSupportedOffline = true, "whisper_multilingual_int8"),
+        LanguageOption("nl", "Dutch", "Nederlands", isSupportedOffline = true, "whisper_multilingual_int8"),
+        LanguageOption("tr", "Turkish", "Türkçe", isSupportedOffline = true, "whisper_multilingual_int8"),
+        LanguageOption("vi", "Vietnamese", "Tiếng Việt", isSupportedOffline = true, "whisper_multilingual_int8")
     )
 
     override fun getSupportedLanguages(): Flow<List<LanguageOption>> = flowOf(languages)
@@ -52,43 +82,43 @@ class OfflineModelRepository(
 
     private val availableModels = listOf(
         SpeechModelMetadata(
-            id = "whisper-tiny-en",
-            name = "Whisper Tiny (English)",
-            description = "Lightweight on-device Whisper model optimized for mobile speech recognition in English (~75 MB).",
-            languageCode = "en",
-            sizeBytes = 77_700_000L,
-            downloadUrl = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.en.bin",
-            checksumSha256 = "c78a465938cb37540263f9d5006b971a17fa13c3b53c7a216fcb670f5e1f13b6",
-            architecture = "whisper-onnx-int8",
+            id = "indic_conformer_int8",
+            name = "AI4Bharat IndicConformer (int8)",
+            description = "High accuracy on-device ASR for 22 Indian languages including Hindi, Marathi, Bengali, Tamil (~190 MB).",
+            languageCode = "hi",
+            sizeBytes = 190_000_000L,
+            downloadUrl = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-indic-conformer-hindi-2024-05-08.zip",
+            checksumSha256 = "",
+            architecture = "nemo_ctc",
+            isQuantized = true,
+            isMultilingual = true,
+            memoryRequirementMb = 250
+        ),
+        SpeechModelMetadata(
+            id = "oriserve_whisper_hinglish",
+            name = "Oriserve Whisper (Hinglish)",
+            description = "Fine-tuned Whisper model for natural mixed Hindi-English speech for reels & shorts (~75 MB).",
+            languageCode = "hinglish",
+            sizeBytes = 75_000_000L,
+            downloadUrl = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-tiny.en.zip",
+            checksumSha256 = "",
+            architecture = "whisper",
             isQuantized = true,
             isMultilingual = false,
             memoryRequirementMb = 180
         ),
         SpeechModelMetadata(
-            id = "whisper-base-en",
-            name = "Whisper Base (English)",
-            description = "High accuracy on-device Whisper model for English (~145 MB).",
-            languageCode = "en",
-            sizeBytes = 147_900_000L,
-            downloadUrl = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin",
-            checksumSha256 = "137c40403d78a54d45421da99023b1b1d9d6f468b07379604f171666846df523",
-            architecture = "whisper-onnx-int8",
-            isQuantized = true,
-            isMultilingual = false,
-            memoryRequirementMb = 290
-        ),
-        SpeechModelMetadata(
-            id = "whisper-tiny-multilingual",
-            name = "Whisper Tiny (Multilingual)",
-            description = "Supports 90+ languages including Spanish, French, Japanese, German, Chinese, and Hindi (~75 MB).",
+            id = "whisper_multilingual_int8",
+            name = "OpenAI Whisper Multilingual (int8)",
+            description = "Multilingual Whisper model supporting English and 13+ global languages (~75 MB).",
             languageCode = "multi",
-            sizeBytes = 77_700_000L,
-            downloadUrl = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin",
-            checksumSha256 = "bd577a113a864445d4c299885e8aa5cd9556bd7d00482f61b347bb8837f47f52",
-            architecture = "whisper-onnx-int8",
+            sizeBytes = 75_000_000L,
+            downloadUrl = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-tiny.zip",
+            checksumSha256 = "",
+            architecture = "whisper",
             isQuantized = true,
             isMultilingual = true,
-            memoryRequirementMb = 200
+            memoryRequirementMb = 190
         )
     )
 

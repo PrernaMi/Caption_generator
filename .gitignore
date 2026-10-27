@@ -13,3 +13,17 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Model weights & binaries
+*.onnx
+*.weights
+*.bin
+*.pt
+
+# Scratch & dumps
+scratch/
+window_dump.xml
+*.xml.dump
+*.png
+*.mp4
+*.wav

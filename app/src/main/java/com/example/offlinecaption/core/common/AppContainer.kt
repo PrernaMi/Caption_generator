@@ -37,6 +37,7 @@ interface AppContainer {
     val storageManager: com.example.offlinecaption.core.files.StorageManager
     val audioExtractor: com.example.offlinecaption.media.audio.AudioExtractor
     val modelDownloader: com.example.offlinecaption.ai.download.ModelDownloader
+    val videoExporter: com.example.offlinecaption.media.rendering.VideoExporter
 }
 
 class DefaultAppContainer(private val context: Context) : AppContainer {
@@ -90,5 +91,9 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
 
     override val modelDownloader: com.example.offlinecaption.ai.download.ModelDownloader by lazy {
         com.example.offlinecaption.ai.download.DefaultModelDownloader(context)
+    }
+
+    override val videoExporter: com.example.offlinecaption.media.rendering.VideoExporter by lazy {
+        com.example.offlinecaption.media.rendering.FfmpegVideoExporter(context)
     }
 }

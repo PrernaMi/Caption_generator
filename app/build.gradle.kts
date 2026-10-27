@@ -44,9 +44,6 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
-        jniLibs {
-            pickFirsts += "**/libonnxruntime.so"
-        }
     }
 
     testOptions {
@@ -102,9 +99,8 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging)
 
-    // Media Processing & Offline STT
+    // Media Processing & Offline STT (Sherpa-ONNX bundles its own compatible libonnxruntime.so)
     implementation(libs.ffmpeg.kit.full)
-    implementation(libs.onnxruntime.android)
     implementation(libs.sherpa.onnx)
 
     // Google Play Billing

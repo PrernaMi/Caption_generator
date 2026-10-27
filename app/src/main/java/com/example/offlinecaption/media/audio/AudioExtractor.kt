@@ -2,6 +2,35 @@ package com.example.offlinecaption.media.audio
 
 import android.content.Context
 import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.arthenica.ffmpegkit.FFmpegKit
 import com.arthenica.ffmpegkit.FFmpegKitConfig
 import com.arthenica.ffmpegkit.ReturnCode
@@ -11,11 +40,20 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 
+// STRICT 4-COLOR PALETTE ENFORCEMENT
+private val GlobalBackground = Color(0xFF17191D)
+private val SurfaceCardBackground = Color(0xFF313339)
+private val PrimaryButtonColor = Color(0xFF2A5ED0)
+private val TextAndIconWhite = Color(0xFFFFFFFF)
+
 /**
  * Audio Extraction Exception containing details and FFmpeg failure logs.
  */
-class AudioExtractionException(message: String, val ffmpegLogs: String? = null, cause: Throwable? = null) :
-    IOException(message, cause)
+class AudioExtractionException(
+    message: String,
+    val ffmpegLogs: String? = null,
+    cause: Throwable? = null
+) : IOException(message, cause)
 
 /**
  * Interface for extracting speech-ready audio from videos.
@@ -23,9 +61,9 @@ class AudioExtractionException(message: String, val ffmpegLogs: String? = null, 
 interface AudioExtractor {
     /**
      * Extracts audio from an MP4 video URI and saves it as a 16kHz, mono .wav file
-     * in the application's cache directory.
+     * in the application's cache directory (context.cacheDir).
      *
-     * @param videoUri Selected video URI (content:// or file://)
+     * @param videoUri Selected video URI from gallery (content:// or file://)
      * @param outputFileName Optional custom filename (defaults to timestamped name)
      * @return Result containing the extracted File on success, or an Exception on failure.
      */
@@ -37,7 +75,7 @@ interface AudioExtractor {
 
 /**
  * Implementation of [AudioExtractor] using ffmpeg-kit-full.
- * Converts input video stream to 16kHz Mono 16-bit PCM WAV:
+ * Converts input video stream to 16kHz Mono 16-bit linear PCM WAV:
  * - -vn: Disable video stream
  * - -acodec pcm_s16le: Uncompressed 16-bit linear PCM
  * - -ar 16000: Resample to 16 kHz (speech recognition standard)
@@ -100,58 +138,152 @@ class FfmpegAudioExtractor(
                     )
                 )
             } else {
-                val errorLogs = session.failStackTrace ?: session.allLogsAsString
                 Result.failure(
                     AudioExtractionException(
-                        message = "FFmpeg execution failed with return code ${returnCode.value}.",
-                        ffmpegLogs = errorLogs
+                        message = "FFmpeg audio extraction failed with return code ${returnCode.value}.",
+                        ffmpegLogs = session.allLogsAsString
                     )
                 )
             }
         } catch (e: Exception) {
             Result.failure(
                 AudioExtractionException(
-                    message = "Unexpected error during audio extraction: ${e.message}",
+                    message = "Audio extraction failed: ${e.message}",
                     cause = e
                 )
             )
         }
     }
 
-    /**
-     * Resolves the video URI into a format FFmpeg can read.
-     * Tries Storage Access Framework (SAF) first, falling back to copying to cache if needed.
-     */
-    private fun resolveInputSource(uri: Uri): String {
-        return when (uri.scheme) {
-            "file" -> uri.path ?: uri.toString()
-            "content" -> {
-                try {
-                    // Try getting SAF path from FFmpegKit
-                    val safPath = FFmpegKitConfig.getSafParameterForRead(context, uri)
-                    if (!safPath.isNullOrBlank()) {
-                        safPath
-                    } else {
-                        copyUriToCache(uri)
-                    }
-                } catch (_: Exception) {
-                    copyUriToCache(uri)
-                }
+    private fun resolveInputSource(videoUri: Uri): String {
+        val uriStr = videoUri.toString()
+        // 1. Direct file path or file:// scheme
+        if (videoUri.scheme == null || videoUri.scheme.equals("file", ignoreCase = true)) {
+            val directPath = videoUri.path ?: uriStr
+            if (File(directPath).exists()) {
+                return directPath
             }
-            else -> uri.toString()
+            if (File(uriStr).exists()) {
+                return uriStr
+            }
+        }
+
+        // 2. Stream content:// URI to a temporary cache file.
+        // This is 100% reliable across Android 10-15 and avoid SAF permission drops in native threads.
+        val tempInput = File(context.cacheDir, "temp_video_input_${System.currentTimeMillis()}.mp4")
+        return try {
+            val streamOpened = context.contentResolver.openInputStream(videoUri)?.use { input ->
+                FileOutputStream(tempInput).use { output ->
+                    input.copyTo(output)
+                }
+                true
+            } ?: false
+
+            if (streamOpened && tempInput.exists() && tempInput.length() > 0L) {
+                tempInput.absolutePath
+            } else {
+                val safPath = FFmpegKitConfig.getSafParameterForRead(context, videoUri)
+                if (!safPath.isNullOrBlank()) safPath else tempInput.absolutePath
+            }
+        } catch (e: Exception) {
+            val safPath = FFmpegKitConfig.getSafParameterForRead(context, videoUri)
+            if (!safPath.isNullOrBlank()) safPath else throw IOException("Could not open input stream from URI: $videoUri", e)
         }
     }
+}
 
-    /**
-     * Fallback for content URIs: stream the content to a temporary cache file.
-     */
-    private fun copyUriToCache(uri: Uri): String {
-        val tempInputFile = File(context.cacheDir, "input_video_${System.currentTimeMillis()}.mp4")
-        context.contentResolver.openInputStream(uri)?.use { inputStream ->
-            FileOutputStream(tempInputFile).use { outputStream ->
-                inputStream.copyTo(outputStream)
+/**
+ * Composable Loader Dialog for Audio Extraction.
+ *
+ * Strict UI Rules:
+ * - Background: #17191d
+ * - Card: #313339 (0dp elevation, 0dp stroke/border)
+ * - Progress Bar: #2a5ed0
+ * - Text: #ffffff
+ */
+@Composable
+fun AudioExtractionLoaderDialog(
+    visible: Boolean,
+    onCancel: () -> Unit = {}
+) {
+    if (!visible) return
+
+    Dialog(
+        onDismissRequest = {},
+        properties = DialogProperties(
+            dismissOnBackPress = false,
+            dismissOnClickOutside = false
+        )
+    ) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp),
+            colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // Waveform Icon in GlobalBackground Pill
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(CircleShape)
+                        .background(GlobalBackground),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.GraphicEq,
+                        contentDescription = null,
+                        tint = PrimaryButtonColor,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Text(
+                    text = "Extracting Audio...",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = TextAndIconWhite
+                )
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Text(
+                    text = "Converting video stream to 16kHz mono WAV for on-device AI recognition.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextAndIconWhite.copy(alpha = 0.75f),
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // Indeterminate 4-color progress indicator
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(3.dp)),
+                    color = PrimaryButtonColor,
+                    trackColor = GlobalBackground
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                TextButton(onClick = onCancel) {
+                    Text(
+                        text = "Cancel",
+                        color = TextAndIconWhite.copy(alpha = 0.7f),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
             }
-        } ?: throw IOException("Unable to open input stream for URI: $uri")
-        return tempInputFile.absolutePath
+        }
     }
 }

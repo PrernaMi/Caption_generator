@@ -174,6 +174,7 @@ private class SherpaRecognizerBackend(
  */
 class SubtitleEngine(
     private val modelDir: File,
+    private val languageCode: String? = null,
     private val numThreads: Int = 2,
     private val debug: Boolean = false,
     private val customBackendProvider: (() -> RecognizerBackend)? = null
@@ -184,6 +185,21 @@ class SubtitleEngine(
         private const val DEFAULT_SAMPLE_RATE = 16000
         private const val DEFAULT_FEATURE_DIM = 80
         private const val DEFAULT_TOKEN_DURATION_MS = 250L
+
+        init {
+            try {
+                System.loadLibrary("onnxruntime")
+                Log.i(TAG, "libonnxruntime.so loaded successfully in SubtitleEngine")
+            } catch (e: Throwable) {
+                Log.w(TAG, "libonnxruntime load note: ${e.message}")
+            }
+            try {
+                System.loadLibrary("sherpa-onnx-jni")
+                Log.i(TAG, "libsherpa-onnx-jni.so loaded successfully in SubtitleEngine")
+            } catch (e: Throwable) {
+                Log.w(TAG, "libsherpa-onnx-jni load note: ${e.message}")
+            }
+        }
 
         /**
          * Resolves model files in [dir], inspecting subdirectories if the archive
@@ -233,9 +249,15 @@ class SubtitleEngine(
                 )
             }
 
-            // 3. Detect Whisper architecture
-            val whisperEncoder = allFiles.firstOrNull { it.name.contains("whisper", ignoreCase = true) && it.name.contains("encoder", ignoreCase = true) && it.name.endsWith(".onnx") }
-            val whisperDecoder = allFiles.firstOrNull { it.name.contains("whisper", ignoreCase = true) && it.name.contains("decoder", ignoreCase = true) && it.name.endsWith(".onnx") }
+            // 3. Detect Whisper architecture (whisper-encoder/decoder or encoder + decoder without joiner)
+            val whisperEncoder = allFiles.firstOrNull {
+                (it.name.contains("whisper", ignoreCase = true) && it.name.contains("encoder", ignoreCase = true) && it.name.endsWith(".onnx")) ||
+                (it.name.contains("encoder", ignoreCase = true) && it.name.endsWith(".onnx") && joinerFile == null)
+            }
+            val whisperDecoder = allFiles.firstOrNull {
+                (it.name.contains("whisper", ignoreCase = true) && it.name.contains("decoder", ignoreCase = true) && it.name.endsWith(".onnx")) ||
+                (it.name.contains("decoder", ignoreCase = true) && it.name.endsWith(".onnx") && joinerFile == null)
+            }
 
             if (whisperEncoder != null && whisperDecoder != null) {
                 return ModelFileManifest(
@@ -368,7 +390,12 @@ class SubtitleEngine(
                 ModelArchitecture.WHISPER -> {
                     whisper = OfflineWhisperModelConfig(
                         encoder = manifest.whisperEncoderFile?.absolutePath ?: "",
-                        decoder = manifest.whisperDecoderFile?.absolutePath ?: ""
+                        decoder = manifest.whisperDecoderFile?.absolutePath ?: "",
+                        language = languageCode ?: "",
+                        task = "transcribe",
+                        tailPaddings = -1,
+                        enableTokenTimestamps = true,
+                        enableSegmentTimestamps = true
                     )
                     modelType = "whisper"
                 }

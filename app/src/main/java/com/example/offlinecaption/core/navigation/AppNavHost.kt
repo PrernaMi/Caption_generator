@@ -1,7 +1,9 @@
 package com.example.offlinecaption.core.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -84,10 +86,20 @@ fun AppNavHost(
 
         // 2. Video Picker Screen
         composable(NavDestination.VideoPicker.route) {
+            val homeViewModel: HomeViewModel = viewModel(
+                factory = HomeViewModel.provideFactory(container.projectRepository)
+            )
+            val coroutineScope = rememberCoroutineScope()
             VideoPickerScreen(
                 onBack = { navController.popBackStack() },
                 onVideoSelected = { uri, name ->
                     navController.navigate(NavDestination.VideoPreview.createRoute(uri, name))
+                },
+                onVideoAndLanguageSelected = { uri, name, langCode, modelId ->
+                    coroutineScope.launch {
+                        val newId = homeViewModel.createNewProjectWithDetails(name, uri, langCode, modelId)
+                        navController.navigate(NavDestination.GenerationProgress.createRoute(newId))
+                    }
                 }
             )
         }
@@ -138,14 +150,29 @@ fun AppNavHost(
             val homeViewModel: HomeViewModel = viewModel(
                 factory = HomeViewModel.provideFactory(container.projectRepository)
             )
+            val coroutineScope = rememberCoroutineScope()
 
             LanguageSelectionScreen(
                 viewModel = languagesViewModel,
                 projectId = projectId,
                 onBack = { navController.popBackStack() },
                 onLanguageSelected = { langCode ->
-                    val targetId = projectId ?: homeViewModel.uiState.value.projects.firstOrNull()?.id ?: "sample"
-                    navController.navigate(NavDestination.GenerationProgress.createRoute(targetId))
+                    val modelInfo = com.example.offlinecaption.ai.manager.ModelManager.getModelForLanguage(langCode)
+                    coroutineScope.launch {
+                        val targetId = projectId ?: homeViewModel.uiState.value.projects.firstOrNull()?.id
+                        if (targetId != null) {
+                            val proj = container.projectRepository.getProjectById(targetId)
+                            if (proj != null) {
+                                container.projectRepository.saveProject(
+                                    proj.copy(selectedLanguageCode = langCode, selectedModelId = modelInfo.id)
+                                )
+                            }
+                            navController.navigate(NavDestination.GenerationProgress.createRoute(targetId))
+                        } else {
+                            val newId = homeViewModel.createNewProjectWithDetails("Sample Video", "", langCode, modelInfo.id)
+                            navController.navigate(NavDestination.GenerationProgress.createRoute(newId))
+                        }
+                    }
                 },
                 onNavigateToModelManager = {
                     navController.navigate(NavDestination.ModelManager.route)

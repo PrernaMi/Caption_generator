@@ -68,10 +68,15 @@ import com.example.offlinecaption.core.theme.VnTextTertiary
 @Composable
 fun VideoPickerScreen(
     onBack: () -> Unit,
-    onVideoSelected: (uri: String, name: String) -> Unit
+    onVideoSelected: (uri: String, name: String) -> Unit,
+    onVideoAndLanguageSelected: (uri: String, name: String, languageCode: String, modelId: String) -> Unit = { u, n, _, _ -> onVideoSelected(u, n) }
 ) {
     var manualUri by remember { mutableStateOf("") }
     var manualName by remember { mutableStateOf("") }
+
+    var selectedVideoUri by remember { mutableStateOf<String?>(null) }
+    var selectedVideoName by remember { mutableStateOf<String?>(null) }
+    var showLanguageBottomSheet by remember { mutableStateOf(false) }
 
     // Android Photo Picker Launcher for Video
     val pickerLauncher = rememberLauncherForActivityResult(
@@ -79,8 +84,22 @@ fun VideoPickerScreen(
     ) { uri: Uri? ->
         if (uri != null) {
             val name = "Video_${System.currentTimeMillis() % 10000}.mp4"
-            onVideoSelected(uri.toString(), name)
+            selectedVideoUri = uri.toString()
+            selectedVideoName = name
+            showLanguageBottomSheet = true
         }
+    }
+
+    if (showLanguageBottomSheet && selectedVideoUri != null) {
+        com.example.offlinecaption.features.languages.LanguageSetupBottomSheet(
+            onDismiss = { showLanguageBottomSheet = false },
+            onProcessVideo = { langCode, modelId ->
+                showLanguageBottomSheet = false
+                val vUri = selectedVideoUri ?: return@LanguageSetupBottomSheet
+                val vName = selectedVideoName ?: "Video.mp4"
+                onVideoAndLanguageSelected(vUri, vName, langCode, modelId)
+            }
+        )
     }
 
     Scaffold(
@@ -210,26 +229,24 @@ fun VideoPickerScreen(
 
             item {
                 DemoVideoTile(
-                    title = "Tech Review Reel (Shorts 9:16)",
-                    specs = "1080x1920 • 0:45 • English speech",
+                    title = "Test Hindi Reel (Phone Storage)",
+                    specs = "1080x1920 • Hindi Speech • /sdcard/Download/test_hindi_reel.mp4",
                     onClick = {
-                        onVideoSelected(
-                            "content://media/demo/tech_review_reel.mp4",
-                            "Tech Review Reel"
-                        )
+                        selectedVideoUri = "/sdcard/Download/test_hindi_reel.mp4"
+                        selectedVideoName = "Hindi Reel"
+                        showLanguageBottomSheet = true
                     }
                 )
             }
 
             item {
                 DemoVideoTile(
-                    title = "Travel Vlog Landscape (16:9)",
-                    specs = "1920x1080 • 1:30 • Multilingual audio",
+                    title = "Tech Review Reel (Shorts 9:16)",
+                    specs = "1080x1920 • 0:45 • English speech",
                     onClick = {
-                        onVideoSelected(
-                            "content://media/demo/travel_vlog_landscape.mp4",
-                            "Travel Vlog Landscape"
-                        )
+                        selectedVideoUri = "content://media/demo/tech_review_reel.mp4"
+                        selectedVideoName = "Tech Review Reel"
+                        showLanguageBottomSheet = true
                     }
                 )
             }
@@ -283,7 +300,9 @@ fun VideoPickerScreen(
                             onClick = {
                                 if (manualUri.isNotBlank()) {
                                     val name = manualName.ifBlank { "Custom Video" }
-                                    onVideoSelected(manualUri, name)
+                                    selectedVideoUri = manualUri
+                                    selectedVideoName = name
+                                    showLanguageBottomSheet = true
                                 }
                             },
                             enabled = manualUri.isNotBlank(),

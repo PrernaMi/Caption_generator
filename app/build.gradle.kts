@@ -48,6 +48,10 @@ android {
             pickFirsts += "**/libonnxruntime.so"
         }
     }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 ksp {

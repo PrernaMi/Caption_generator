@@ -422,10 +422,6 @@ class SubtitleEngine(
      * Reads the 16kHz mono .wav file, runs it through the offline sherpa-onnx model,
      * and extracts the recognition results.
      *
-    /**
-     * Reads the 16kHz mono .wav file, runs it through the offline sherpa-onnx model,
-     * and extracts the recognition results.
-     *
      * Automatically applies intelligent 20-second chunking with silence detection for long audio files
      * (e.g. 1 min, 3 min, 10 min, 30 min) to ensure constant O(1) low memory usage (<35MB) and
      * completely eliminate native OOM or process crashes.

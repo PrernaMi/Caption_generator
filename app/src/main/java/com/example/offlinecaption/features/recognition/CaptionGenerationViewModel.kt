@@ -233,7 +233,15 @@ class CaptionGenerationViewModel(
         updateStage(PipelineStage.RUNNING_INFERENCE, 0.45f, "Transcribing speech offline…")
         Log.i(TAG, "Stage 3: Running Sherpa-ONNX inference on ${wavFile.absolutePath}")
 
-        val subtitleResult = engine.generateCaptions(wavFile.absolutePath)
+        val subtitleResult = engine.generateCaptions(wavFile.absolutePath) { progress ->
+            val overall = 0.45f + (progress * 0.30f)
+            val percent = (progress * 100).toInt()
+            updateStage(
+                PipelineStage.RUNNING_INFERENCE,
+                overall,
+                "Transcribing speech offline ($percent%)…"
+            )
+        }
 
         updateStage(
             PipelineStage.RUNNING_INFERENCE,

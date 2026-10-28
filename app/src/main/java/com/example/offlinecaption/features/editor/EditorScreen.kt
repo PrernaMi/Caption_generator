@@ -8,8 +8,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -84,16 +87,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import kotlin.math.roundToInt
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -154,6 +161,11 @@ fun EditorScreen(
     var selectedTabIndex by remember { mutableIntStateOf(0) }
     // Sub-tab state for Style & Animation: 0 = Font Family, 1 = Color, 2 = Active Word Color, 3 = Animation Style
     var selectedStyleSubTab by remember { mutableIntStateOf(0) }
+
+    // Finger draggable caption position offset state
+    var captionOffsetX by remember { mutableFloatStateOf(0f) }
+    var captionOffsetY by remember { mutableFloatStateOf(0f) }
+    var isDraggingCaption by remember { mutableStateOf(false) }
 
     // Caption editing dialog state
     var editingSegment by remember { mutableStateOf<CaptionSegment?>(null) }
@@ -344,12 +356,18 @@ fun EditorScreen(
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
-                    Box(
+                    BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(Color.Black),
                         contentAlignment = Alignment.Center
                     ) {
+                        val density = LocalDensity.current
+                        val containerHeightPx = with(density) { maxHeight.toPx() }
+                        val maxDragX = with(density) { (maxWidth / 2 - 20.dp).toPx() }
+                        val maxDragUpY = with(density) { (maxHeight - 110.dp).toPx() }
+                        val maxDragDownY = with(density) { 24.dp.toPx() }
+
                         // ExoPlayer View
                         AndroidView(
                             factory = { ctx ->
@@ -366,10 +384,10 @@ fun EditorScreen(
                             modifier = Modifier.fillMaxSize()
                         )
 
-                        // Live Rendered Captions Overlay
+                        // Live Rendered Captions Overlay (Draggable anywhere on the video)
                         val activeSegment = project?.segments?.firstOrNull { seg ->
                             currentPositionMs in seg.startMs..seg.endMs
-                        }
+                        } ?: project?.segments?.firstOrNull()
 
                         val style = project?.style
                         val anim = project?.animation
@@ -388,9 +406,33 @@ fun EditorScreen(
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
+                                    .offset { IntOffset(captionOffsetX.roundToInt(), captionOffsetY.roundToInt()) }
                                     .padding(bottom = 36.dp, start = 16.dp, end = 16.dp)
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(bgPillColor)
+                                    .border(
+                                        width = if (isDraggingCaption) 1.5.dp else 0.dp,
+                                        color = if (isDraggingCaption) PrimaryButtonColor else Color.Transparent,
+                                        shape = RoundedCornerShape(8.dp)
+                                    )
+                                    .pointerInput(Unit) {
+                                        detectDragGestures(
+                                            onDragStart = { isDraggingCaption = true },
+                                            onDragEnd = {
+                                                isDraggingCaption = false
+                                                project?.let { p ->
+                                                    // Map vertical drag offset to verticalPositionBias (0.12f top to 0.92f bottom)
+                                                    val bias = (0.85f + (captionOffsetY / containerHeightPx)).coerceIn(0.12f, 0.92f)
+                                                    viewModel.updateCaptionStyle(p.style.copy(verticalPositionBias = bias))
+                                                }
+                                            },
+                                            onDragCancel = { isDraggingCaption = false }
+                                        ) { change, dragAmount ->
+                                            change.consume()
+                                            captionOffsetX = (captionOffsetX + dragAmount.x).coerceIn(-maxDragX, maxDragX)
+                                            captionOffsetY = (captionOffsetY + dragAmount.y).coerceIn(-maxDragUpY, maxDragDownY)
+                                        }
+                                    }
                                     .padding(horizontal = 12.dp, vertical = 6.dp)
                             ) {
                                 if (anim?.type == AnimationType.KARAOKE_HIGHLIGHT && activeSegment.words.isNotEmpty()) {
@@ -735,13 +777,72 @@ fun EditorScreen(
                             // Sub-Tab Content
                             when (selectedStyleSubTab) {
                                 0 -> {
-                                    // SUB-TAB 0: FONT FAMILY & FONT SIZE
+                                    // SUB-TAB 0: FONT SIZE (TOP) & FONT FAMILY (BOTTOM)
                                     LazyColumn(
                                         modifier = Modifier
                                             .fillMaxSize()
                                             .padding(horizontal = 16.dp, vertical = 12.dp),
                                         verticalArrangement = Arrangement.spacedBy(16.dp)
                                     ) {
+                                        // 1. UPAR: Caption Font Size Slider & Presets
+                                        item {
+                                            Text(
+                                                text = "Caption Font Size (${project?.style?.fontSizeSp?.toInt() ?: 24} sp)",
+                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = TextAndIconWhite
+                                            )
+                                            Spacer(modifier = Modifier.height(6.dp))
+                                            val currentSize = project?.style?.fontSizeSp ?: 24f
+                                            Slider(
+                                                value = currentSize,
+                                                onValueChange = { newSize ->
+                                                    project?.let { p ->
+                                                        viewModel.updateCaptionStyle(p.style.copy(fontSizeSp = newSize))
+                                                    }
+                                                },
+                                                valueRange = 10f..44f,
+                                                colors = SliderDefaults.colors(
+                                                    thumbColor = TextAndIconWhite,
+                                                    activeTrackColor = PrimaryButtonColor,
+                                                    inactiveTrackColor = SurfaceCardBackground
+                                                ),
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                            // Quick Size Presets
+                                            LazyRow(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                val presets = listOf(
+                                                    "Min (10sp)" to 10f,
+                                                    "Small (16sp)" to 16f,
+                                                    "Medium (22sp)" to 22f,
+                                                    "Large (30sp)" to 30f,
+                                                    "Extra (38sp)" to 38f
+                                                )
+                                                items(presets) { (label, sizeVal) ->
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .clip(RoundedCornerShape(8.dp))
+                                                            .background(if (currentSize.toInt() == sizeVal.toInt()) PrimaryButtonColor else SurfaceCardBackground)
+                                                            .clickable {
+                                                                project?.let { p ->
+                                                                    viewModel.updateCaptionStyle(p.style.copy(fontSizeSp = sizeVal))
+                                                                }
+                                                            }
+                                                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = label,
+                                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                                                            color = TextAndIconWhite
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        // 2. NICHE: Select Typography (Font Families)
                                         item {
                                             Text(
                                                 text = "Select Typography",
@@ -802,64 +903,6 @@ fun EditorScreen(
                                                                 )
                                                             }
                                                         }
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // Font Size Adjustment
-                                        item {
-                                            Text(
-                                                text = "Caption Font Size (${project?.style?.fontSizeSp?.toInt() ?: 24} sp)",
-                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                                color = TextAndIconWhite
-                                            )
-                                            Spacer(modifier = Modifier.height(6.dp))
-                                            val currentSize = project?.style?.fontSizeSp ?: 24f
-                                            Slider(
-                                                value = currentSize,
-                                                onValueChange = { newSize ->
-                                                    project?.let { p ->
-                                                        viewModel.updateCaptionStyle(p.style.copy(fontSizeSp = newSize))
-                                                    }
-                                                },
-                                                valueRange = 10f..44f,
-                                                colors = SliderDefaults.colors(
-                                                    thumbColor = TextAndIconWhite,
-                                                    activeTrackColor = PrimaryButtonColor,
-                                                    inactiveTrackColor = SurfaceCardBackground
-                                                ),
-                                                modifier = Modifier.fillMaxWidth()
-                                            )
-                                            // Quick Size Presets
-                                            LazyRow(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                            ) {
-                                                val presets = listOf(
-                                                    "Min (10sp)" to 10f,
-                                                    "Small (16sp)" to 16f,
-                                                    "Medium (22sp)" to 22f,
-                                                    "Large (30sp)" to 30f,
-                                                    "Extra (38sp)" to 38f
-                                                )
-                                                items(presets) { (label, sizeVal) ->
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .clip(RoundedCornerShape(8.dp))
-                                                            .background(if (currentSize.toInt() == sizeVal.toInt()) PrimaryButtonColor else SurfaceCardBackground)
-                                                            .clickable {
-                                                                project?.let { p ->
-                                                                    viewModel.updateCaptionStyle(p.style.copy(fontSizeSp = sizeVal))
-                                                                }
-                                                            }
-                                                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                                                    ) {
-                                                        Text(
-                                                            text = label,
-                                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                                                            color = TextAndIconWhite
-                                                        )
                                                     }
                                                 }
                                             }

@@ -85,9 +85,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -385,29 +388,41 @@ fun EditorScreen(
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
-                                    .padding(bottom = 36.dp, start = 12.dp, end = 12.dp)
+                                    .padding(bottom = 36.dp, start = 16.dp, end = 16.dp)
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(bgPillColor)
                                     .padding(horizontal = 12.dp, vertical = 6.dp)
                             ) {
                                 if (anim?.type == AnimationType.KARAOKE_HIGHLIGHT && activeSegment.words.isNotEmpty()) {
-                                    // Karaoke Word-by-Word Highlight
-                                    Row(
-                                        horizontalArrangement = Arrangement.Center,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        activeSegment.words.forEach { word ->
+                                    // Karaoke Word-by-Word Highlight using unified AnnotatedString
+                                    // Entire words shift to next line naturally without breaking individual characters
+                                    val annotatedString = buildAnnotatedString {
+                                        activeSegment.words.forEachIndexed { index, word ->
                                             val isWordActive = currentPositionMs in word.startMs..word.endMs
-                                            Text(
-                                                text = "${word.text} ",
-                                                color = if (isWordActive) highlightColor else fontColor,
-                                                fontSize = if (isWordActive) (fontSize.value * 1.08f).sp else fontSize,
-                                                fontFamily = fontFam,
-                                                fontWeight = if (isWordActive) FontWeight.Black else FontWeight.Bold,
-                                                textAlign = TextAlign.Center
-                                            )
+                                            withStyle(
+                                                style = SpanStyle(
+                                                    color = if (isWordActive) highlightColor else fontColor,
+                                                    fontWeight = if (isWordActive) FontWeight.Black else FontWeight.Bold,
+                                                    fontSize = if (isWordActive) (fontSize.value * 1.05f).sp else fontSize,
+                                                    fontFamily = fontFam
+                                                )
+                                            ) {
+                                                append(word.text)
+                                            }
+                                            if (index < activeSegment.words.size - 1) {
+                                                append(" ")
+                                            }
                                         }
                                     }
+
+                                    Text(
+                                        text = annotatedString,
+                                        fontSize = fontSize,
+                                        fontFamily = fontFam,
+                                        textAlign = TextAlign.Center,
+                                        softWrap = true,
+                                        lineHeight = (fontSize.value * 1.35f).sp
+                                    )
                                 } else {
                                     // Clean / Pop-in Segment Text
                                     Text(
@@ -416,7 +431,9 @@ fun EditorScreen(
                                         fontSize = fontSize,
                                         fontFamily = fontFam,
                                         fontWeight = FontWeight.Bold,
-                                        textAlign = TextAlign.Center
+                                        textAlign = TextAlign.Center,
+                                        softWrap = true,
+                                        lineHeight = (fontSize.value * 1.35f).sp
                                     )
                                 }
                             }
@@ -806,7 +823,7 @@ fun EditorScreen(
                                                         viewModel.updateCaptionStyle(p.style.copy(fontSizeSp = newSize))
                                                     }
                                                 },
-                                                valueRange = 16f..44f,
+                                                valueRange = 10f..44f,
                                                 colors = SliderDefaults.colors(
                                                     thumbColor = TextAndIconWhite,
                                                     activeTrackColor = PrimaryButtonColor,
@@ -815,11 +832,18 @@ fun EditorScreen(
                                                 modifier = Modifier.fillMaxWidth()
                                             )
                                             // Quick Size Presets
-                                            Row(
+                                            LazyRow(
                                                 modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                                             ) {
-                                                listOf("Small (18sp)" to 18f, "Medium (24sp)" to 24f, "Large (32sp)" to 32f, "Extra (40sp)" to 40f).forEach { (label, sizeVal) ->
+                                                val presets = listOf(
+                                                    "Min (10sp)" to 10f,
+                                                    "Small (16sp)" to 16f,
+                                                    "Medium (22sp)" to 22f,
+                                                    "Large (30sp)" to 30f,
+                                                    "Extra (38sp)" to 38f
+                                                )
+                                                items(presets) { (label, sizeVal) ->
                                                     Box(
                                                         modifier = Modifier
                                                             .clip(RoundedCornerShape(8.dp))
@@ -829,11 +853,11 @@ fun EditorScreen(
                                                                     viewModel.updateCaptionStyle(p.style.copy(fontSizeSp = sizeVal))
                                                                 }
                                                             }
-                                                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                                                            .padding(horizontal = 12.dp, vertical = 6.dp)
                                                     ) {
                                                         Text(
                                                             text = label,
-                                                            style = MaterialTheme.typography.labelSmall,
+                                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                                                             color = TextAndIconWhite
                                                         )
                                                     }

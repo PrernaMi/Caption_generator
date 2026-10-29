@@ -31,11 +31,17 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Animation
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.FormatSize
+import androidx.compose.material.icons.outlined.Opacity
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material.icons.outlined.ClosedCaption
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.IosShare
@@ -141,6 +147,16 @@ import java.util.Locale
  * - Primary Buttons / Accents: #2a5ed0
  * - Text & Icons: #ffffff
  */
+enum class EditorBottomTool(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    CAPTIONS("Captions", Icons.Outlined.ClosedCaption),
+    FONT_FAMILY("Font", Icons.Outlined.TextFields),
+    FONT_SIZE("Font Size", Icons.Outlined.FormatSize),
+    COLOR("Color", Icons.Outlined.Palette),
+    ACTIVE_COLOR("Active Word", Icons.Outlined.AutoAwesome),
+    OPACITY("Opacity", Icons.Outlined.Opacity),
+    ANIMATION("Animation", Icons.Outlined.Animation)
+}
+
 @OptIn(UnstableApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun EditorScreen(
@@ -158,9 +174,9 @@ fun EditorScreen(
     val uiState by viewModel.uiState.collectAsState()
     val project = uiState.project
 
-    // Tab state: 0 = Captions, 1 = Style & Animation
-    var selectedTabIndex by remember { mutableIntStateOf(0) }
-    // Sub-tab state for Style & Animation: 0 = Font Family, 1 = Color, 2 = Active Word Color, 3 = Animation Style
+    // Active Bottom Tool state (null = show horizontal scrollable bottom toolbar)
+    var activeTool by remember { mutableStateOf<EditorBottomTool?>(null) }
+    // Sub-tab state for quick switches if needed
     var selectedStyleSubTab by remember { mutableIntStateOf(0) }
 
     // Finger draggable caption position offset state
@@ -343,7 +359,7 @@ fun EditorScreen(
             // ====================================================
             Box(
                 modifier = Modifier
-                    .weight(0.50f)
+                    .weight(if (activeTool == null || activeTool == EditorBottomTool.OPACITY) 1f else 0.46f)
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp),
                 contentAlignment = Alignment.Center
@@ -559,939 +575,345 @@ fun EditorScreen(
             }
 
             // ====================================================
-            // BOTTOM HALF: TABS (Captions vs Style & Animation)
+            // BOTTOM HALF: CAPCUT/VN STYLE STUDIO TOOLBAR & PANELS
             // ====================================================
-            Column(
-                modifier = Modifier
-                    .weight(0.50f)
-                    .fillMaxWidth()
-                    .background(GlobalBackground)
-            ) {
-                // Tab Navigation Row
-                TabRow(
-                    selectedTabIndex = selectedTabIndex,
-                    containerColor = SurfaceCardBackground,
-                    contentColor = TextAndIconWhite,
-                    indicator = { tabPositions ->
-                        TabRowDefaults.SecondaryIndicator(
-                            Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
-                            color = PrimaryButtonColor
+            val currentPrimaryHex = project?.style?.primaryColorHex ?: 0xFFFFFFFFL
+            val rawPrimaryAlpha = ((currentPrimaryHex shr 24) and 0xFFL).toInt()
+            val primaryAlphaInt = if (rawPrimaryAlpha == 0) 255 else rawPrimaryAlpha
+            val primaryAlphaFloat = primaryAlphaInt / 255f
+
+            val currentHlHex = project?.style?.highlightColorHex ?: 0xFF00E5FFL
+            val rawHlAlpha = ((currentHlHex shr 24) and 0xFFL).toInt()
+            val hlAlphaInt = if (rawHlAlpha == 0) 255 else rawHlAlpha
+            val hlAlphaFloat = hlAlphaInt / 255f
+
+            val standardColors = listOf(
+                "White" to 0xFFFFFFFFL,
+                "Yellow" to 0xFFFFEE00L,
+                "Gold" to 0xFFFFB300L,
+                "Green" to 0xFF00FF66L,
+                "Cyan" to 0xFF00F0FFL,
+                "Blue" to 0xFF2979FFL,
+                "Hot Pink" to 0xFFFF1493L,
+                "Orange" to 0xFFFF5722L,
+                "Red" to 0xFFFF1744L,
+                "Purple" to 0xFF9D00FFL,
+                "Lavender" to 0xFFE1BEE7L,
+                "Black" to 0xFF121212L
+            )
+
+            data class FontItem(
+                val key: String,
+                val badge: String,
+                val previewText: String,
+                val family: FontFamily,
+                val weight: FontWeight,
+                val style: FontStyle = FontStyle.Normal
+            )
+
+            val fontsList = listOf(
+                FontItem("bold-impact", "Bold Impact • वायरल रील", "TRENDING REELS • सुपरहिट वायरल कैप्शन", FontFamily.SansSerif, FontWeight.Black),
+                FontItem("hindi-bold", "Hindi Bold • मुख्य हेडलाइन", "नमस्ते दुनिया • आज का सबसे बड़ा ट्रेंडिंग विषय", FontFamily.SansSerif, FontWeight.ExtraBold),
+                FontItem("sans-serif", "Modern Clean • आधुनिक सरल", "Modern Clean • साफ़, सुंदर और स्पष्ट सबटाइटल", FontFamily.SansSerif, FontWeight.SemiBold),
+                FontItem("hindi-serif", "Hindi Classic Serif • सुविचार", "सच्ची बातें • सुंदर विचार और अनमोल वचन", FontFamily.Serif, FontWeight.Bold),
+                FontItem("hindi-subtitle", "Hindi Subtitle • संवाद", "सिनेमा डायलॉग • जब दिल से निकलती है सच्ची बात", FontFamily.SansSerif, FontWeight.Medium),
+                FontItem("serif", "Classic Editorial • क्लासिक सेरिफ", "Vintage Editorial • क्लासिक, गरिमामयी और प्रभावशाली", FontFamily.Serif, FontWeight.Normal),
+                FontItem("condensed-bold", "Tall Condensed • तेज़ रफ़्तार", "FAST REELS • तेज़ और प्रभावशाली शॉर्ट्स वीडियो", FontFamily.SansSerif, FontWeight.Bold),
+                FontItem("monospace", "Tech Monospace • डिजिटल", "CODE 0101 • टेक, कोडिंग और डिजिटल रील्स", FontFamily.Monospace, FontWeight.Bold),
+                FontItem("cursive", "Aesthetic Script • शायरी व कविता", "Poetry & Love • खूबसूरत शायरी, कविता और एहसास", FontFamily.Cursive, FontWeight.Normal),
+                FontItem("minimal-light", "Minimal Light • सूक्ष्म सौम्य", "Aesthetic Minimal • शांत, सौम्य और आकर्षक आवाज़", FontFamily.SansSerif, FontWeight.Light)
+            )
+
+            // When no tool is open: Show playback status & horizontal scrollable tools list (Image 2)
+            if (activeTool == null) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(GlobalBackground)
+                ) {
+                    // Playback time & current playing caption banner
+                    val activeSeg = project?.segments?.firstOrNull { seg ->
+                        currentPositionMs in seg.startMs..seg.endMs
+                    } ?: project?.segments?.firstOrNull()
+
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                            .clickable { activeTool = EditorBottomTool.CAPTIONS },
+                        colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground.copy(alpha = 0.85f)),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(PrimaryButtonColor.copy(alpha = 0.25f))
+                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = "${formatMs(currentPositionMs)} / ${formatMs(videoDurationMs)}",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = PrimaryButtonColor
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = activeSeg?.text ?: "Tap tool below to edit subtitle style & timing",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                                    color = TextAndIconWhite,
+                                    maxLines = 1
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Outlined.Edit,
+                                contentDescription = "Edit",
+                                tint = TextAndIconWhite.copy(alpha = 0.6f),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+
+                    // BOTTOM TOOLBAR: HORIZONTAL SCROLLABLE LIST (Image 2 style)
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
+                        shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+                    ) {
+                        LazyRow(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 10.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            items(EditorBottomTool.entries) { tool ->
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable { activeTool = tool }
+                                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(42.dp)
+                                            .clip(CircleShape)
+                                            .background(GlobalBackground),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = tool.icon,
+                                            contentDescription = tool.title,
+                                            tint = TextAndIconWhite,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = tool.title,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium),
+                                        color = TextAndIconWhite.copy(alpha = 0.85f),
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (activeTool == EditorBottomTool.OPACITY) {
+                // ====================================================
+                // OPACITY TOOL (EXACTLY AS IN THIRD SCREENSHOT)
+                // Bottom thin line slider in app's theme with X & ✓
+                // ====================================================
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(SurfaceCardBackground)
+                ) {
+                    // Opacity Row: "Opacity"  [───●────]  "100%"
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Opacity",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                            color = TextAndIconWhite
+                        )
+                        Spacer(modifier = Modifier.width(16.dp))
+
+                        // Very thin line slider in app's theme
+                        Slider(
+                            value = primaryAlphaFloat,
+                            onValueChange = { newAlpha ->
+                                project?.let { p ->
+                                    val alphaByte = (newAlpha * 255).roundToInt().coerceIn(20, 255)
+                                    val updatedHex = ((alphaByte.toLong() and 0xFFL) shl 24) or (p.style.primaryColorHex and 0x00FFFFFFL)
+                                    viewModel.updateCaptionStyle(p.style.copy(primaryColorHex = updatedHex))
+                                }
+                            },
+                            valueRange = 0.05f..1.0f,
+                            colors = SliderDefaults.colors(
+                                thumbColor = Color.White,
+                                activeTrackColor = PrimaryButtonColor,
+                                inactiveTrackColor = Color.White.copy(alpha = 0.25f)
+                            ),
+                            thumb = {
+                                Box(
+                                    modifier = Modifier
+                                        .size(16.dp)
+                                        .clip(CircleShape)
+                                        .background(Color.White)
+                                )
+                            },
+                            track = { sliderState ->
+                                SliderDefaults.Track(
+                                    sliderState = sliderState,
+                                    modifier = Modifier.height(2.5.dp),
+                                    colors = SliderDefaults.colors(
+                                        activeTrackColor = PrimaryButtonColor,
+                                        inactiveTrackColor = Color.White.copy(alpha = 0.25f)
+                                    ),
+                                    drawStopIndicator = null
+                                )
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Text(
+                            text = "${(primaryAlphaFloat * 100).roundToInt()}%",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                            color = TextAndIconWhite,
+                            modifier = Modifier.width(44.dp),
+                            textAlign = TextAlign.End
                         )
                     }
-                ) {
-                    Tab(
-                        selected = selectedTabIndex == 0,
-                        onClick = { selectedTabIndex = 0 },
-                        text = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Outlined.ClosedCaption,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                    tint = if (selectedTabIndex == 0) TextAndIconWhite else TextAndIconWhite.copy(alpha = 0.6f)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "Captions (${project?.segments?.size ?: 0})",
-                                    color = if (selectedTabIndex == 0) TextAndIconWhite else TextAndIconWhite.copy(alpha = 0.6f),
-                                    fontWeight = if (selectedTabIndex == 0) FontWeight.Bold else FontWeight.Normal
-                                )
-                            }
+
+                    // Bottom Bar with Cancel (X) and Confirm (✓) (Image 3)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                            .padding(horizontal = 24.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(
+                            onClick = { activeTool = null },
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Close",
+                                tint = TextAndIconWhite,
+                                modifier = Modifier.size(24.dp)
+                            )
                         }
-                    )
-                    Tab(
-                        selected = selectedTabIndex == 1,
-                        onClick = { selectedTabIndex = 1 },
-                        text = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Palette,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                    tint = if (selectedTabIndex == 1) TextAndIconWhite else TextAndIconWhite.copy(alpha = 0.6f)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "Style & Animation",
-                                    color = if (selectedTabIndex == 1) TextAndIconWhite else TextAndIconWhite.copy(alpha = 0.6f),
-                                    fontWeight = if (selectedTabIndex == 1) FontWeight.Bold else FontWeight.Normal
-                                )
-                            }
-                        }
-                    )
-                }
 
-                // Tab Content
-                when (selectedTabIndex) {
-                    0 -> {
-                        // TAB 1: CAPTIONS LIST WITH EXACT TIMESTAMPS & EDITABLE TEXT
-                        val segments = project?.segments ?: emptyList()
-                        if (segments.isEmpty()) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(20.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(
-                                        text = "No captions generated yet",
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = TextAndIconWhite.copy(alpha = 0.7f)
-                                    )
-                                    Spacer(modifier = Modifier.height(10.dp))
-                                    Button(
-                                        onClick = { project?.let { onGenerateCaptions(it.id) } },
-                                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryButtonColor),
-                                        shape = RoundedCornerShape(10.dp)
-                                    ) {
-                                        Text("Generate Captions", color = TextAndIconWhite)
-                                    }
-                                }
-                            }
-                        } else {
-                            LazyColumn(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                items(segments, key = { it.id }) { seg ->
-                                    val isCurrent = currentPositionMs in seg.startMs..seg.endMs
-                                    Card(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        colors = CardDefaults.cardColors(
-                                            containerColor = if (isCurrent) PrimaryButtonColor.copy(alpha = 0.25f) else SurfaceCardBackground
-                                        ),
-                                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                                        shape = RoundedCornerShape(12.dp)
-                                    ) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(12.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            // Clickable Timestamp Badge (Seeks player to startMs)
-                                            Box(
-                                                modifier = Modifier
-                                                    .clip(RoundedCornerShape(6.dp))
-                                                    .background(if (isCurrent) PrimaryButtonColor else GlobalBackground)
-                                                    .clickable {
-                                                        currentPositionMs = seg.startMs
-                                                        exoPlayer.seekTo(seg.startMs)
-                                                    }
-                                                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                                            ) {
-                                                Text(
-                                                    text = "${formatMs(seg.startMs)} - ${formatMs(seg.endMs)}",
-                                                    style = MaterialTheme.typography.labelSmall.copy(
-                                                        fontWeight = FontWeight.Bold
-                                                    ),
-                                                    color = TextAndIconWhite
-                                                )
-                                            }
-
-                                            Spacer(modifier = Modifier.width(10.dp))
-
-                                            // Caption Text (Clickable to edit)
-                                            Text(
-                                                text = seg.text,
-                                                style = MaterialTheme.typography.bodyMedium.copy(
-                                                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal
-                                                ),
-                                                color = TextAndIconWhite,
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .clickable {
-                                                        editingSegment = seg
-                                                        editedTextValue = seg.text
-                                                    }
-                                            )
-
-                                            // Edit Icon Button
-                                            IconButton(
-                                                onClick = {
-                                                    editingSegment = seg
-                                                    editedTextValue = seg.text
-                                                },
-                                                modifier = Modifier.size(32.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Outlined.Edit,
-                                                    contentDescription = "Edit Text",
-                                                    tint = TextAndIconWhite.copy(alpha = 0.8f),
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                        IconButton(
+                            onClick = { activeTool = null },
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Check,
+                                contentDescription = "Done",
+                                tint = TextAndIconWhite,
+                                modifier = Modifier.size(26.dp)
+                            )
                         }
                     }
-
-                    1 -> {
-                        // TAB 2: STYLE & ANIMATION SELECTOR WITH DEDICATED SUB-TABS
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(GlobalBackground)
-                        ) {
-                            // Sub-tabs row: Font Family | Color | Active Word Color | Animation Style
-                            ScrollableTabRow(
-                                selectedTabIndex = selectedStyleSubTab,
-                                containerColor = SurfaceCardBackground,
-                                contentColor = TextAndIconWhite,
-                                edgePadding = 12.dp,
-                                indicator = { tabPositions ->
-                                    if (selectedStyleSubTab < tabPositions.size) {
-                                        TabRowDefaults.SecondaryIndicator(
-                                            Modifier.tabIndicatorOffset(tabPositions[selectedStyleSubTab]),
-                                            color = PrimaryButtonColor
-                                        )
+                }
+            } else {
+                // ====================================================
+                // SUB-TOOL PANEL: FONT, COLOR, ACTIVE COLOR, SIZE, ANIMATION, CAPTIONS
+                // ====================================================
+                Column(
+                    modifier = Modifier
+                        .weight(0.54f)
+                        .fillMaxWidth()
+                        .background(GlobalBackground)
+                ) {
+                    // Tool Content Area
+                    Box(modifier = Modifier.weight(1f)) {
+                        when (activeTool) {
+                            EditorBottomTool.CAPTIONS -> {
+                                val segments = project?.segments ?: emptyList()
+                                if (segments.isEmpty()) {
+                                    Box(
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text("No captions available.", color = TextAndIconWhite.copy(alpha = 0.5f))
                                     }
-                                },
-                                divider = {}
-                            ) {
-                                val subTabs = listOf(
-                                    "Font Family" to Icons.Outlined.TextFields,
-                                    "Color" to Icons.Outlined.Palette,
-                                    "Active Word Color" to Icons.Outlined.AutoAwesome,
-                                    "Animation Style" to Icons.Outlined.Animation
-                                )
-                                subTabs.forEachIndexed { index, (title, icon) ->
-                                    val isSubSelected = selectedStyleSubTab == index
-                                    Tab(
-                                        selected = isSubSelected,
-                                        onClick = { selectedStyleSubTab = index },
-                                        text = {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = icon,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(16.dp),
-                                                    tint = if (isSubSelected) PrimaryButtonColor else TextAndIconWhite.copy(alpha = 0.6f)
-                                                )
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Text(
-                                                    text = title,
-                                                    style = MaterialTheme.typography.labelMedium.copy(
-                                                        fontWeight = if (isSubSelected) FontWeight.Bold else FontWeight.Normal
-                                                    ),
-                                                    color = if (isSubSelected) TextAndIconWhite else TextAndIconWhite.copy(alpha = 0.6f),
-                                                    maxLines = 1
-                                                )
-                                            }
-                                        }
-                                    )
-                                }
-                            }
-
-                            // Sub-Tab Content
-                            when (selectedStyleSubTab) {
-                                0 -> {
-                                    // SUB-TAB 0: FONT SIZE (TOP) & FONT FAMILY (BOTTOM)
+                                } else {
                                     LazyColumn(
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        // 1. UPAR: Caption Font Size Slider & Presets
-                                        item {
-                                            Text(
-                                                text = "Caption Font Size (${project?.style?.fontSizeSp?.toInt() ?: 24} sp)",
-                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                                color = TextAndIconWhite
-                                            )
-                                            Spacer(modifier = Modifier.height(6.dp))
-                                            val currentSize = project?.style?.fontSizeSp ?: 24f
-                                            Slider(
-                                                value = currentSize,
-                                                onValueChange = { newSize ->
-                                                    project?.let { p ->
-                                                        viewModel.updateCaptionStyle(p.style.copy(fontSizeSp = newSize))
-                                                    }
-                                                },
-                                                valueRange = 10f..44f,
-                                                colors = SliderDefaults.colors(
-                                                    thumbColor = TextAndIconWhite,
-                                                    activeTrackColor = PrimaryButtonColor,
-                                                    inactiveTrackColor = SurfaceCardBackground
-                                                ),
-                                                modifier = Modifier.fillMaxWidth()
-                                            )
-                                            // Quick Size Presets
-                                            LazyRow(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                            ) {
-                                                val presets = listOf(
-                                                    "Min (10sp)" to 10f,
-                                                    "Small (16sp)" to 16f,
-                                                    "Medium (22sp)" to 22f,
-                                                    "Large (30sp)" to 30f,
-                                                    "Extra (38sp)" to 38f
-                                                )
-                                                items(presets) { (label, sizeVal) ->
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .clip(RoundedCornerShape(8.dp))
-                                                            .background(if (currentSize.toInt() == sizeVal.toInt()) PrimaryButtonColor else SurfaceCardBackground)
-                                                            .clickable {
-                                                                project?.let { p ->
-                                                                    viewModel.updateCaptionStyle(p.style.copy(fontSizeSp = sizeVal))
-                                                                }
-                                                            }
-                                                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                                                    ) {
-                                                        Text(
-                                                            text = label,
-                                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                                                            color = TextAndIconWhite
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // 2. Select Typography (Comprehensive Font Families with Hindi & Actual Styles)
-                                        item {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Text(
-                                                    text = "Select Typography / फॉन्ट स्टाइल",
-                                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                                    color = TextAndIconWhite
-                                                )
-                                                Text(
-                                                    text = "Live Preview",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = PrimaryButtonColor
-                                                )
-                                            }
-                                            Spacer(modifier = Modifier.height(10.dp))
-
-                                            data class FontItem(
-                                                val key: String,
-                                                val badge: String,
-                                                val previewText: String,
-                                                val family: FontFamily,
-                                                val weight: FontWeight,
-                                                val style: FontStyle = FontStyle.Normal
-                                            )
-
-                                            val fontsList = listOf(
-                                                FontItem("bold-impact", "Bold Impact • वायरल रील", "TRENDING REELS • सुपरहिट वायरल कैप्शन", FontFamily.SansSerif, FontWeight.Black),
-                                                FontItem("hindi-bold", "Hindi Bold • मुख्य हेडलाइन", "नमस्ते दुनिया • आज का सबसे बड़ा ट्रेंडिंग विषय", FontFamily.SansSerif, FontWeight.ExtraBold),
-                                                FontItem("sans-serif", "Modern Clean • आधुनिक सरल", "Modern Clean • साफ़, सुंदर और स्पष्ट सबटाइटल", FontFamily.SansSerif, FontWeight.SemiBold),
-                                                FontItem("hindi-serif", "Hindi Classic Serif • सुविचार", "सच्ची बातें • सुंदर विचार और अनमोल वचन", FontFamily.Serif, FontWeight.Bold),
-                                                FontItem("hindi-subtitle", "Hindi Subtitle • संवाद", "सिनेमा डायलॉग • जब दिल से निकलती है सच्ची बात", FontFamily.SansSerif, FontWeight.Medium),
-                                                FontItem("serif", "Classic Editorial • क्लासिक सेरिफ", "Vintage Editorial • क्लासिक, गरिमामयी और प्रभावशाली", FontFamily.Serif, FontWeight.Normal),
-                                                FontItem("condensed-bold", "Tall Condensed • तेज़ रफ़्तार", "FAST REELS • तेज़ और प्रभावशाली शॉर्ट्स वीडियो", FontFamily.SansSerif, FontWeight.Bold),
-                                                FontItem("monospace", "Tech Monospace • डिजिटल", "CODE 0101 • टेक, कोडिंग और डिजिटल रील्स", FontFamily.Monospace, FontWeight.Bold),
-                                                FontItem("cursive", "Aesthetic Script • शायरी व कविता", "Poetry & Love • खूबसूरत शायरी, कविता और एहसास", FontFamily.Cursive, FontWeight.Normal),
-                                                FontItem("minimal-light", "Minimal Light • सूक्ष्म सौम्य", "Aesthetic Minimal • शांत, सौम्य और आकर्षक आवाज़", FontFamily.SansSerif, FontWeight.Light)
-                                            )
-
-                                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                fontsList.forEach { item ->
-                                                    val isSelected = project?.style?.fontName?.equals(item.key, ignoreCase = true) == true
-                                                    Card(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .clickable {
-                                                                project?.let { p ->
-                                                                    viewModel.updateCaptionStyle(p.style.copy(fontName = item.key))
-                                                                }
-                                                            },
-                                                        colors = CardDefaults.cardColors(
-                                                            containerColor = if (isSelected) PrimaryButtonColor.copy(alpha = 0.22f) else SurfaceCardBackground
-                                                        ),
-                                                        border = if (isSelected) androidx.compose.foundation.BorderStroke(1.5.dp, PrimaryButtonColor) else null,
-                                                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                                                        shape = RoundedCornerShape(12.dp)
-                                                    ) {
-                                                        Row(
-                                                            modifier = Modifier
-                                                                .fillMaxWidth()
-                                                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                                                            verticalAlignment = Alignment.CenterVertically,
-                                                            horizontalArrangement = Arrangement.SpaceBetween
-                                                        ) {
-                                                            Column(modifier = Modifier.weight(1f)) {
-                                                                Text(
-                                                                    text = item.badge,
-                                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                                                    color = if (isSelected) PrimaryButtonColor else TextAndIconWhite.copy(alpha = 0.65f)
-                                                                )
-                                                                Spacer(modifier = Modifier.height(4.dp))
-                                                                Text(
-                                                                    text = item.previewText,
-                                                                    fontFamily = item.family,
-                                                                    fontWeight = item.weight,
-                                                                    fontStyle = item.style,
-                                                                    fontSize = 15.sp,
-                                                                    color = TextAndIconWhite,
-                                                                    lineHeight = 20.sp
-                                                                )
-                                                            }
-                                                            if (isSelected) {
-                                                                Spacer(modifier = Modifier.width(8.dp))
-                                                                Icon(
-                                                                    imageVector = Icons.Outlined.CheckCircle,
-                                                                    contentDescription = "Selected",
-                                                                    tint = PrimaryButtonColor,
-                                                                    modifier = Modifier.size(22.dp)
-                                                                )
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                1 -> {
-                                    // SUB-TAB 1: PRIMARY TEXT COLOR WITH OPACITY SLIDER & COMPACT CIRCLES
-                                    LazyColumn(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                                    ) {
-                                        item {
-                                            Text(
-                                                text = "Primary Subtitle Color / मुख्य रंग",
-                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                                color = TextAndIconWhite
-                                            )
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            Text(
-                                                text = "Select base color for captions with fine-tuned opacity.",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = TextAndIconWhite.copy(alpha = 0.65f)
-                                            )
-                                            Spacer(modifier = Modifier.height(14.dp))
-
-                                            val standardColors = listOf(
-                                                "White" to 0xFFFFFFFFL,
-                                                "Yellow" to 0xFFFFEE00L,
-                                                "Gold" to 0xFFFFB300L,
-                                                "Green" to 0xFF00FF66L,
-                                                "Cyan" to 0xFF00F0FFL,
-                                                "Blue" to 0xFF2979FFL,
-                                                "Hot Pink" to 0xFFFF1493L,
-                                                "Orange" to 0xFFFF5722L,
-                                                "Red" to 0xFFFF1744L,
-                                                "Purple" to 0xFF9D00FFL,
-                                                "Lavender" to 0xFFE1BEE7L,
-                                                "Black" to 0xFF121212L
-                                            )
-
-                                            val currentPrimaryHex = project?.style?.primaryColorHex ?: 0xFFFFFFFFL
-                                            val rawPrimaryAlpha = ((currentPrimaryHex shr 24) and 0xFFL).toInt()
-                                            val primaryAlphaInt = if (rawPrimaryAlpha == 0) 255 else rawPrimaryAlpha
-
-                                            // Compact Swatches (32.dp circles, 6 per row)
-                                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                                standardColors.chunked(6).forEach { rowColors ->
-                                                    Row(
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                        horizontalArrangement = Arrangement.SpaceBetween
-                                                    ) {
-                                                        rowColors.forEach { (label, colorHex) ->
-                                                            val isColorSelected = (currentPrimaryHex and 0x00FFFFFFL) == (colorHex and 0x00FFFFFFL)
-                                                            Column(
-                                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                                modifier = Modifier.clickable {
-                                                                    project?.let { p ->
-                                                                        val safeAlpha = if (primaryAlphaInt == 0) 255L else primaryAlphaInt.toLong()
-                                                                        val newColorHex = ((safeAlpha and 0xFFL) shl 24) or (colorHex and 0x00FFFFFFL)
-                                                                        viewModel.updateCaptionStyle(p.style.copy(primaryColorHex = newColorHex))
-                                                                    }
-                                                                }
-                                                            ) {
-                                                                Box(
-                                                                    modifier = Modifier
-                                                                        .size(32.dp)
-                                                                        .clip(CircleShape)
-                                                                        .background(Color(colorHex))
-                                                                        .border(
-                                                                            width = if (isColorSelected) 2.5.dp else 1.dp,
-                                                                            color = if (isColorSelected) PrimaryButtonColor else SurfaceCardBackground.copy(alpha = 0.6f),
-                                                                            shape = CircleShape
-                                                                        ),
-                                                                    contentAlignment = Alignment.Center
-                                                                ) {
-                                                                    if (isColorSelected) {
-                                                                        Icon(
-                                                                            imageVector = Icons.Outlined.Check,
-                                                                            contentDescription = null,
-                                                                            tint = if (colorHex == 0xFFFFFFFFL || colorHex == 0xFFFFEE00L || colorHex == 0xFFFFB300L || colorHex == 0xFF00FF66L || colorHex == 0xFF00F0FFL) Color.Black else Color.White,
-                                                                            modifier = Modifier.size(16.dp)
-                                                                        )
-                                                                    }
-                                                                }
-                                                                Spacer(modifier = Modifier.height(4.dp))
-                                                                Text(
-                                                                    text = label,
-                                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                                                    color = TextAndIconWhite.copy(alpha = 0.8f),
-                                                                    maxLines = 1
-                                                                )
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // OPACITY CONTROLS (Slider + Quick Preset Chips)
-                                        item {
-                                            val currentPrimaryHex = project?.style?.primaryColorHex ?: 0xFFFFFFFFL
-                                            val rawPrimaryAlpha = ((currentPrimaryHex shr 24) and 0xFFL).toInt()
-                                            val primaryAlphaInt = if (rawPrimaryAlpha == 0) 255 else rawPrimaryAlpha
-                                            val primaryAlphaFloat = primaryAlphaInt / 255f
-
-                                            Card(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
-                                                shape = RoundedCornerShape(12.dp)
-                                            ) {
-                                                Column(modifier = Modifier.padding(14.dp)) {
-                                                    Row(
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                                        verticalAlignment = Alignment.CenterVertically
-                                                    ) {
-                                                        Text(
-                                                            text = "Opacity / पारदर्शिता",
-                                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                                            color = TextAndIconWhite
-                                                        )
-                                                        Text(
-                                                            text = "${(primaryAlphaFloat * 100).roundToInt()}%",
-                                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                                            color = PrimaryButtonColor
-                                                        )
-                                                    }
-                                                    Spacer(modifier = Modifier.height(6.dp))
-                                                    Slider(
-                                                        value = primaryAlphaFloat,
-                                                        onValueChange = { newAlpha ->
-                                                            project?.let { p ->
-                                                                val alphaByte = (newAlpha * 255).roundToInt().coerceIn(25, 255)
-                                                                val updatedHex = ((alphaByte.toLong() and 0xFFL) shl 24) or (p.style.primaryColorHex and 0x00FFFFFFL)
-                                                                viewModel.updateCaptionStyle(p.style.copy(primaryColorHex = updatedHex))
-                                                            }
-                                                        },
-                                                        valueRange = 0.1f..1.0f,
-                                                        colors = SliderDefaults.colors(
-                                                            thumbColor = PrimaryButtonColor,
-                                                            activeTrackColor = PrimaryButtonColor,
-                                                            inactiveTrackColor = GlobalBackground
-                                                        ),
-                                                        modifier = Modifier.fillMaxWidth()
-                                                    )
-                                                    Spacer(modifier = Modifier.height(8.dp))
-                                                    // Quick Presets: 100%, 80%, 60%, 40%
-                                                    Row(
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                    ) {
-                                                        listOf(1.0f, 0.8f, 0.6f, 0.4f).forEach { presetAlpha ->
-                                                            val isSelectedPreset = kotlin.math.abs(primaryAlphaFloat - presetAlpha) < 0.06f
-                                                            Box(
-                                                                modifier = Modifier
-                                                                    .weight(1f)
-                                                                    .clip(RoundedCornerShape(8.dp))
-                                                                    .background(if (isSelectedPreset) PrimaryButtonColor else GlobalBackground)
-                                                                    .clickable {
-                                                                        project?.let { p ->
-                                                                            val alphaByte = (presetAlpha * 255).roundToInt().coerceIn(25, 255)
-                                                                            val updatedHex = ((alphaByte.toLong() and 0xFFL) shl 24) or (p.style.primaryColorHex and 0x00FFFFFFL)
-                                                                            viewModel.updateCaptionStyle(p.style.copy(primaryColorHex = updatedHex))
-                                                                        }
-                                                                    }
-                                                                    .padding(vertical = 8.dp),
-                                                                contentAlignment = Alignment.Center
-                                                            ) {
-                                                                Text(
-                                                                    text = "${(presetAlpha * 100).toInt()}%",
-                                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                                    color = if (isSelectedPreset) Color.White else TextAndIconWhite.copy(alpha = 0.8f)
-                                                                )
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // Preview Card
-                                        item {
-                                            val currentPrimaryHex = project?.style?.primaryColorHex ?: 0xFFFFFFFFL
-                                            val rawPrimaryAlpha = ((currentPrimaryHex shr 24) and 0xFFL).toInt()
-                                            val primaryAlphaInt = if (rawPrimaryAlpha == 0) 255 else rawPrimaryAlpha
-                                            val primaryAlphaFloat = primaryAlphaInt / 255f
-
-                                            Card(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
-                                                shape = RoundedCornerShape(12.dp)
-                                            ) {
-                                                Column(modifier = Modifier.padding(14.dp)) {
-                                                    Row(
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                        horizontalArrangement = Arrangement.SpaceBetween
-                                                    ) {
-                                                        Text(
-                                                            text = "Live Subtitle Color Preview",
-                                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                            color = TextAndIconWhite.copy(alpha = 0.6f)
-                                                        )
-                                                        Text(
-                                                            text = "Alpha ${(primaryAlphaFloat * 100).roundToInt()}%",
-                                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                            color = PrimaryButtonColor
-                                                        )
-                                                    }
-                                                    Spacer(modifier = Modifier.height(10.dp))
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .clip(RoundedCornerShape(8.dp))
-                                                            .background(GlobalBackground)
-                                                            .padding(vertical = 12.dp, horizontal = 16.dp),
-                                                        contentAlignment = Alignment.Center
-                                                    ) {
-                                                        Text(
-                                                            text = "वायरल रील • शानदार और सटीक कैप्शन स्टाइल",
-                                                            color = Color(project?.style?.primaryColorHex ?: 0xFFFFFFFFL),
-                                                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                                                            textAlign = TextAlign.Center
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                2 -> {
-                                    // SUB-TAB 2: ACTIVE WORD COLOR (KARAOKE HIGHLIGHT) WITH OPACITY & COMPACT CIRCLES
-                                    LazyColumn(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                                    ) {
-                                        item {
-                                            Text(
-                                                text = "Karaoke Active Word Color / एक्टिव वर्ड रंग",
-                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                                color = TextAndIconWhite
-                                            )
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            Text(
-                                                text = "The word currently being spoken will highlight in this color and opacity.",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = TextAndIconWhite.copy(alpha = 0.65f)
-                                            )
-                                            Spacer(modifier = Modifier.height(14.dp))
-
-                                            val standardColors = listOf(
-                                                "White" to 0xFFFFFFFFL,
-                                                "Yellow" to 0xFFFFEE00L,
-                                                "Gold" to 0xFFFFB300L,
-                                                "Green" to 0xFF00FF66L,
-                                                "Cyan" to 0xFF00F0FFL,
-                                                "Blue" to 0xFF2979FFL,
-                                                "Hot Pink" to 0xFFFF1493L,
-                                                "Orange" to 0xFFFF5722L,
-                                                "Red" to 0xFFFF1744L,
-                                                "Purple" to 0xFF9D00FFL,
-                                                "Lavender" to 0xFFE1BEE7L,
-                                                "Black" to 0xFF121212L
-                                            )
-
-                                            val currentHlHex = project?.style?.highlightColorHex ?: 0xFF00E5FFL
-                                            val rawHlAlpha = ((currentHlHex shr 24) and 0xFFL).toInt()
-                                            val hlAlphaInt = if (rawHlAlpha == 0) 255 else rawHlAlpha
-
-                                            // Compact Swatches (32.dp circles, 6 per row)
-                                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                                standardColors.chunked(6).forEach { rowColors ->
-                                                    Row(
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                        horizontalArrangement = Arrangement.SpaceBetween
-                                                    ) {
-                                                        rowColors.forEach { (label, colorHex) ->
-                                                            val isHlSelected = (currentHlHex and 0x00FFFFFFL) == (colorHex and 0x00FFFFFFL)
-                                                            Column(
-                                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                                modifier = Modifier.clickable {
-                                                                    project?.let { p ->
-                                                                        val safeAlpha = if (hlAlphaInt == 0) 255L else hlAlphaInt.toLong()
-                                                                        val newHlHex = ((safeAlpha and 0xFFL) shl 24) or (colorHex and 0x00FFFFFFL)
-                                                                        viewModel.updateCaptionStyle(p.style.copy(highlightColorHex = newHlHex))
-                                                                    }
-                                                                }
-                                                            ) {
-                                                                Box(
-                                                                    modifier = Modifier
-                                                                        .size(32.dp)
-                                                                        .clip(CircleShape)
-                                                                        .background(Color(colorHex))
-                                                                        .border(
-                                                                            width = if (isHlSelected) 2.5.dp else 1.dp,
-                                                                            color = if (isHlSelected) PrimaryButtonColor else SurfaceCardBackground.copy(alpha = 0.6f),
-                                                                            shape = CircleShape
-                                                                        ),
-                                                                    contentAlignment = Alignment.Center
-                                                                ) {
-                                                                    if (isHlSelected) {
-                                                                        Icon(
-                                                                            imageVector = Icons.Outlined.Check,
-                                                                            contentDescription = null,
-                                                                            tint = if (colorHex == 0xFFFFFFFFL || colorHex == 0xFFFFEE00L || colorHex == 0xFFFFB300L || colorHex == 0xFF00FF66L || colorHex == 0xFF00F0FFL) Color.Black else Color.White,
-                                                                            modifier = Modifier.size(16.dp)
-                                                                        )
-                                                                    }
-                                                                }
-                                                                Spacer(modifier = Modifier.height(4.dp))
-                                                                Text(
-                                                                    text = label,
-                                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                                                    color = TextAndIconWhite.copy(alpha = 0.8f),
-                                                                    maxLines = 1
-                                                                )
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // ACTIVE WORD OPACITY CONTROLS (Slider + Quick Preset Chips)
-                                        item {
-                                            val currentHlHex = project?.style?.highlightColorHex ?: 0xFF00E5FFL
-                                            val rawHlAlpha = ((currentHlHex shr 24) and 0xFFL).toInt()
-                                            val hlAlphaInt = if (rawHlAlpha == 0) 255 else rawHlAlpha
-                                            val hlAlphaFloat = hlAlphaInt / 255f
-
-                                            Card(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
-                                                shape = RoundedCornerShape(12.dp)
-                                            ) {
-                                                Column(modifier = Modifier.padding(14.dp)) {
-                                                    Row(
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                                        verticalAlignment = Alignment.CenterVertically
-                                                    ) {
-                                                        Text(
-                                                            text = "Active Word Opacity / वर्ड पारदर्शिता",
-                                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                                            color = TextAndIconWhite
-                                                        )
-                                                        Text(
-                                                            text = "${(hlAlphaFloat * 100).roundToInt()}%",
-                                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                                            color = PrimaryButtonColor
-                                                        )
-                                                    }
-                                                    Spacer(modifier = Modifier.height(6.dp))
-                                                    Slider(
-                                                        value = hlAlphaFloat,
-                                                        onValueChange = { newAlpha ->
-                                                            project?.let { p ->
-                                                                val alphaByte = (newAlpha * 255).roundToInt().coerceIn(25, 255)
-                                                                val updatedHex = ((alphaByte.toLong() and 0xFFL) shl 24) or (p.style.highlightColorHex and 0x00FFFFFFL)
-                                                                viewModel.updateCaptionStyle(p.style.copy(highlightColorHex = updatedHex))
-                                                            }
-                                                        },
-                                                        valueRange = 0.1f..1.0f,
-                                                        colors = SliderDefaults.colors(
-                                                            thumbColor = PrimaryButtonColor,
-                                                            activeTrackColor = PrimaryButtonColor,
-                                                            inactiveTrackColor = GlobalBackground
-                                                        ),
-                                                        modifier = Modifier.fillMaxWidth()
-                                                    )
-                                                    Spacer(modifier = Modifier.height(8.dp))
-                                                    // Quick Presets: 100%, 80%, 60%, 40%
-                                                    Row(
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                    ) {
-                                                        listOf(1.0f, 0.8f, 0.6f, 0.4f).forEach { presetAlpha ->
-                                                            val isSelectedPreset = kotlin.math.abs(hlAlphaFloat - presetAlpha) < 0.06f
-                                                            Box(
-                                                                modifier = Modifier
-                                                                    .weight(1f)
-                                                                    .clip(RoundedCornerShape(8.dp))
-                                                                    .background(if (isSelectedPreset) PrimaryButtonColor else GlobalBackground)
-                                                                    .clickable {
-                                                                        project?.let { p ->
-                                                                            val alphaByte = (presetAlpha * 255).roundToInt().coerceIn(25, 255)
-                                                                            val updatedHex = ((alphaByte.toLong() and 0xFFL) shl 24) or (p.style.highlightColorHex and 0x00FFFFFFL)
-                                                                            viewModel.updateCaptionStyle(p.style.copy(highlightColorHex = updatedHex))
-                                                                        }
-                                                                    }
-                                                                    .padding(vertical = 8.dp),
-                                                                contentAlignment = Alignment.Center
-                                                            ) {
-                                                                Text(
-                                                                    text = "${(presetAlpha * 100).toInt()}%",
-                                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                                    color = if (isSelectedPreset) Color.White else TextAndIconWhite.copy(alpha = 0.8f)
-                                                                )
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // Interactive Simulation Box
-                                        item {
-                                            Card(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
-                                                shape = RoundedCornerShape(12.dp)
-                                            ) {
-                                                Column(modifier = Modifier.padding(14.dp)) {
-                                                    Text(
-                                                        text = "Live Karaoke Simulation",
-                                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                        color = TextAndIconWhite.copy(alpha = 0.6f)
-                                                    )
-                                                    Spacer(modifier = Modifier.height(10.dp))
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .clip(RoundedCornerShape(8.dp))
-                                                            .background(GlobalBackground)
-                                                            .padding(vertical = 12.dp, horizontal = 16.dp),
-                                                        contentAlignment = Alignment.Center
-                                                    ) {
-                                                        Row(
-                                                            modifier = Modifier.fillMaxWidth(),
-                                                            horizontalArrangement = Arrangement.Center,
-                                                            verticalAlignment = Alignment.CenterVertically
-                                                        ) {
-                                                            Text(
-                                                                text = "सुपरहिट ",
-                                                                color = Color(project?.style?.primaryColorHex ?: 0xFFFFFFFFL),
-                                                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
-                                                            )
-                                                            Text(
-                                                                text = "वायरल ",
-                                                                color = Color(project?.style?.highlightColorHex ?: 0xFF00E5FFL),
-                                                                style = MaterialTheme.typography.bodyLarge.copy(
-                                                                    fontWeight = FontWeight.Black,
-                                                                    fontSize = 20.sp
-                                                                )
-                                                            )
-                                                            Text(
-                                                                text = "रील कैप्शन!",
-                                                                color = Color(project?.style?.primaryColorHex ?: 0xFFFFFFFFL),
-                                                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                3 -> {
-                                    // SUB-TAB 3: ANIMATION STYLE
-                                    LazyColumn(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        item {
-                                            Text(
-                                                text = "Subtitle Animation Effects",
-                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                                color = TextAndIconWhite
-                                            )
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            Text(
-                                                text = "Choose dynamic word animations for reel engagement.",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = TextAndIconWhite.copy(alpha = 0.65f)
-                                            )
-                                            Spacer(modifier = Modifier.height(8.dp))
-                                        }
-
-                                        val animations = listOf(
-                                            Triple("Karaoke Highlight", "Words light up synchronously as spoken", AnimationType.KARAOKE_HIGHLIGHT),
-                                            Triple("Pop-in Bounce", "Words scale and bounce into view smoothly", AnimationType.POP_IN),
-                                            Triple("Smooth Fade", "Subtle opacity fade in/out per sentence", AnimationType.FADE_IN),
-                                            Triple("Static (No Motion)", "Clean fixed captions without animation", AnimationType.NONE)
-                                        )
-
-                                        items(animations) { (name, desc, animType) ->
-                                            val isAnimSelected = project?.animation?.type == animType
+                                        items(segments, key = { it.id }) { segment ->
+                                            val isPlayingSegment = currentPositionMs in segment.startMs..segment.endMs
                                             Card(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .clickable {
-                                                        project?.let { p ->
-                                                            viewModel.updateCaptionAnimation(
-                                                                p.animation.copy(type = animType)
-                                                            )
-                                                        }
+                                                        currentPositionMs = segment.startMs
+                                                        exoPlayer.seekTo(segment.startMs)
                                                     },
                                                 colors = CardDefaults.cardColors(
-                                                    containerColor = if (isAnimSelected) PrimaryButtonColor.copy(alpha = 0.25f) else SurfaceCardBackground
+                                                    containerColor = if (isPlayingSegment) PrimaryButtonColor.copy(alpha = 0.25f) else SurfaceCardBackground
                                                 ),
-                                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                                                shape = RoundedCornerShape(12.dp)
+                                                shape = RoundedCornerShape(10.dp)
                                             ) {
                                                 Row(
                                                     modifier = Modifier
                                                         .fillMaxWidth()
-                                                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                                                        .padding(horizontal = 14.dp, vertical = 10.dp),
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     horizontalArrangement = Arrangement.SpaceBetween
                                                 ) {
                                                     Column(modifier = Modifier.weight(1f)) {
                                                         Text(
-                                                            text = name,
-                                                            style = MaterialTheme.typography.bodyLarge.copy(
-                                                                fontWeight = if (isAnimSelected) FontWeight.Bold else FontWeight.Medium
-                                                            ),
+                                                            text = "${formatMs(segment.startMs)} - ${formatMs(segment.endMs)}",
+                                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                            color = if (isPlayingSegment) PrimaryButtonColor else TextAndIconWhite.copy(alpha = 0.6f)
+                                                        )
+                                                        Spacer(modifier = Modifier.height(2.dp))
+                                                        Text(
+                                                            text = segment.text,
+                                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                                                             color = TextAndIconWhite
                                                         )
-                                                        Text(
-                                                            text = desc,
-                                                            style = MaterialTheme.typography.labelSmall,
-                                                            color = TextAndIconWhite.copy(alpha = 0.65f)
-                                                        )
                                                     }
-                                                    if (isAnimSelected) {
+                                                    IconButton(
+                                                        onClick = {
+                                                            editingSegment = segment
+                                                            editedTextValue = segment.text
+                                                        },
+                                                        modifier = Modifier.size(32.dp)
+                                                    ) {
                                                         Icon(
-                                                            imageVector = Icons.Outlined.CheckCircle,
-                                                            contentDescription = null,
-                                                            tint = PrimaryButtonColor,
-                                                            modifier = Modifier.size(24.dp)
+                                                            imageVector = Icons.Outlined.Edit,
+                                                            contentDescription = "Edit Text",
+                                                            tint = TextAndIconWhite.copy(alpha = 0.8f),
+                                                            modifier = Modifier.size(18.dp)
                                                         )
                                                     }
                                                 }
@@ -1500,6 +922,506 @@ fun EditorScreen(
                                     }
                                 }
                             }
+
+                            EditorBottomTool.FONT_FAMILY -> {
+                                LazyColumn(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    item {
+                                        Text(
+                                            text = "Select Typography / फॉन्ट स्टाइल",
+                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = TextAndIconWhite
+                                        )
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                    }
+                                    items(fontsList, key = { it.key }) { item ->
+                                        val isSelected = project?.style?.fontName?.equals(item.key, ignoreCase = true) == true
+                                        Card(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable {
+                                                    project?.let { p ->
+                                                        viewModel.updateCaptionStyle(p.style.copy(fontName = item.key))
+                                                    }
+                                                },
+                                            colors = CardDefaults.cardColors(
+                                                containerColor = if (isSelected) PrimaryButtonColor.copy(alpha = 0.22f) else SurfaceCardBackground
+                                            ),
+                                            border = if (isSelected) androidx.compose.foundation.BorderStroke(1.5.dp, PrimaryButtonColor) else null,
+                                            shape = RoundedCornerShape(12.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.SpaceBetween
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = item.badge,
+                                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                                        color = if (isSelected) PrimaryButtonColor else TextAndIconWhite.copy(alpha = 0.65f)
+                                                    )
+                                                    Spacer(modifier = Modifier.height(4.dp))
+                                                    Text(
+                                                        text = item.previewText,
+                                                        fontFamily = item.family,
+                                                        fontWeight = item.weight,
+                                                        fontStyle = item.style,
+                                                        fontSize = 15.sp,
+                                                        color = TextAndIconWhite,
+                                                        lineHeight = 20.sp
+                                                    )
+                                                }
+                                                if (isSelected) {
+                                                    Spacer(modifier = Modifier.width(8.dp))
+                                                    Icon(
+                                                        imageVector = Icons.Outlined.CheckCircle,
+                                                        contentDescription = "Selected",
+                                                        tint = PrimaryButtonColor,
+                                                        modifier = Modifier.size(22.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            EditorBottomTool.FONT_SIZE -> {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                                ) {
+                                    val currentSp = project?.style?.fontSizeSp ?: 20f
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Caption Font Size",
+                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = TextAndIconWhite
+                                        )
+                                        Text(
+                                            text = "${currentSp.toInt()} sp",
+                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                            color = PrimaryButtonColor
+                                        )
+                                    }
+
+                                    Slider(
+                                        value = currentSp,
+                                        onValueChange = { newSp ->
+                                            project?.let { p ->
+                                                viewModel.updateCaptionStyle(p.style.copy(fontSizeSp = newSp))
+                                            }
+                                        },
+                                        valueRange = 10f..40f,
+                                        colors = SliderDefaults.colors(
+                                            thumbColor = Color.White,
+                                            activeTrackColor = PrimaryButtonColor,
+                                            inactiveTrackColor = SurfaceCardBackground
+                                        ),
+                                        thumb = {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(16.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color.White)
+                                            )
+                                        },
+                                        track = { sliderState ->
+                                            SliderDefaults.Track(
+                                                sliderState = sliderState,
+                                                modifier = Modifier.height(2.5.dp),
+                                                colors = SliderDefaults.colors(
+                                                    activeTrackColor = PrimaryButtonColor,
+                                                    inactiveTrackColor = Color.White.copy(alpha = 0.25f)
+                                                ),
+                                                drawStopIndicator = null
+                                            )
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        val presets = listOf("Min (10sp)" to 10f, "Small (16sp)" to 16f, "Medium (22sp)" to 22f, "Large (30sp)" to 30f)
+                                        presets.forEach { (label, spVal) ->
+                                            val isSel = kotlin.math.abs(currentSp - spVal) < 2f
+                                            Box(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .background(if (isSel) PrimaryButtonColor else SurfaceCardBackground)
+                                                    .clickable {
+                                                        project?.let { p ->
+                                                            viewModel.updateCaptionStyle(p.style.copy(fontSizeSp = spVal))
+                                                        }
+                                                    }
+                                                    .padding(vertical = 10.dp),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    text = label,
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                    color = if (isSel) Color.White else TextAndIconWhite.copy(alpha = 0.8f)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            EditorBottomTool.COLOR -> {
+                                LazyColumn(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                                ) {
+                                    item {
+                                        Text(
+                                            text = "Primary Subtitle Color / मुख्य रंग",
+                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = TextAndIconWhite
+                                        )
+                                        Spacer(modifier = Modifier.height(12.dp))
+
+                                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                            standardColors.chunked(6).forEach { rowColors ->
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween
+                                                ) {
+                                                    rowColors.forEach { (label, colorHex) ->
+                                                        val isColorSelected = (currentPrimaryHex and 0x00FFFFFFL) == (colorHex and 0x00FFFFFFL)
+                                                        Column(
+                                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                                            modifier = Modifier.clickable {
+                                                                project?.let { p ->
+                                                                    val safeAlpha = if (primaryAlphaInt == 0) 255L else primaryAlphaInt.toLong()
+                                                                    val newColorHex = ((safeAlpha and 0xFFL) shl 24) or (colorHex and 0x00FFFFFFL)
+                                                                    viewModel.updateCaptionStyle(p.style.copy(primaryColorHex = newColorHex))
+                                                                }
+                                                            }
+                                                        ) {
+                                                            Box(
+                                                                modifier = Modifier
+                                                                    .size(32.dp)
+                                                                    .clip(CircleShape)
+                                                                    .background(Color(colorHex))
+                                                                    .border(
+                                                                        width = if (isColorSelected) 2.5.dp else 1.dp,
+                                                                        color = if (isColorSelected) PrimaryButtonColor else SurfaceCardBackground.copy(alpha = 0.6f),
+                                                                        shape = CircleShape
+                                                                    ),
+                                                                contentAlignment = Alignment.Center
+                                                            ) {
+                                                                if (isColorSelected) {
+                                                                    Icon(
+                                                                        imageVector = Icons.Outlined.Check,
+                                                                        contentDescription = null,
+                                                                        tint = if (colorHex == 0xFFFFFFFFL || colorHex == 0xFFFFEE00L || colorHex == 0xFFFFB300L || colorHex == 0xFF00FF66L || colorHex == 0xFF00F0FFL) Color.Black else Color.White,
+                                                                        modifier = Modifier.size(16.dp)
+                                                                    )
+                                                                }
+                                                            }
+                                                            Spacer(modifier = Modifier.height(4.dp))
+                                                            Text(
+                                                                text = label,
+                                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                                                color = TextAndIconWhite.copy(alpha = 0.8f),
+                                                                maxLines = 1
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    item {
+                                        Card(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
+                                            shape = RoundedCornerShape(12.dp)
+                                        ) {
+                                            Column(modifier = Modifier.padding(14.dp)) {
+                                                Text(
+                                                    text = "Live Color Preview",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                    color = TextAndIconWhite.copy(alpha = 0.6f)
+                                                )
+                                                Spacer(modifier = Modifier.height(8.dp))
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .clip(RoundedCornerShape(8.dp))
+                                                        .background(GlobalBackground)
+                                                        .padding(vertical = 12.dp, horizontal = 16.dp),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Text(
+                                                        text = "वायरल रील • शानदार और सटीक कैप्शन स्टाइल",
+                                                        color = Color(project?.style?.primaryColorHex ?: 0xFFFFFFFFL),
+                                                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                                                        textAlign = TextAlign.Center
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            EditorBottomTool.ACTIVE_COLOR -> {
+                                LazyColumn(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                                ) {
+                                    item {
+                                        Text(
+                                            text = "Karaoke Active Word Color / एक्टिव वर्ड रंग",
+                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = TextAndIconWhite
+                                        )
+                                        Spacer(modifier = Modifier.height(12.dp))
+
+                                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                            standardColors.chunked(6).forEach { rowColors ->
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween
+                                                ) {
+                                                    rowColors.forEach { (label, colorHex) ->
+                                                        val isHlSelected = (currentHlHex and 0x00FFFFFFL) == (colorHex and 0x00FFFFFFL)
+                                                        Column(
+                                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                                            modifier = Modifier.clickable {
+                                                                project?.let { p ->
+                                                                    val safeAlpha = if (hlAlphaInt == 0) 255L else hlAlphaInt.toLong()
+                                                                    val newHlHex = ((safeAlpha and 0xFFL) shl 24) or (colorHex and 0x00FFFFFFL)
+                                                                    viewModel.updateCaptionStyle(p.style.copy(highlightColorHex = newHlHex))
+                                                                }
+                                                            }
+                                                        ) {
+                                                            Box(
+                                                                modifier = Modifier
+                                                                    .size(32.dp)
+                                                                    .clip(CircleShape)
+                                                                    .background(Color(colorHex))
+                                                                    .border(
+                                                                        width = if (isHlSelected) 2.5.dp else 1.dp,
+                                                                        color = if (isHlSelected) PrimaryButtonColor else SurfaceCardBackground.copy(alpha = 0.6f),
+                                                                        shape = CircleShape
+                                                                    ),
+                                                                contentAlignment = Alignment.Center
+                                                            ) {
+                                                                if (isHlSelected) {
+                                                                    Icon(
+                                                                        imageVector = Icons.Outlined.Check,
+                                                                        contentDescription = null,
+                                                                        tint = if (colorHex == 0xFFFFFFFFL || colorHex == 0xFFFFEE00L || colorHex == 0xFFFFB300L || colorHex == 0xFF00FF66L || colorHex == 0xFF00F0FFL) Color.Black else Color.White,
+                                                                        modifier = Modifier.size(16.dp)
+                                                                    )
+                                                                }
+                                                            }
+                                                            Spacer(modifier = Modifier.height(4.dp))
+                                                            Text(
+                                                                text = label,
+                                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                                                color = TextAndIconWhite.copy(alpha = 0.8f),
+                                                                maxLines = 1
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    item {
+                                        Card(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
+                                            shape = RoundedCornerShape(12.dp)
+                                        ) {
+                                            Column(modifier = Modifier.padding(14.dp)) {
+                                                Text(
+                                                    text = "Live Karaoke Simulation",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                    color = TextAndIconWhite.copy(alpha = 0.6f)
+                                                )
+                                                Spacer(modifier = Modifier.height(8.dp))
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .clip(RoundedCornerShape(8.dp))
+                                                        .background(GlobalBackground)
+                                                        .padding(vertical = 12.dp, horizontal = 16.dp),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.Center,
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Text(
+                                                            text = "सुपरहिट ",
+                                                            color = Color(project?.style?.primaryColorHex ?: 0xFFFFFFFFL),
+                                                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
+                                                        )
+                                                        Text(
+                                                            text = "वायरल ",
+                                                            color = Color(project?.style?.highlightColorHex ?: 0xFF00E5FFL),
+                                                            style = MaterialTheme.typography.bodyLarge.copy(
+                                                                fontWeight = FontWeight.Black,
+                                                                fontSize = 20.sp
+                                                            )
+                                                        )
+                                                        Text(
+                                                            text = "रील कैप्शन!",
+                                                            color = Color(project?.style?.primaryColorHex ?: 0xFFFFFFFFL),
+                                                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            EditorBottomTool.ANIMATION -> {
+                                LazyColumn(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    item {
+                                        Text(
+                                            text = "Animation Style / एनीमेशन स्टाइल",
+                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = TextAndIconWhite
+                                        )
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                    }
+
+                                    val animStyles = listOf(
+                                        Triple("None", "Static clean subtitle without animation", AnimationType.NONE),
+                                        Triple("Karaoke Word-by-Word", "Dynamic karaoke highlight as spoken", AnimationType.KARAOKE_HIGHLIGHT),
+                                        Triple("Pop-In Scale", "Bouncy scale in on each phrase", AnimationType.POP_IN),
+                                        Triple("Fade In", "Smooth cinematic opacity fade", AnimationType.FADE_IN),
+                                        Triple("Typewriter", "Progressive typewriter reveal", AnimationType.TYPEWRITER),
+                                        Triple("Bounce", "Dynamic playful bounce on speech", AnimationType.BOUNCE)
+                                    )
+
+                                    items(animStyles) { (name, desc, animType) ->
+                                        val isSel = project?.animation?.type == animType
+                                        Card(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable {
+                                                    project?.let { p ->
+                                                        viewModel.updateCaptionAnimation(p.animation.copy(type = animType))
+                                                    }
+                                                },
+                                            colors = CardDefaults.cardColors(
+                                                containerColor = if (isSel) PrimaryButtonColor.copy(alpha = 0.22f) else SurfaceCardBackground
+                                            ),
+                                            border = if (isSel) androidx.compose.foundation.BorderStroke(1.5.dp, PrimaryButtonColor) else null,
+                                            shape = RoundedCornerShape(12.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.SpaceBetween
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = name,
+                                                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                                                        color = TextAndIconWhite
+                                                    )
+                                                    Text(
+                                                        text = desc,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = TextAndIconWhite.copy(alpha = 0.65f)
+                                                    )
+                                                }
+                                                if (isSel) {
+                                                    Icon(
+                                                        imageVector = Icons.Outlined.CheckCircle,
+                                                        contentDescription = "Selected",
+                                                        tint = PrimaryButtonColor,
+                                                        modifier = Modifier.size(22.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            else -> {}
+                        }
+                    }
+
+                    // Bottom Confirmation Bar for Active Tool: [X]  Title  [✓]
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .background(SurfaceCardBackground)
+                            .padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(
+                            onClick = { activeTool = null },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Close",
+                                tint = TextAndIconWhite,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+
+                        Text(
+                            text = activeTool?.title ?: "",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = TextAndIconWhite
+                        )
+
+                        IconButton(
+                            onClick = { activeTool = null },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Check,
+                                contentDescription = "Done",
+                                tint = PrimaryButtonColor,
+                                modifier = Modifier.size(24.dp)
+                            )
                         }
                     }
                 }

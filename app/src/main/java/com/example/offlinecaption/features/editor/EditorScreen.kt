@@ -93,6 +93,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
@@ -392,10 +393,24 @@ fun EditorScreen(
                         val style = project?.style
                         val anim = project?.animation
                         val fontFam = when (style?.fontName?.lowercase()) {
-                            "serif" -> FontFamily.Serif
+                            "serif", "hindi-serif" -> FontFamily.Serif
                             "monospace" -> FontFamily.Monospace
                             "cursive" -> FontFamily.Cursive
                             else -> FontFamily.SansSerif
+                        }
+                        val fontStyleWeight = when (style?.fontName?.lowercase()) {
+                            "bold-impact", "sans-serif-black" -> FontWeight.Black
+                            "hindi-bold" -> FontWeight.ExtraBold
+                            "sans-serif", "condensed-bold", "serif-bold" -> FontWeight.Bold
+                            "hindi-serif" -> FontWeight.Bold
+                            "hindi-subtitle" -> FontWeight.Medium
+                            "minimal-light" -> FontWeight.Light
+                            "cursive" -> FontWeight.Normal
+                            else -> FontWeight.Bold
+                        }
+                        val fontStyleAngle = when (style?.fontName?.lowercase()) {
+                            "serif-italic" -> FontStyle.Italic
+                            else -> FontStyle.Normal
                         }
                         val fontColor = Color(style?.primaryColorHex ?: 0xFFFFFFFF)
                         val highlightColor = Color(style?.highlightColorHex ?: 0xFF00E5FF)
@@ -444,9 +459,10 @@ fun EditorScreen(
                                             withStyle(
                                                 style = SpanStyle(
                                                     color = if (isWordActive) highlightColor else fontColor,
-                                                    fontWeight = if (isWordActive) FontWeight.Black else FontWeight.Bold,
+                                                    fontWeight = if (isWordActive) FontWeight.Black else fontStyleWeight,
                                                     fontSize = if (isWordActive) (fontSize.value * 1.05f).sp else fontSize,
-                                                    fontFamily = fontFam
+                                                    fontFamily = fontFam,
+                                                    fontStyle = fontStyleAngle
                                                 )
                                             ) {
                                                 append(word.text)
@@ -472,7 +488,8 @@ fun EditorScreen(
                                         color = fontColor,
                                         fontSize = fontSize,
                                         fontFamily = fontFam,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = fontStyleWeight,
+                                        fontStyle = fontStyleAngle,
                                         textAlign = TextAlign.Center,
                                         softWrap = true,
                                         lineHeight = (fontSize.value * 1.35f).sp
@@ -842,62 +859,95 @@ fun EditorScreen(
                                             }
                                         }
 
-                                        // 2. NICHE: Select Typography (Font Families)
+                                        // 2. Select Typography (Comprehensive Font Families with Hindi & Actual Styles)
                                         item {
-                                            Text(
-                                                text = "Select Typography",
-                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                                color = TextAndIconWhite
-                                            )
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = "Select Typography / फॉन्ट स्टाइल",
+                                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                                    color = TextAndIconWhite
+                                                )
+                                                Text(
+                                                    text = "Live Preview",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = PrimaryButtonColor
+                                                )
+                                            }
                                             Spacer(modifier = Modifier.height(10.dp))
-                                            val fonts = listOf(
-                                                Triple("Sans-Serif", "Modern & Clean", "sans-serif"),
-                                                Triple("Serif", "Classic Editorial", "serif"),
-                                                Triple("Monospace", "Tech & Code", "monospace"),
-                                                Triple("Cursive", "Creative Script", "cursive")
+
+                                            data class FontItem(
+                                                val key: String,
+                                                val badge: String,
+                                                val previewText: String,
+                                                val family: FontFamily,
+                                                val weight: FontWeight,
+                                                val style: FontStyle = FontStyle.Normal
                                             )
+
+                                            val fontsList = listOf(
+                                                FontItem("bold-impact", "Bold Impact • वायरल रील", "TRENDING REELS • सुपरहिट वायरल कैप्शन", FontFamily.SansSerif, FontWeight.Black),
+                                                FontItem("hindi-bold", "Hindi Bold • मुख्य हेडलाइन", "नमस्ते दुनिया • आज का सबसे बड़ा ट्रेंडिंग विषय", FontFamily.SansSerif, FontWeight.ExtraBold),
+                                                FontItem("sans-serif", "Modern Clean • आधुनिक सरल", "Modern Clean • साफ़, सुंदर और स्पष्ट सबटाइटल", FontFamily.SansSerif, FontWeight.SemiBold),
+                                                FontItem("hindi-serif", "Hindi Classic Serif • सुविचार", "सच्ची बातें • सुंदर विचार और अनमोल वचन", FontFamily.Serif, FontWeight.Bold),
+                                                FontItem("hindi-subtitle", "Hindi Subtitle • संवाद", "सिनेमा डायलॉग • जब दिल से निकलती है सच्ची बात", FontFamily.SansSerif, FontWeight.Medium),
+                                                FontItem("serif", "Classic Editorial • क्लासिक सेरिफ", "Vintage Editorial • क्लासिक, गरिमामयी और प्रभावशाली", FontFamily.Serif, FontWeight.Normal),
+                                                FontItem("condensed-bold", "Tall Condensed • तेज़ रफ़्तार", "FAST REELS • तेज़ और प्रभावशाली शॉर्ट्स वीडियो", FontFamily.SansSerif, FontWeight.Bold),
+                                                FontItem("monospace", "Tech Monospace • डिजिटल", "CODE 0101 • टेक, कोडिंग और डिजिटल रील्स", FontFamily.Monospace, FontWeight.Bold),
+                                                FontItem("cursive", "Aesthetic Script • शायरी व कविता", "Poetry & Love • खूबसूरत शायरी, कविता और एहसास", FontFamily.Cursive, FontWeight.Normal),
+                                                FontItem("minimal-light", "Minimal Light • सूक्ष्म सौम्य", "Aesthetic Minimal • शांत, सौम्य और आकर्षक आवाज़", FontFamily.SansSerif, FontWeight.Light)
+                                            )
+
                                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                fonts.forEach { (name, desc, fontKey) ->
-                                                    val isSelected = project?.style?.fontName?.equals(fontKey, ignoreCase = true) == true
+                                                fontsList.forEach { item ->
+                                                    val isSelected = project?.style?.fontName?.equals(item.key, ignoreCase = true) == true
                                                     Card(
                                                         modifier = Modifier
                                                             .fillMaxWidth()
                                                             .clickable {
                                                                 project?.let { p ->
-                                                                    viewModel.updateCaptionStyle(p.style.copy(fontName = fontKey))
+                                                                    viewModel.updateCaptionStyle(p.style.copy(fontName = item.key))
                                                                 }
                                                             },
                                                         colors = CardDefaults.cardColors(
-                                                            containerColor = if (isSelected) PrimaryButtonColor.copy(alpha = 0.25f) else SurfaceCardBackground
+                                                            containerColor = if (isSelected) PrimaryButtonColor.copy(alpha = 0.22f) else SurfaceCardBackground
                                                         ),
+                                                        border = if (isSelected) androidx.compose.foundation.BorderStroke(1.5.dp, PrimaryButtonColor) else null,
                                                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                                                         shape = RoundedCornerShape(12.dp)
                                                     ) {
                                                         Row(
                                                             modifier = Modifier
                                                                 .fillMaxWidth()
-                                                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                                                                .padding(horizontal = 14.dp, vertical = 12.dp),
                                                             verticalAlignment = Alignment.CenterVertically,
                                                             horizontalArrangement = Arrangement.SpaceBetween
                                                         ) {
-                                                            Column {
+                                                            Column(modifier = Modifier.weight(1f)) {
                                                                 Text(
-                                                                    text = name,
-                                                                    style = MaterialTheme.typography.bodyLarge.copy(
-                                                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                                                                    ),
-                                                                    color = TextAndIconWhite
+                                                                    text = item.badge,
+                                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                                                    color = if (isSelected) PrimaryButtonColor else TextAndIconWhite.copy(alpha = 0.65f)
                                                                 )
+                                                                Spacer(modifier = Modifier.height(4.dp))
                                                                 Text(
-                                                                    text = desc,
-                                                                    style = MaterialTheme.typography.labelSmall,
-                                                                    color = TextAndIconWhite.copy(alpha = 0.65f)
+                                                                    text = item.previewText,
+                                                                    fontFamily = item.family,
+                                                                    fontWeight = item.weight,
+                                                                    fontStyle = item.style,
+                                                                    fontSize = 15.sp,
+                                                                    color = TextAndIconWhite,
+                                                                    lineHeight = 20.sp
                                                                 )
                                                             }
                                                             if (isSelected) {
+                                                                Spacer(modifier = Modifier.width(8.dp))
                                                                 Icon(
                                                                     imageVector = Icons.Outlined.CheckCircle,
-                                                                    contentDescription = null,
+                                                                    contentDescription = "Selected",
                                                                     tint = PrimaryButtonColor,
                                                                     modifier = Modifier.size(22.dp)
                                                                 )
@@ -911,7 +961,7 @@ fun EditorScreen(
                                 }
 
                                 1 -> {
-                                    // SUB-TAB 1: TEXT COLOR
+                                    // SUB-TAB 1: PRIMARY TEXT COLOR WITH OPACITY SLIDER & COMPACT CIRCLES
                                     LazyColumn(
                                         modifier = Modifier
                                             .fillMaxSize()
@@ -920,56 +970,64 @@ fun EditorScreen(
                                     ) {
                                         item {
                                             Text(
-                                                text = "Primary Subtitle Color",
+                                                text = "Primary Subtitle Color / मुख्य रंग",
                                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                                 color = TextAndIconWhite
                                             )
                                             Spacer(modifier = Modifier.height(4.dp))
                                             Text(
-                                                text = "Choose the base color for all subtitle text lines.",
+                                                text = "Select base color for captions with fine-tuned opacity.",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = TextAndIconWhite.copy(alpha = 0.65f)
                                             )
                                             Spacer(modifier = Modifier.height(14.dp))
 
-                                            val colors = listOf(
+                                            val standardColors = listOf(
                                                 "White" to 0xFFFFFFFFL,
-                                                "Maroon" to 0xFF760501L,
-                                                "Cyan" to 0xFF00E5FFL,
-                                                "Gold" to 0xFFFFD700L,
-                                                "Blue" to 0xFF2A5ED0L,
-                                                "Hot Pink" to 0xFFFF2A85L,
-                                                "Neon Green" to 0xFF00E676L,
-                                                "Orange" to 0xFFFF6D00L,
-                                                "Yellow" to 0xFFFFEB3BL,
-                                                "Purple" to 0xFFAB47BCL
+                                                "Yellow" to 0xFFFFEE00L,
+                                                "Gold" to 0xFFFFB300L,
+                                                "Green" to 0xFF00FF66L,
+                                                "Cyan" to 0xFF00F0FFL,
+                                                "Blue" to 0xFF2979FFL,
+                                                "Hot Pink" to 0xFFFF1493L,
+                                                "Orange" to 0xFFFF5722L,
+                                                "Red" to 0xFFFF1744L,
+                                                "Purple" to 0xFF9D00FFL,
+                                                "Lavender" to 0xFFE1BEE7L,
+                                                "Black" to 0xFF121212L
                                             )
 
-                                            // 2-column or wrapping swatches
-                                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                                colors.chunked(5).forEach { rowColors ->
+                                            val currentPrimaryHex = project?.style?.primaryColorHex ?: 0xFFFFFFFFL
+                                            val rawPrimaryAlpha = ((currentPrimaryHex shr 24) and 0xFFL).toInt()
+                                            val primaryAlphaInt = if (rawPrimaryAlpha == 0) 255 else rawPrimaryAlpha
+
+                                            // Compact Swatches (32.dp circles, 6 per row)
+                                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                                standardColors.chunked(6).forEach { rowColors ->
                                                     Row(
                                                         modifier = Modifier.fillMaxWidth(),
-                                                        horizontalArrangement = Arrangement.SpaceAround
+                                                        horizontalArrangement = Arrangement.SpaceBetween
                                                     ) {
                                                         rowColors.forEach { (label, colorHex) ->
-                                                            val isColorSelected = project?.style?.primaryColorHex == colorHex
+                                                            val isColorSelected = (currentPrimaryHex and 0x00FFFFFFL) == (colorHex and 0x00FFFFFFL)
                                                             Column(
                                                                 horizontalAlignment = Alignment.CenterHorizontally,
                                                                 modifier = Modifier.clickable {
                                                                     project?.let { p ->
-                                                                        viewModel.updateCaptionStyle(p.style.copy(primaryColorHex = colorHex))
+                                                                        val safeAlpha = if (primaryAlphaInt == 0) 255L else primaryAlphaInt.toLong()
+                                                                        val newColorHex = ((safeAlpha and 0xFFL) shl 24) or (colorHex and 0x00FFFFFFL)
+                                                                        viewModel.updateCaptionStyle(p.style.copy(primaryColorHex = newColorHex))
                                                                     }
                                                                 }
                                                             ) {
                                                                 Box(
                                                                     modifier = Modifier
-                                                                        .size(46.dp)
+                                                                        .size(32.dp)
                                                                         .clip(CircleShape)
                                                                         .background(Color(colorHex))
                                                                         .border(
-                                                                            width = if (isColorSelected) 3.dp else 1.dp,
-                                                                            color = if (isColorSelected) PrimaryButtonColor else SurfaceCardBackground,
+                                                                            width = if (isColorSelected) 2.5.dp else 1.dp,
+                                                                            color = if (isColorSelected) PrimaryButtonColor else SurfaceCardBackground.copy(alpha = 0.6f),
                                                                             shape = CircleShape
                                                                         ),
                                                                     contentAlignment = Alignment.Center
@@ -978,16 +1036,99 @@ fun EditorScreen(
                                                                         Icon(
                                                                             imageVector = Icons.Outlined.Check,
                                                                             contentDescription = null,
-                                                                            tint = if (colorHex == 0xFFFFFFFFL || colorHex == 0xFFFFD700L || colorHex == 0xFFFFEB3BL) Color.Black else Color.White,
-                                                                            modifier = Modifier.size(24.dp)
+                                                                            tint = if (colorHex == 0xFFFFFFFFL || colorHex == 0xFFFFEE00L || colorHex == 0xFFFFB300L || colorHex == 0xFF00FF66L || colorHex == 0xFF00F0FFL) Color.Black else Color.White,
+                                                                            modifier = Modifier.size(16.dp)
                                                                         )
                                                                     }
                                                                 }
                                                                 Spacer(modifier = Modifier.height(4.dp))
                                                                 Text(
                                                                     text = label,
-                                                                    style = MaterialTheme.typography.labelSmall,
-                                                                    color = TextAndIconWhite.copy(alpha = 0.85f)
+                                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                                                    color = TextAndIconWhite.copy(alpha = 0.8f),
+                                                                    maxLines = 1
+                                                                )
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        // OPACITY CONTROLS (Slider + Quick Preset Chips)
+                                        item {
+                                            val currentPrimaryHex = project?.style?.primaryColorHex ?: 0xFFFFFFFFL
+                                            val rawPrimaryAlpha = ((currentPrimaryHex shr 24) and 0xFFL).toInt()
+                                            val primaryAlphaInt = if (rawPrimaryAlpha == 0) 255 else rawPrimaryAlpha
+                                            val primaryAlphaFloat = primaryAlphaInt / 255f
+
+                                            Card(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
+                                                shape = RoundedCornerShape(12.dp)
+                                            ) {
+                                                Column(modifier = Modifier.padding(14.dp)) {
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Text(
+                                                            text = "Opacity / पारदर्शिता",
+                                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                                            color = TextAndIconWhite
+                                                        )
+                                                        Text(
+                                                            text = "${(primaryAlphaFloat * 100).roundToInt()}%",
+                                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                                            color = PrimaryButtonColor
+                                                        )
+                                                    }
+                                                    Spacer(modifier = Modifier.height(6.dp))
+                                                    Slider(
+                                                        value = primaryAlphaFloat,
+                                                        onValueChange = { newAlpha ->
+                                                            project?.let { p ->
+                                                                val alphaByte = (newAlpha * 255).roundToInt().coerceIn(25, 255)
+                                                                val updatedHex = ((alphaByte.toLong() and 0xFFL) shl 24) or (p.style.primaryColorHex and 0x00FFFFFFL)
+                                                                viewModel.updateCaptionStyle(p.style.copy(primaryColorHex = updatedHex))
+                                                            }
+                                                        },
+                                                        valueRange = 0.1f..1.0f,
+                                                        colors = SliderDefaults.colors(
+                                                            thumbColor = PrimaryButtonColor,
+                                                            activeTrackColor = PrimaryButtonColor,
+                                                            inactiveTrackColor = GlobalBackground
+                                                        ),
+                                                        modifier = Modifier.fillMaxWidth()
+                                                    )
+                                                    Spacer(modifier = Modifier.height(8.dp))
+                                                    // Quick Presets: 100%, 80%, 60%, 40%
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                    ) {
+                                                        listOf(1.0f, 0.8f, 0.6f, 0.4f).forEach { presetAlpha ->
+                                                            val isSelectedPreset = kotlin.math.abs(primaryAlphaFloat - presetAlpha) < 0.06f
+                                                            Box(
+                                                                modifier = Modifier
+                                                                    .weight(1f)
+                                                                    .clip(RoundedCornerShape(8.dp))
+                                                                    .background(if (isSelectedPreset) PrimaryButtonColor else GlobalBackground)
+                                                                    .clickable {
+                                                                        project?.let { p ->
+                                                                            val alphaByte = (presetAlpha * 255).roundToInt().coerceIn(25, 255)
+                                                                            val updatedHex = ((alphaByte.toLong() and 0xFFL) shl 24) or (p.style.primaryColorHex and 0x00FFFFFFL)
+                                                                            viewModel.updateCaptionStyle(p.style.copy(primaryColorHex = updatedHex))
+                                                                        }
+                                                                    }
+                                                                    .padding(vertical = 8.dp),
+                                                                contentAlignment = Alignment.Center
+                                                            ) {
+                                                                Text(
+                                                                    text = "${(presetAlpha * 100).toInt()}%",
+                                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                                    color = if (isSelectedPreset) Color.White else TextAndIconWhite.copy(alpha = 0.8f)
                                                                 )
                                                             }
                                                         }
@@ -998,25 +1139,48 @@ fun EditorScreen(
 
                                         // Preview Card
                                         item {
+                                            val currentPrimaryHex = project?.style?.primaryColorHex ?: 0xFFFFFFFFL
+                                            val rawPrimaryAlpha = ((currentPrimaryHex shr 24) and 0xFFL).toInt()
+                                            val primaryAlphaInt = if (rawPrimaryAlpha == 0) 255 else rawPrimaryAlpha
+                                            val primaryAlphaFloat = primaryAlphaInt / 255f
+
                                             Card(
                                                 modifier = Modifier.fillMaxWidth(),
                                                 colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
                                                 shape = RoundedCornerShape(12.dp)
                                             ) {
-                                                Column(modifier = Modifier.padding(16.dp)) {
-                                                    Text(
-                                                        text = "Color Preview",
-                                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                        color = TextAndIconWhite.copy(alpha = 0.6f)
-                                                    )
-                                                    Spacer(modifier = Modifier.height(8.dp))
-                                                    Text(
-                                                        text = "This is how your subtitles will appear on the video reel.",
-                                                        color = Color(project?.style?.primaryColorHex ?: 0xFFFFFFFFL),
-                                                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                                                        textAlign = TextAlign.Center,
-                                                        modifier = Modifier.fillMaxWidth()
-                                                    )
+                                                Column(modifier = Modifier.padding(14.dp)) {
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.SpaceBetween
+                                                    ) {
+                                                        Text(
+                                                            text = "Live Subtitle Color Preview",
+                                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                            color = TextAndIconWhite.copy(alpha = 0.6f)
+                                                        )
+                                                        Text(
+                                                            text = "Alpha ${(primaryAlphaFloat * 100).roundToInt()}%",
+                                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                            color = PrimaryButtonColor
+                                                        )
+                                                    }
+                                                    Spacer(modifier = Modifier.height(10.dp))
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .clip(RoundedCornerShape(8.dp))
+                                                            .background(GlobalBackground)
+                                                            .padding(vertical = 12.dp, horizontal = 16.dp),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        Text(
+                                                            text = "वायरल रील • शानदार और सटीक कैप्शन स्टाइल",
+                                                            color = Color(project?.style?.primaryColorHex ?: 0xFFFFFFFFL),
+                                                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                                                            textAlign = TextAlign.Center
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
@@ -1024,7 +1188,7 @@ fun EditorScreen(
                                 }
 
                                 2 -> {
-                                    // SUB-TAB 2: ACTIVE WORD COLOR (KARAOKE HIGHLIGHT)
+                                    // SUB-TAB 2: ACTIVE WORD COLOR (KARAOKE HIGHLIGHT) WITH OPACITY & COMPACT CIRCLES
                                     LazyColumn(
                                         modifier = Modifier
                                             .fillMaxSize()
@@ -1033,53 +1197,64 @@ fun EditorScreen(
                                     ) {
                                         item {
                                             Text(
-                                                text = "Karaoke Active Word Color",
+                                                text = "Karaoke Active Word Color / एक्टिव वर्ड रंग",
                                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                                 color = TextAndIconWhite
                                             )
                                             Spacer(modifier = Modifier.height(4.dp))
                                             Text(
-                                                text = "The word currently being spoken will highlight in this color in real time.",
+                                                text = "The word currently being spoken will highlight in this color and opacity.",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = TextAndIconWhite.copy(alpha = 0.65f)
                                             )
                                             Spacer(modifier = Modifier.height(14.dp))
 
-                                            val highlightColors = listOf(
-                                                "Cyan" to 0xFF00E5FFL,
-                                                "Gold" to 0xFFFFD700L,
-                                                "Hot Pink" to 0xFFFF2A85L,
-                                                "Blue" to 0xFF2A5ED0L,
-                                                "Maroon" to 0xFF760501L,
-                                                "Neon Green" to 0xFF00E676L,
-                                                "Yellow" to 0xFFFFEB3BL,
-                                                "White" to 0xFFFFFFFFL
+                                            val standardColors = listOf(
+                                                "White" to 0xFFFFFFFFL,
+                                                "Yellow" to 0xFFFFEE00L,
+                                                "Gold" to 0xFFFFB300L,
+                                                "Green" to 0xFF00FF66L,
+                                                "Cyan" to 0xFF00F0FFL,
+                                                "Blue" to 0xFF2979FFL,
+                                                "Hot Pink" to 0xFFFF1493L,
+                                                "Orange" to 0xFFFF5722L,
+                                                "Red" to 0xFFFF1744L,
+                                                "Purple" to 0xFF9D00FFL,
+                                                "Lavender" to 0xFFE1BEE7L,
+                                                "Black" to 0xFF121212L
                                             )
 
-                                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                                highlightColors.chunked(4).forEach { rowColors ->
+                                            val currentHlHex = project?.style?.highlightColorHex ?: 0xFF00E5FFL
+                                            val rawHlAlpha = ((currentHlHex shr 24) and 0xFFL).toInt()
+                                            val hlAlphaInt = if (rawHlAlpha == 0) 255 else rawHlAlpha
+
+                                            // Compact Swatches (32.dp circles, 6 per row)
+                                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                                standardColors.chunked(6).forEach { rowColors ->
                                                     Row(
                                                         modifier = Modifier.fillMaxWidth(),
-                                                        horizontalArrangement = Arrangement.SpaceAround
+                                                        horizontalArrangement = Arrangement.SpaceBetween
                                                     ) {
                                                         rowColors.forEach { (label, colorHex) ->
-                                                            val isHlSelected = project?.style?.highlightColorHex == colorHex
+                                                            val isHlSelected = (currentHlHex and 0x00FFFFFFL) == (colorHex and 0x00FFFFFFL)
                                                             Column(
                                                                 horizontalAlignment = Alignment.CenterHorizontally,
                                                                 modifier = Modifier.clickable {
                                                                     project?.let { p ->
-                                                                        viewModel.updateCaptionStyle(p.style.copy(highlightColorHex = colorHex))
+                                                                        val safeAlpha = if (hlAlphaInt == 0) 255L else hlAlphaInt.toLong()
+                                                                        val newHlHex = ((safeAlpha and 0xFFL) shl 24) or (colorHex and 0x00FFFFFFL)
+                                                                        viewModel.updateCaptionStyle(p.style.copy(highlightColorHex = newHlHex))
                                                                     }
                                                                 }
                                                             ) {
                                                                 Box(
                                                                     modifier = Modifier
-                                                                        .size(46.dp)
+                                                                        .size(32.dp)
                                                                         .clip(CircleShape)
                                                                         .background(Color(colorHex))
                                                                         .border(
-                                                                            width = if (isHlSelected) 3.dp else 1.dp,
-                                                                            color = if (isHlSelected) PrimaryButtonColor else SurfaceCardBackground,
+                                                                            width = if (isHlSelected) 2.5.dp else 1.dp,
+                                                                            color = if (isHlSelected) PrimaryButtonColor else SurfaceCardBackground.copy(alpha = 0.6f),
                                                                             shape = CircleShape
                                                                         ),
                                                                     contentAlignment = Alignment.Center
@@ -1088,16 +1263,99 @@ fun EditorScreen(
                                                                         Icon(
                                                                             imageVector = Icons.Outlined.Check,
                                                                             contentDescription = null,
-                                                                            tint = if (colorHex == 0xFFFFD700L || colorHex == 0xFFFFEB3BL || colorHex == 0xFFFFFFFFL) Color.Black else Color.White,
-                                                                            modifier = Modifier.size(24.dp)
+                                                                            tint = if (colorHex == 0xFFFFFFFFL || colorHex == 0xFFFFEE00L || colorHex == 0xFFFFB300L || colorHex == 0xFF00FF66L || colorHex == 0xFF00F0FFL) Color.Black else Color.White,
+                                                                            modifier = Modifier.size(16.dp)
                                                                         )
                                                                     }
                                                                 }
                                                                 Spacer(modifier = Modifier.height(4.dp))
                                                                 Text(
                                                                     text = label,
-                                                                    style = MaterialTheme.typography.labelSmall,
-                                                                    color = TextAndIconWhite.copy(alpha = 0.85f)
+                                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                                                    color = TextAndIconWhite.copy(alpha = 0.8f),
+                                                                    maxLines = 1
+                                                                )
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        // ACTIVE WORD OPACITY CONTROLS (Slider + Quick Preset Chips)
+                                        item {
+                                            val currentHlHex = project?.style?.highlightColorHex ?: 0xFF00E5FFL
+                                            val rawHlAlpha = ((currentHlHex shr 24) and 0xFFL).toInt()
+                                            val hlAlphaInt = if (rawHlAlpha == 0) 255 else rawHlAlpha
+                                            val hlAlphaFloat = hlAlphaInt / 255f
+
+                                            Card(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
+                                                shape = RoundedCornerShape(12.dp)
+                                            ) {
+                                                Column(modifier = Modifier.padding(14.dp)) {
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Text(
+                                                            text = "Active Word Opacity / वर्ड पारदर्शिता",
+                                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                                            color = TextAndIconWhite
+                                                        )
+                                                        Text(
+                                                            text = "${(hlAlphaFloat * 100).roundToInt()}%",
+                                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                                            color = PrimaryButtonColor
+                                                        )
+                                                    }
+                                                    Spacer(modifier = Modifier.height(6.dp))
+                                                    Slider(
+                                                        value = hlAlphaFloat,
+                                                        onValueChange = { newAlpha ->
+                                                            project?.let { p ->
+                                                                val alphaByte = (newAlpha * 255).roundToInt().coerceIn(25, 255)
+                                                                val updatedHex = ((alphaByte.toLong() and 0xFFL) shl 24) or (p.style.highlightColorHex and 0x00FFFFFFL)
+                                                                viewModel.updateCaptionStyle(p.style.copy(highlightColorHex = updatedHex))
+                                                            }
+                                                        },
+                                                        valueRange = 0.1f..1.0f,
+                                                        colors = SliderDefaults.colors(
+                                                            thumbColor = PrimaryButtonColor,
+                                                            activeTrackColor = PrimaryButtonColor,
+                                                            inactiveTrackColor = GlobalBackground
+                                                        ),
+                                                        modifier = Modifier.fillMaxWidth()
+                                                    )
+                                                    Spacer(modifier = Modifier.height(8.dp))
+                                                    // Quick Presets: 100%, 80%, 60%, 40%
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                    ) {
+                                                        listOf(1.0f, 0.8f, 0.6f, 0.4f).forEach { presetAlpha ->
+                                                            val isSelectedPreset = kotlin.math.abs(hlAlphaFloat - presetAlpha) < 0.06f
+                                                            Box(
+                                                                modifier = Modifier
+                                                                    .weight(1f)
+                                                                    .clip(RoundedCornerShape(8.dp))
+                                                                    .background(if (isSelectedPreset) PrimaryButtonColor else GlobalBackground)
+                                                                    .clickable {
+                                                                        project?.let { p ->
+                                                                            val alphaByte = (presetAlpha * 255).roundToInt().coerceIn(25, 255)
+                                                                            val updatedHex = ((alphaByte.toLong() and 0xFFL) shl 24) or (p.style.highlightColorHex and 0x00FFFFFFL)
+                                                                            viewModel.updateCaptionStyle(p.style.copy(highlightColorHex = updatedHex))
+                                                                        }
+                                                                    }
+                                                                    .padding(vertical = 8.dp),
+                                                                contentAlignment = Alignment.Center
+                                                            ) {
+                                                                Text(
+                                                                    text = "${(presetAlpha * 100).toInt()}%",
+                                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                                    color = if (isSelectedPreset) Color.White else TextAndIconWhite.copy(alpha = 0.8f)
                                                                 )
                                                             }
                                                         }
@@ -1113,36 +1371,45 @@ fun EditorScreen(
                                                 colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
                                                 shape = RoundedCornerShape(12.dp)
                                             ) {
-                                                Column(modifier = Modifier.padding(16.dp)) {
+                                                Column(modifier = Modifier.padding(14.dp)) {
                                                     Text(
                                                         text = "Live Karaoke Simulation",
                                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                                         color = TextAndIconWhite.copy(alpha = 0.6f)
                                                     )
-                                                    Spacer(modifier = Modifier.height(8.dp))
-                                                    Row(
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                        horizontalArrangement = Arrangement.Center,
-                                                        verticalAlignment = Alignment.CenterVertically
+                                                    Spacer(modifier = Modifier.height(10.dp))
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .clip(RoundedCornerShape(8.dp))
+                                                            .background(GlobalBackground)
+                                                            .padding(vertical = 12.dp, horizontal = 16.dp),
+                                                        contentAlignment = Alignment.Center
                                                     ) {
-                                                        Text(
-                                                            text = "Create amazing ",
-                                                            color = Color(project?.style?.primaryColorHex ?: 0xFFFFFFFFL),
-                                                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
-                                                        )
-                                                        Text(
-                                                            text = "viral ",
-                                                            color = Color(project?.style?.highlightColorHex ?: 0xFF00E5FFL),
-                                                            style = MaterialTheme.typography.bodyLarge.copy(
-                                                                fontWeight = FontWeight.Black,
-                                                                fontSize = 20.sp
+                                                        Row(
+                                                            modifier = Modifier.fillMaxWidth(),
+                                                            horizontalArrangement = Arrangement.Center,
+                                                            verticalAlignment = Alignment.CenterVertically
+                                                        ) {
+                                                            Text(
+                                                                text = "सुपरहिट ",
+                                                                color = Color(project?.style?.primaryColorHex ?: 0xFFFFFFFFL),
+                                                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
                                                             )
-                                                        )
-                                                        Text(
-                                                            text = "reels today!",
-                                                            color = Color(project?.style?.primaryColorHex ?: 0xFFFFFFFFL),
-                                                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
-                                                        )
+                                                            Text(
+                                                                text = "वायरल ",
+                                                                color = Color(project?.style?.highlightColorHex ?: 0xFF00E5FFL),
+                                                                style = MaterialTheme.typography.bodyLarge.copy(
+                                                                    fontWeight = FontWeight.Black,
+                                                                    fontSize = 20.sp
+                                                                )
+                                                            )
+                                                            Text(
+                                                                text = "रील कैप्शन!",
+                                                                color = Color(project?.style?.primaryColorHex ?: 0xFFFFFFFFL),
+                                                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
+                                                            )
+                                                        }
                                                     }
                                                 }
                                             }

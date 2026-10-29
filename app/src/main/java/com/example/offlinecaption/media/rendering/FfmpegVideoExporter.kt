@@ -130,9 +130,12 @@ class FfmpegVideoExporter(
         val outlineHex = toAssColor(style.strokeColorHex)
 
         val fontName = when (style.fontName.lowercase()) {
-            "serif" -> "Times New Roman"
+            "serif", "hindi-serif" -> "Times New Roman"
             "monospace" -> "Courier New"
             "cursive" -> "Comic Sans MS"
+            "hindi-bold", "hindi-subtitle" -> "Noto Sans Devanagari"
+            "condensed-bold" -> "Arial Bold"
+            "bold-impact" -> "Impact"
             else -> "Arial"
         }
 

@@ -42,44 +42,23 @@ fun AppNavHost(
         navController = navController,
         startDestination = NavDestination.Home.route
     ) {
-        // 1. Home Screen
+        // 1. Main Dashboard (Select Video Screen)
         composable(NavDestination.Home.route) {
             val homeViewModel: HomeViewModel = viewModel(
                 factory = HomeViewModel.provideFactory(container.projectRepository)
             )
-            HomeScreen(
-                viewModel = homeViewModel,
-                onNavigateToNewVideo = {
-                    navController.navigate(NavDestination.VideoPicker.route)
+            val coroutineScope = rememberCoroutineScope()
+            val context = androidx.compose.ui.platform.LocalContext.current
+            VideoPickerScreen(
+                onBack = { (context as? android.app.Activity)?.finish() },
+                onVideoSelected = { uri, name ->
+                    navController.navigate(NavDestination.VideoPreview.createRoute(uri, name))
                 },
-                onNavigateToAutoCaptions = {
-                    navController.navigate(NavDestination.VideoPicker.route)
-                },
-                onNavigateToLanguages = {
-                    navController.navigate(NavDestination.LanguageSelection.createRoute())
-                },
-                onNavigateToStyles = {
-                    val firstProject = homeViewModel.uiState.value.projects.firstOrNull()
-                    if (firstProject != null) {
-                        navController.navigate(NavDestination.FontColorSelector.createRoute(firstProject.id))
-                    } else {
-                        navController.navigate(NavDestination.VideoPicker.route)
+                onVideoAndLanguageSelected = { uri, name, langCode, modelId ->
+                    coroutineScope.launch {
+                        val newId = homeViewModel.createNewProjectWithDetails(name, uri, langCode, modelId)
+                        navController.navigate(NavDestination.GenerationProgress.createRoute(newId))
                     }
-                },
-                onNavigateToHistory = {
-                    navController.navigate(NavDestination.History.route)
-                },
-                onNavigateToModels = {
-                    navController.navigate(NavDestination.ModelManager.route)
-                },
-                onNavigateToEditor = { projectId ->
-                    navController.navigate(NavDestination.Editor.createRoute(projectId))
-                },
-                onNavigateToSettings = {
-                    navController.navigate(NavDestination.SettingsStorage.route)
-                },
-                onNavigateToPremium = {
-                    navController.navigate(NavDestination.Premium.route)
                 }
             )
         }

@@ -93,6 +93,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -176,6 +177,12 @@ fun EditorScreen(
 
     // Active Bottom Tool state (null = show horizontal scrollable bottom toolbar)
     var activeTool by remember { mutableStateOf<EditorBottomTool?>(null) }
+    var customPrimaryHue by remember { mutableFloatStateOf(180f) }
+    var customPrimarySat by remember { mutableFloatStateOf(1f) }
+    var customPrimaryBri by remember { mutableFloatStateOf(1f) }
+    var customHlHue by remember { mutableFloatStateOf(60f) }
+    var customHlSat by remember { mutableFloatStateOf(1f) }
+    var customHlBri by remember { mutableFloatStateOf(1f) }
     // Sub-tab state for quick switches if needed
     var selectedStyleSubTab by remember { mutableIntStateOf(0) }
 
@@ -359,7 +366,7 @@ fun EditorScreen(
             // ====================================================
             Box(
                 modifier = Modifier
-                    .weight(if (activeTool == null || activeTool == EditorBottomTool.OPACITY) 1f else 0.46f)
+                    .weight(if (activeTool == null || activeTool == EditorBottomTool.OPACITY || activeTool == EditorBottomTool.FONT_SIZE) 1f else 0.46f)
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp),
                 contentAlignment = Alignment.Center
@@ -839,6 +846,116 @@ fun EditorScreen(
                         }
                     }
                 }
+            } else if (activeTool == EditorBottomTool.FONT_SIZE) {
+                // ====================================================
+                // COMPACT FONT SIZE TOOL (NO EXTRA SPACE, PRESETS REMOVED)
+                // ====================================================
+                val currentSp = project?.style?.fontSizeSp ?: 20f
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(SurfaceCardBackground)
+                ) {
+                    // Slider Row: "Caption Font Size" [───●────] "22 sp"
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Caption Font Size",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                            color = TextAndIconWhite
+                        )
+                        Spacer(modifier = Modifier.width(16.dp))
+
+                        Slider(
+                            value = currentSp,
+                            onValueChange = { newSp ->
+                                project?.let { p ->
+                                    viewModel.updateCaptionStyle(p.style.copy(fontSizeSp = newSp))
+                                }
+                            },
+                            valueRange = 10f..40f,
+                            colors = SliderDefaults.colors(
+                                thumbColor = Color.White,
+                                activeTrackColor = PrimaryButtonColor,
+                                inactiveTrackColor = Color.White.copy(alpha = 0.25f)
+                            ),
+                            thumb = {
+                                Box(
+                                    modifier = Modifier
+                                        .size(16.dp)
+                                        .clip(CircleShape)
+                                        .background(Color.White)
+                                )
+                            },
+                            track = { sliderState ->
+                                SliderDefaults.Track(
+                                    sliderState = sliderState,
+                                    modifier = Modifier.height(2.5.dp),
+                                    colors = SliderDefaults.colors(
+                                        activeTrackColor = PrimaryButtonColor,
+                                        inactiveTrackColor = Color.White.copy(alpha = 0.25f)
+                                    ),
+                                    drawStopIndicator = null
+                                )
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Text(
+                            text = "${currentSp.toInt()} sp",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                            color = TextAndIconWhite,
+                            modifier = Modifier.width(48.dp),
+                            textAlign = TextAlign.End
+                        )
+                    }
+
+                    // Bottom Bar with Cancel (X), Title, and Confirm (✓)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                            .padding(horizontal = 24.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(
+                            onClick = { activeTool = null },
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Close",
+                                tint = TextAndIconWhite,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+
+                        Text(
+                            text = "Font Size",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = TextAndIconWhite
+                        )
+
+                        IconButton(
+                            onClick = { activeTool = null },
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Check,
+                                contentDescription = "Done",
+                                tint = TextAndIconWhite,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                    }
+                }
             } else {
                 // ====================================================
                 // SUB-TOOL PANEL: FONT, COLOR, ACTIVE COLOR, SIZE, ANIMATION, CAPTIONS
@@ -927,8 +1044,8 @@ fun EditorScreen(
                                 LazyColumn(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     item {
                                         Text(
@@ -952,30 +1069,33 @@ fun EditorScreen(
                                                 containerColor = if (isSelected) PrimaryButtonColor.copy(alpha = 0.22f) else SurfaceCardBackground
                                             ),
                                             border = if (isSelected) androidx.compose.foundation.BorderStroke(1.5.dp, PrimaryButtonColor) else null,
-                                            shape = RoundedCornerShape(12.dp)
+                                            shape = RoundedCornerShape(10.dp)
                                         ) {
                                             Row(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                                    .padding(horizontal = 14.dp, vertical = 7.dp),
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.SpaceBetween
                                             ) {
                                                 Column(modifier = Modifier.weight(1f)) {
                                                     Text(
                                                         text = item.badge,
-                                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                                        style = MaterialTheme.typography.labelSmall.copy(
+                                                            fontSize = 10.sp,
+                                                            fontWeight = FontWeight.SemiBold
+                                                        ),
                                                         color = if (isSelected) PrimaryButtonColor else TextAndIconWhite.copy(alpha = 0.65f)
                                                     )
-                                                    Spacer(modifier = Modifier.height(4.dp))
+                                                    Spacer(modifier = Modifier.height(1.dp))
                                                     Text(
                                                         text = item.previewText,
                                                         fontFamily = item.family,
                                                         fontWeight = item.weight,
                                                         fontStyle = item.style,
-                                                        fontSize = 15.sp,
+                                                        fontSize = 14.sp,
                                                         color = TextAndIconWhite,
-                                                        lineHeight = 20.sp
+                                                        lineHeight = 18.sp
                                                     )
                                                 }
                                                 if (isSelected) {
@@ -984,100 +1104,9 @@ fun EditorScreen(
                                                         imageVector = Icons.Outlined.CheckCircle,
                                                         contentDescription = "Selected",
                                                         tint = PrimaryButtonColor,
-                                                        modifier = Modifier.size(22.dp)
+                                                        modifier = Modifier.size(20.dp)
                                                     )
                                                 }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            EditorBottomTool.FONT_SIZE -> {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                                ) {
-                                    val currentSp = project?.style?.fontSizeSp ?: 20f
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = "Caption Font Size",
-                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = TextAndIconWhite
-                                        )
-                                        Text(
-                                            text = "${currentSp.toInt()} sp",
-                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                            color = PrimaryButtonColor
-                                        )
-                                    }
-
-                                    Slider(
-                                        value = currentSp,
-                                        onValueChange = { newSp ->
-                                            project?.let { p ->
-                                                viewModel.updateCaptionStyle(p.style.copy(fontSizeSp = newSp))
-                                            }
-                                        },
-                                        valueRange = 10f..40f,
-                                        colors = SliderDefaults.colors(
-                                            thumbColor = Color.White,
-                                            activeTrackColor = PrimaryButtonColor,
-                                            inactiveTrackColor = SurfaceCardBackground
-                                        ),
-                                        thumb = {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(16.dp)
-                                                    .clip(CircleShape)
-                                                    .background(Color.White)
-                                            )
-                                        },
-                                        track = { sliderState ->
-                                            SliderDefaults.Track(
-                                                sliderState = sliderState,
-                                                modifier = Modifier.height(2.5.dp),
-                                                colors = SliderDefaults.colors(
-                                                    activeTrackColor = PrimaryButtonColor,
-                                                    inactiveTrackColor = Color.White.copy(alpha = 0.25f)
-                                                ),
-                                                drawStopIndicator = null
-                                            )
-                                        },
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        val presets = listOf("Min (10sp)" to 10f, "Small (16sp)" to 16f, "Medium (22sp)" to 22f, "Large (30sp)" to 30f)
-                                        presets.forEach { (label, spVal) ->
-                                            val isSel = kotlin.math.abs(currentSp - spVal) < 2f
-                                            Box(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .clip(RoundedCornerShape(8.dp))
-                                                    .background(if (isSel) PrimaryButtonColor else SurfaceCardBackground)
-                                                    .clickable {
-                                                        project?.let { p ->
-                                                            viewModel.updateCaptionStyle(p.style.copy(fontSizeSp = spVal))
-                                                        }
-                                                    }
-                                                    .padding(vertical = 10.dp),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Text(
-                                                    text = label,
-                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                    color = if (isSel) Color.White else TextAndIconWhite.copy(alpha = 0.8f)
-                                                )
                                             }
                                         }
                                     }
@@ -1088,16 +1117,17 @@ fun EditorScreen(
                                 LazyColumn(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
+                                    // 1. Standard Swatches
                                     item {
                                         Text(
-                                            text = "Primary Subtitle Color / मुख्य रंग",
+                                            text = "Standard Colors / मुख्य रंग",
                                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                             color = TextAndIconWhite
                                         )
-                                        Spacer(modifier = Modifier.height(12.dp))
+                                        Spacer(modifier = Modifier.height(10.dp))
 
                                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                             standardColors.chunked(6).forEach { rowColors ->
@@ -1114,6 +1144,12 @@ fun EditorScreen(
                                                                     val safeAlpha = if (primaryAlphaInt == 0) 255L else primaryAlphaInt.toLong()
                                                                     val newColorHex = ((safeAlpha and 0xFFL) shl 24) or (colorHex and 0x00FFFFFFL)
                                                                     viewModel.updateCaptionStyle(p.style.copy(primaryColorHex = newColorHex))
+
+                                                                    val hsv = FloatArray(3)
+                                                                    android.graphics.Color.colorToHSV((colorHex and 0x00FFFFFFL).toInt(), hsv)
+                                                                    customPrimaryHue = hsv[0]
+                                                                    customPrimarySat = hsv[1]
+                                                                    customPrimaryBri = hsv[2]
                                                                 }
                                                             }
                                                         ) {
@@ -1152,6 +1188,154 @@ fun EditorScreen(
                                         }
                                     }
 
+                                    // 2. Compact Custom Color Palette (Shorter height)
+                                    item {
+                                        Card(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
+                                            shape = RoundedCornerShape(10.dp)
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                val currHex = (project?.style?.primaryColorHex ?: 0xFFFFFFFFL) and 0x00FFFFFFL
+                                                val hexString = String.format(Locale.US, "#%06X", currHex)
+
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                                        Icon(
+                                                            imageVector = Icons.Outlined.Palette,
+                                                            contentDescription = null,
+                                                            tint = PrimaryButtonColor,
+                                                            modifier = Modifier.size(16.dp)
+                                                        )
+                                                        Spacer(modifier = Modifier.width(6.dp))
+                                                        Text(
+                                                            text = "Custom Palette / कस्टम रंग",
+                                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                                            color = TextAndIconWhite
+                                                        )
+                                                    }
+                                                    // Live Color Hex Chip
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        modifier = Modifier
+                                                            .clip(RoundedCornerShape(6.dp))
+                                                            .background(GlobalBackground)
+                                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                                    ) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .size(12.dp)
+                                                                .clip(CircleShape)
+                                                                .background(Color(project?.style?.primaryColorHex ?: 0xFFFFFFFFL))
+                                                        )
+                                                        Spacer(modifier = Modifier.width(4.dp))
+                                                        Text(
+                                                            text = hexString,
+                                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 11.sp),
+                                                            color = TextAndIconWhite
+                                                        )
+                                                    }
+                                                }
+
+                                                // Compact Rainbow Hue Slider (0° to 360°)
+                                                Slider(
+                                                    value = customPrimaryHue,
+                                                    onValueChange = { newHue ->
+                                                        customPrimaryHue = newHue
+                                                        val rgbInt = android.graphics.Color.HSVToColor(floatArrayOf(newHue, customPrimarySat, customPrimaryBri))
+                                                        val newRgb = rgbInt.toLong() and 0x00FFFFFFL
+                                                        val newHex = ((primaryAlphaInt.toLong() and 0xFFL) shl 24) or newRgb
+                                                        project?.let { p ->
+                                                            viewModel.updateCaptionStyle(p.style.copy(primaryColorHex = newHex))
+                                                        }
+                                                    },
+                                                    valueRange = 0f..360f,
+                                                    thumb = {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .size(16.dp)
+                                                                .clip(CircleShape)
+                                                                .background(Color(android.graphics.Color.HSVToColor(floatArrayOf(customPrimaryHue, customPrimarySat, customPrimaryBri))))
+                                                                .border(2.dp, Color.White, CircleShape)
+                                                        )
+                                                    },
+                                                    track = {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .height(7.dp)
+                                                                .clip(RoundedCornerShape(4.dp))
+                                                                .background(
+                                                                    Brush.horizontalGradient(
+                                                                        listOf(
+                                                                            Color.Red,
+                                                                            Color.Yellow,
+                                                                            Color.Green,
+                                                                            Color.Cyan,
+                                                                            Color.Blue,
+                                                                            Color.Magenta,
+                                                                            Color.Red
+                                                                        )
+                                                                    )
+                                                                )
+                                                        )
+                                                    },
+                                                    modifier = Modifier.fillMaxWidth().height(26.dp)
+                                                )
+
+                                                // Compact Tone / Brightness Slider (0.1f to 1f)
+                                                Slider(
+                                                    value = customPrimaryBri,
+                                                    onValueChange = { newBri ->
+                                                        customPrimaryBri = newBri
+                                                        val rgbInt = android.graphics.Color.HSVToColor(floatArrayOf(customPrimaryHue, customPrimarySat, newBri))
+                                                        val newRgb = rgbInt.toLong() and 0x00FFFFFFL
+                                                        val newHex = ((primaryAlphaInt.toLong() and 0xFFL) shl 24) or newRgb
+                                                        project?.let { p ->
+                                                            viewModel.updateCaptionStyle(p.style.copy(primaryColorHex = newHex))
+                                                        }
+                                                    },
+                                                    valueRange = 0.1f..1f,
+                                                    thumb = {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .size(14.dp)
+                                                                .clip(CircleShape)
+                                                                .background(Color.White)
+                                                                .border(1.5.dp, PrimaryButtonColor, CircleShape)
+                                                        )
+                                                    },
+                                                    track = {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .height(6.dp)
+                                                                .clip(RoundedCornerShape(3.dp))
+                                                                .background(
+                                                                    Brush.horizontalGradient(
+                                                                        listOf(
+                                                                            Color.Black,
+                                                                            Color(android.graphics.Color.HSVToColor(floatArrayOf(customPrimaryHue, 1f, 1f))),
+                                                                            Color.White
+                                                                        )
+                                                                    )
+                                                                )
+                                                        )
+                                                    },
+                                                    modifier = Modifier.fillMaxWidth().height(24.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    // 3. Live Preview Card
                                     item {
                                         Card(
                                             modifier = Modifier.fillMaxWidth(),
@@ -1190,16 +1374,17 @@ fun EditorScreen(
                                 LazyColumn(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
+                                    // 1. Standard Swatches
                                     item {
                                         Text(
-                                            text = "Karaoke Active Word Color / एक्टिव वर्ड रंग",
+                                            text = "Active Word Colors / एक्टिव वर्ड रंग",
                                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                             color = TextAndIconWhite
                                         )
-                                        Spacer(modifier = Modifier.height(12.dp))
+                                        Spacer(modifier = Modifier.height(10.dp))
 
                                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                             standardColors.chunked(6).forEach { rowColors ->
@@ -1216,6 +1401,12 @@ fun EditorScreen(
                                                                     val safeAlpha = if (hlAlphaInt == 0) 255L else hlAlphaInt.toLong()
                                                                     val newHlHex = ((safeAlpha and 0xFFL) shl 24) or (colorHex and 0x00FFFFFFL)
                                                                     viewModel.updateCaptionStyle(p.style.copy(highlightColorHex = newHlHex))
+
+                                                                    val hsv = FloatArray(3)
+                                                                    android.graphics.Color.colorToHSV((colorHex and 0x00FFFFFFL).toInt(), hsv)
+                                                                    customHlHue = hsv[0]
+                                                                    customHlSat = hsv[1]
+                                                                    customHlBri = hsv[2]
                                                                 }
                                                             }
                                                         ) {
@@ -1254,6 +1445,153 @@ fun EditorScreen(
                                         }
                                     }
 
+                                    // 2. Compact Custom Color Palette for Active Word (Shorter height)
+                                    item {
+                                        Card(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
+                                            shape = RoundedCornerShape(10.dp)
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                val currHex = (project?.style?.highlightColorHex ?: 0xFF00E5FFL) and 0x00FFFFFFL
+                                                val hexString = String.format(Locale.US, "#%06X", currHex)
+
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                                        Icon(
+                                                            imageVector = Icons.Outlined.Palette,
+                                                            contentDescription = null,
+                                                            tint = PrimaryButtonColor,
+                                                            modifier = Modifier.size(16.dp)
+                                                        )
+                                                        Spacer(modifier = Modifier.width(6.dp))
+                                                        Text(
+                                                            text = "Custom Palette / कस्टम रंग",
+                                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                                            color = TextAndIconWhite
+                                                        )
+                                                    }
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        modifier = Modifier
+                                                            .clip(RoundedCornerShape(6.dp))
+                                                            .background(GlobalBackground)
+                                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                                    ) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .size(12.dp)
+                                                                .clip(CircleShape)
+                                                                .background(Color(project?.style?.highlightColorHex ?: 0xFF00E5FFL))
+                                                        )
+                                                        Spacer(modifier = Modifier.width(4.dp))
+                                                        Text(
+                                                            text = hexString,
+                                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 11.sp),
+                                                            color = TextAndIconWhite
+                                                        )
+                                                    }
+                                                }
+
+                                                // Compact Rainbow Hue Slider (0° to 360°)
+                                                Slider(
+                                                    value = customHlHue,
+                                                    onValueChange = { newHue ->
+                                                        customHlHue = newHue
+                                                        val rgbInt = android.graphics.Color.HSVToColor(floatArrayOf(newHue, customHlSat, customHlBri))
+                                                        val newRgb = rgbInt.toLong() and 0x00FFFFFFL
+                                                        val newHex = ((hlAlphaInt.toLong() and 0xFFL) shl 24) or newRgb
+                                                        project?.let { p ->
+                                                            viewModel.updateCaptionStyle(p.style.copy(highlightColorHex = newHex))
+                                                        }
+                                                    },
+                                                    valueRange = 0f..360f,
+                                                    thumb = {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .size(16.dp)
+                                                                .clip(CircleShape)
+                                                                .background(Color(android.graphics.Color.HSVToColor(floatArrayOf(customHlHue, customHlSat, customHlBri))))
+                                                                .border(2.dp, Color.White, CircleShape)
+                                                        )
+                                                    },
+                                                    track = {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .height(7.dp)
+                                                                .clip(RoundedCornerShape(4.dp))
+                                                                .background(
+                                                                    Brush.horizontalGradient(
+                                                                        listOf(
+                                                                            Color.Red,
+                                                                            Color.Yellow,
+                                                                            Color.Green,
+                                                                            Color.Cyan,
+                                                                            Color.Blue,
+                                                                            Color.Magenta,
+                                                                            Color.Red
+                                                                        )
+                                                                    )
+                                                                )
+                                                        )
+                                                    },
+                                                    modifier = Modifier.fillMaxWidth().height(26.dp)
+                                                )
+
+                                                // Compact Tone / Brightness Slider (0.1f to 1f)
+                                                Slider(
+                                                    value = customHlBri,
+                                                    onValueChange = { newBri ->
+                                                        customHlBri = newBri
+                                                        val rgbInt = android.graphics.Color.HSVToColor(floatArrayOf(customHlHue, customHlSat, newBri))
+                                                        val newRgb = rgbInt.toLong() and 0x00FFFFFFL
+                                                        val newHex = ((hlAlphaInt.toLong() and 0xFFL) shl 24) or newRgb
+                                                        project?.let { p ->
+                                                            viewModel.updateCaptionStyle(p.style.copy(highlightColorHex = newHex))
+                                                        }
+                                                    },
+                                                    valueRange = 0.1f..1f,
+                                                    thumb = {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .size(14.dp)
+                                                                .clip(CircleShape)
+                                                                .background(Color.White)
+                                                                .border(1.5.dp, PrimaryButtonColor, CircleShape)
+                                                        )
+                                                    },
+                                                    track = {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .height(6.dp)
+                                                                .clip(RoundedCornerShape(3.dp))
+                                                                .background(
+                                                                    Brush.horizontalGradient(
+                                                                        listOf(
+                                                                            Color.Black,
+                                                                            Color(android.graphics.Color.HSVToColor(floatArrayOf(customHlHue, 1f, 1f))),
+                                                                            Color.White
+                                                                        )
+                                                                    )
+                                                                )
+                                                        )
+                                                    },
+                                                    modifier = Modifier.fillMaxWidth().height(24.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    // 3. Live Simulation Card
                                     item {
                                         Card(
                                             modifier = Modifier.fillMaxWidth(),

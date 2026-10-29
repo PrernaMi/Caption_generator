@@ -133,6 +133,7 @@ object ProjectMapper {
             put("verticalPositionBias", style.verticalPositionBias.toDouble())
             put("isUppercase", style.isUppercase)
             put("maxLines", style.maxLines)
+            put("textAlign", style.textAlign)
         }.toString()
     }
 
@@ -153,7 +154,8 @@ object ProjectMapper {
                 cornerRadiusDp = obj.optDouble("cornerRadiusDp", 8.0).toFloat(),
                 verticalPositionBias = obj.optDouble("verticalPositionBias", 0.85).toFloat(),
                 isUppercase = obj.optBoolean("isUppercase", false),
-                maxLines = obj.optInt("maxLines", 2)
+                maxLines = obj.optInt("maxLines", 2),
+                textAlign = obj.optString("textAlign", "center")
             )
         } catch (e: Exception) {
             CaptionStyle()

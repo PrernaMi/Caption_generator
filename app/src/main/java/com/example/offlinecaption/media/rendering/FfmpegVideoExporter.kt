@@ -151,7 +151,8 @@ class FfmpegVideoExporter(
         sb.appendLine()
         sb.appendLine("[V4+ Styles]")
         val verticalMargin = ((1.0f - style.verticalPositionBias.coerceIn(0.1f, 0.95f)) * 1920).toInt()
-        sb.appendLine("Style: Default,$fontName,54,$primaryHex,$highlightHex,$outlineHex,&H80000000,-1,0,0,0,100,100,0,0,1,3,2,2,40,40,$verticalMargin,1")
+        val assAlignment = when (style.textAlign.lowercase()) { "left" -> 1; "right" -> 3; else -> 2 }
+        sb.appendLine("Style: Default,$fontName,54,$primaryHex,$highlightHex,$outlineHex,&H80000000,-1,0,0,0,100,100,0,0,1,3,2,$assAlignment,40,40,$verticalMargin,1")
         sb.appendLine()
         sb.appendLine("[Events]")
         sb.appendLine("Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text")

@@ -22,7 +22,7 @@ class OfflineCaptionApp : Application() {
             } catch (e: Throwable) {
                 android.util.Log.w("OfflineCaptionApp", "Could not pre-load libsherpa-onnx-jni: ${e.message}")
             }
-        }
+        }   
     }
 
     override fun onCreate() {

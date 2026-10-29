@@ -5,7 +5,19 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.view.ViewGroup
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlin.math.sin
+import kotlin.math.cos
+import kotlin.math.abs
+import kotlin.math.PI
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,6 +59,11 @@ import androidx.compose.material.icons.outlined.ClosedCaption
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.automirrored.outlined.FormatAlignLeft
+import androidx.compose.material.icons.outlined.FormatAlignCenter
+import androidx.compose.material.icons.automirrored.outlined.FormatAlignRight
+
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Share
@@ -121,6 +138,7 @@ import com.example.offlinecaption.core.theme.PrimaryButtonColor
 import com.example.offlinecaption.core.theme.SurfaceCardBackground
 import com.example.offlinecaption.core.theme.TextAndIconWhite
 import com.example.offlinecaption.domain.models.AnimationType
+import com.example.offlinecaption.domain.models.CaptionStyle
 import com.example.offlinecaption.domain.models.CaptionAnimation
 import com.example.offlinecaption.domain.models.CaptionSegment
 import com.example.offlinecaption.domain.models.ExportConfiguration
@@ -155,17 +173,527 @@ enum class EditorBottomTool(val title: String, val icon: androidx.compose.ui.gra
     FONT_SIZE("Font Size", Icons.Outlined.FormatSize),
     COLOR("Color", Icons.Outlined.Palette),
     ACTIVE_COLOR("Active Word", Icons.Outlined.AutoAwesome),
+    BACKGROUND_STYLE("Style & Shadow", Icons.Outlined.Layers),
     OPACITY("Opacity", Icons.Outlined.Opacity),
     ANIMATION("Animation", Icons.Outlined.Animation)
 }
 
+
+
+data class StylePresetItem(
+    val id: String,
+    val title: String,
+    val desc: String,
+    val bgHex: Long,
+    val radiusDp: Float,
+    val upper: Boolean,
+    val align: String
+)
+
+enum class AnimationCategory(val label: String) {
+    ALL("All (60)"),
+    KARAOKE("Karaoke"),
+    POP("Pop & Scale"),
+    BOUNCE("Bounce & Jump"),
+    MOTION("Slide & Motion"),
+    GLOW("Glow & Fade"),
+    TECH("Glitch & 3D")
+}
+
+data class AnimationStyleItem(
+    val type: AnimationType,
+    val title: String,
+    val description: String,
+    val category: AnimationCategory,
+    val sampleText: String = "सुपरहिट वायरल रील कैप्शन"
+)
+
+val animationStylesList = listOf(
+    // 0: None
+    AnimationStyleItem(AnimationType.NONE, "Static Clean • बिना एनीमेशन", "साधारण और शांत सबटाइटल", AnimationCategory.ALL, "साफ़ और सादा सबटाइटल"),
+
+    // 1-10: KARAOKE WORD-BY-WORD
+    AnimationStyleItem(AnimationType.KARAOKE_HIGHLIGHT, "Classic Karaoke • कराओके क्लासिक", "शब्द-दर-शब्द आकर्षक कराओके हाईलाइट", AnimationCategory.KARAOKE, "सुपरहिट वायरल कैप्शन"),
+    AnimationStyleItem(AnimationType.KARAOKE_POP, "Karaoke Pop • कराओके पॉप", "बोलते ही शब्द बड़ा होकर पॉप करता है", AnimationCategory.KARAOKE, "सुपरहिट वायरल कैप्शन"),
+    AnimationStyleItem(AnimationType.KARAOKE_GLOW, "Neon Karaoke • नियॉन कराओके", "शब्द पर नियॉन पीले रंग की रोशनी", AnimationCategory.KARAOKE, "सुपरहिट वायरल कैप्शन"),
+    AnimationStyleItem(AnimationType.KARAOKE_BOUNCE, "Bouncing Karaoke • बाउंस कराओके", "बोलते ही शब्द ऊपर उछलता है", AnimationCategory.KARAOKE, "सुपरहिट वायरल कैप्शन"),
+    AnimationStyleItem(AnimationType.KARAOKE_BOX, "Marker Box • मार्कर बॉक्स", "सक्रिय शब्द के पीछे बैकग्राउंड बॉक्स", AnimationCategory.KARAOKE, "सुपरहिट वायरल कैप्शन"),
+    AnimationStyleItem(AnimationType.KARAOKE_UNDERLINE, "Dynamic Underline • रनिंग अंडरलाइन", "शब्द के नीचे चमकती हुई रेखा", AnimationCategory.KARAOKE, "सुपरहिट वायरल कैप्शन"),
+    AnimationStyleItem(AnimationType.KARAOKE_COLOR_SHIFT, "Rainbow Karaoke • सतरंगी कराओके", "सक्रिय शब्द का रंग बदलता है", AnimationCategory.KARAOKE, "सुपरहिट वायरल कैप्शन"),
+    AnimationStyleItem(AnimationType.KARAOKE_ZOOM_IN, "Word Punch • वर्ड पंच", "शब्द सीधे स्क्रीन की ओर ज़ूम होता है", AnimationCategory.KARAOKE, "सुपरहिट वायरल कैप्शन"),
+    AnimationStyleItem(AnimationType.KARAOKE_FLASH, "Flash Spotlight • फ्लैश कराओके", "शब्द पर तुरंत चमकदार फ्लैश", AnimationCategory.KARAOKE, "सुपरहिट वायरल कैप्शन"),
+    AnimationStyleItem(AnimationType.KARAOKE_WAVE, "Wave Karaoke • तरंग कराओके", "शब्दों की लहरदार तरंग चाल", AnimationCategory.KARAOKE, "सुपरहिट वायरल कैप्शन"),
+
+    // 11-20: POP & SCALE
+    AnimationStyleItem(AnimationType.POP_IN, "Pop In Scale • स्मूथ पॉप इन", "प्रत्येक पंक्ति का स्मूथ स्केल पॉप", AnimationCategory.POP, "VIRAL REEL HOOK"),
+    AnimationStyleItem(AnimationType.POP_HEAVY, "Heavy Slam • महाबोल्ड पॉप", "धमाकेदार वायरल रील्स इम्पैक्ट", AnimationCategory.POP, "BREAKING NEWS HOOK"),
+    AnimationStyleItem(AnimationType.ZOOM_IN, "Smooth Zoom • ज़ूम इन", "सिनेमैटिक लगातार ज़ूम इन", AnimationCategory.POP, "WATCH TILL END"),
+    AnimationStyleItem(AnimationType.ZOOM_OUT, "Zoom Out Reveal • ज़ूम आउट", "बड़ा होकर शांत फ़ोकस में आना", AnimationCategory.POP, "DON'T MISS THIS"),
+    AnimationStyleItem(AnimationType.PULSE, "Heartbeat Pulse • हार्टबीट पल्स", "धड़कन की तरह नियमित पल्सिंग", AnimationCategory.POP, "100% VIRAL SECRET"),
+    AnimationStyleItem(AnimationType.RUBBER_BAND, "Rubber Band • रबर बैंड स्नैप", "रबर की तरह खिंचकर वापस आना", AnimationCategory.POP, "TRENDING SHORTS"),
+    AnimationStyleItem(AnimationType.JELLO_POP, "Jello Wobble • जेली वॉबल", "जेली की तरह लचीला कंपन", AnimationCategory.POP, "SUPER FUNNY CLIP"),
+    AnimationStyleItem(AnimationType.TADA_POP, "Tada Surprise • टा-डा सरप्राइज़", "उत्साह भरा जश्न वाइब", AnimationCategory.POP, "SPECIAL ANNOUNCEMENT"),
+    AnimationStyleItem(AnimationType.SQUASH_STRETCH, "Squash & Stretch • कार्टून मोशन", "दबकर ऊपर खिंचने वाला एनिमेशन", AnimationCategory.POP, "BOUNCY ANIMATION"),
+    AnimationStyleItem(AnimationType.POP_ROTATING, "Twist Pop • ट्विस्ट पॉप", "हल्के घुमाव के साथ पॉप", AnimationCategory.POP, "CRAZY REACTION"),
+
+    // 21-30: BOUNCE & JUMP
+    AnimationStyleItem(AnimationType.BOUNCE, "Playful Bounce • क्लासिक बाउंस", "ऊर्जावान ऊँचा बाउंसिंग मोशन", AnimationCategory.BOUNCE, "ENERGY JUMP REEL"),
+    AnimationStyleItem(AnimationType.BOUNCE_DOUBLE, "Double Hop • डबल जंप", "दो बार तेज़ उछल-कूद", AnimationCategory.BOUNCE, "QUICK DOUBLE HOP"),
+    AnimationStyleItem(AnimationType.DROP_BOUNCE, "Drop & Bounce • ऊपर से ड्रॉप", "ऊपर से गिरकर ज़मीन पर उछलना", AnimationCategory.BOUNCE, "FALL FROM SKY"),
+    AnimationStyleItem(AnimationType.TRAMPOLINE, "Trampoline • ट्रैम्पोलिन", "ऊँचा और लोचदार उछाल", AnimationCategory.BOUNCE, "MEGA HIGH BOUNCE"),
+    AnimationStyleItem(AnimationType.SPRING_BOUNCE, "Spring Coil • स्प्रिंग मोशन", "स्प्रिंग की तरह हिलकर स्थिर होना", AnimationCategory.BOUNCE, "SPRINGY CAPTIONS"),
+    AnimationStyleItem(AnimationType.FLOAT_BOUNCE, "Soft Float • फ्लोटिंग वेव", "बादलों की तरह तैरता हुआ सबटाइटल", AnimationCategory.BOUNCE, "CALM FLOATING VIBE"),
+    AnimationStyleItem(AnimationType.PENDULUM_SWING, "Pendulum Swing • पेंडुलम झूला", "घड़ी के पेंडुलम की तरह झूलना", AnimationCategory.BOUNCE, "SWINGING PENDULUM"),
+    AnimationStyleItem(AnimationType.HEAD_BOB, "Rhythm Bob • रिदम बॉब", "म्यूज़िक बीट के साथ बॉबिंग", AnimationCategory.BOUNCE, "MUSIC BEAT SYNC"),
+    AnimationStyleItem(AnimationType.VERTICAL_LEAP, "Power Leap • पावर लीप", "नीचे से तेज़ छलांग", AnimationCategory.BOUNCE, "HIGH POWER JUMP"),
+    AnimationStyleItem(AnimationType.GROUND_SLAM, "Earthquake Slam • अर्थक्वेक स्लैम", "ज़ोरदार प्रहार और हल्का कंपन", AnimationCategory.BOUNCE, "EARTHQUAKE IMPACT"),
+
+    // 31-40: SLIDE & MOTION
+    AnimationStyleItem(AnimationType.SLIDE_UP, "Slide Up • नीचे से स्लाइड", "स्मूथ ऊपर की ओर प्रवेश", AnimationCategory.MOTION, "SMOOTH SLIDE UP"),
+    AnimationStyleItem(AnimationType.SLIDE_DOWN, "Slide Down • ऊपर से स्लाइड", "ऊपर से नीचे की ओर प्रवेश", AnimationCategory.MOTION, "SMOOTH SLIDE DOWN"),
+    AnimationStyleItem(AnimationType.SLIDE_LEFT, "Slide Left • बाएं से स्लाइड", "बाईं तरफ से तेजी से आना", AnimationCategory.MOTION, "SLIDE FROM LEFT"),
+    AnimationStyleItem(AnimationType.SLIDE_RIGHT, "Slide Right • दाएं से स्लाइड", "दाईं तरफ से तेजी से आना", AnimationCategory.MOTION, "SLIDE FROM RIGHT"),
+    AnimationStyleItem(AnimationType.WIPE_RIGHT, "Curtain Wipe • पर्दा वाइप", "पर्दे की तरह खुलता हुआ सबटाइटल", AnimationCategory.MOTION, "CINEMATIC CURTAIN"),
+    AnimationStyleItem(AnimationType.DIAGONAL_SLIDE, "Diagonal Slide • तिरछा स्लाइड", "कोने से तिरछा खिसकना", AnimationCategory.MOTION, "DIAGONAL MOTION"),
+    AnimationStyleItem(AnimationType.SWAP_TRACK, "Ticker Glide • न्यूज़ टिकर", "समाचार पट्टी की तरह लगातार प्रवाह", AnimationCategory.MOTION, "BREAKING NEWS TICKER"),
+    AnimationStyleItem(AnimationType.SPLIT_OPEN, "Split Expand • स्प्लिट एक्सपैंड", "बीच में से दोनों तरफ फैलना", AnimationCategory.MOTION, "SPLIT FROM CENTER"),
+    AnimationStyleItem(AnimationType.ROLL_IN, "Roll In Wheel • रोलिंग इन", "पहिये की तरह घूमते हुए आना", AnimationCategory.MOTION, "ROLLING IN TEXT"),
+    AnimationStyleItem(AnimationType.DRIFT_CINEMATIC, "Cinematic Drift • सिनेमैटिक ड्रिफ्ट", "हॉलीवुड स्टाइल धीमा ड्रिफ्ट", AnimationCategory.MOTION, "HOLLYWOOD DRIFT"),
+
+    // 41-50: GLOW & FADE
+    AnimationStyleItem(AnimationType.FADE_IN, "Cinematic Fade • सिनेमैटिक फेड", "सुंदर और कोमल पारदर्शिता फेड", AnimationCategory.GLOW, "BEAUTIFUL FADE IN"),
+    AnimationStyleItem(AnimationType.NEON_PULSE, "Neon Glow Pulse • नियॉन पल्स", "नियॉन रोशनी की रंगीन चमक", AnimationCategory.GLOW, "NEON GLOW AURA"),
+    AnimationStyleItem(AnimationType.FLASH_STROBE, "Strobe Flash • स्ट्रोब फ्लैश", "ऊर्जावान डिस्को फ्लैश", AnimationCategory.GLOW, "DISCO FLASH STROBE"),
+    AnimationStyleItem(AnimationType.SHIMMER_SWEEP, "Shimmer Sweep • गोल्डन शिमर", "अक्षरों पर चमकती सुनहरी किरण", AnimationCategory.GLOW, "GOLDEN SHIMMER LIGHT"),
+    AnimationStyleItem(AnimationType.COLOR_CYCLE, "RGB Spectrum • कलर साइकल", "इंद्रधनुषी रंगों का चक्र", AnimationCategory.GLOW, "RAINBOW COLOR CYCLE"),
+    AnimationStyleItem(AnimationType.BREATHE, "Soft Breathe • ब्रीदिंग ग्लो", "धीमी सांस की तरह रोशनी कम-ज्यादा", AnimationCategory.GLOW, "GENTLE BREATHING"),
+    AnimationStyleItem(AnimationType.FIRE_GLOW, "Fire Spark • फायर ग्लो", "आग के अंगारों की तरह चमक", AnimationCategory.GLOW, "FIRE BURNING GLOW"),
+    AnimationStyleItem(AnimationType.CYAN_ELECTRIC, "Electric Cyan • इलेक्ट्रिक सायन", "बिजली जैसी सायन चमक", AnimationCategory.GLOW, "ELECTRIC HIGH VOLT"),
+    AnimationStyleItem(AnimationType.FADE_SCALE, "Ghost Fade • घोस्ट फेड", "फेड और धीमी जूमिंग एक साथ", AnimationCategory.GLOW, "GHOSTLY MYSTERY"),
+    AnimationStyleItem(AnimationType.SMOKE_DISSOLVE, "Smoke Dissolve • स्मोक फेड", "धुएं की तरह तैरता हुआ प्रभाव", AnimationCategory.GLOW, "SMOKY FLOATING FADE"),
+
+    // 51-60: GLITCH, TECH & 3D
+    AnimationStyleItem(AnimationType.TYPEWRITER, "Typewriter Retro • टाइपराइटर", "अक्षर-दर-अक्षर टाइपिंग प्रभाव", AnimationCategory.TECH, "टाइपराइटर फॉन्ट"),
+    AnimationStyleItem(AnimationType.CYBER_CURSOR, "Terminal Hacker • साइबर टर्मिनल", "ब्लिंकिंग कर्सर के साथ कोडिंग स्टाइल", AnimationCategory.TECH, "SYSTEM.READY >_"),
+    AnimationStyleItem(AnimationType.RGB_GLITCH, "Chromatic Glitch • ग्लिच कंपन", "RGB चैनल कंपन और शेक", AnimationCategory.TECH, "GLITCH OVERLOAD"),
+    AnimationStyleItem(AnimationType.FLIP_3D_X, "3D Card Flip • 3D फ्लिप", "3D कार्ड की तरह पलटना", AnimationCategory.TECH, "3D HORIZONTAL FLIP"),
+    AnimationStyleItem(AnimationType.FLIP_3D_Y, "3D Coin Spin • 3D कॉइन स्पिन", "सिक्के की तरह 3D घूमना", AnimationCategory.TECH, "3D COIN SPINNING"),
+    AnimationStyleItem(AnimationType.SHAKE_EARTHQUAKE, "Screen Shake • स्क्रीन शेक", "तेज़ भूकंप कंपन प्रभाव", AnimationCategory.TECH, "INTENSE EARTHQUAKE"),
+    AnimationStyleItem(AnimationType.MATRIX_REVEAL, "Digital Code • मैट्रिक्स डिजिटल", "डिजिटल हैकर कोड डिकोडिंग", AnimationCategory.TECH, "DECODING MATRIX"),
+    AnimationStyleItem(AnimationType.LETTER_EXPAND, "Letter Expand • लेटर एक्सपैंड", "अक्षरों के बीच का खिंचाव", AnimationCategory.TECH, "WIDE EXPANDING TEXT"),
+    AnimationStyleItem(AnimationType.SWING_3D, "3D Door Swing • 3D डोर स्विंग", "दरवाजे की तरह 3D खुलना", AnimationCategory.TECH, "3D DOOR SWING OPEN")
+)
+
+@Composable
+fun LiveAnimationCardPreview(
+    animType: AnimationType,
+    progress: Float,
+    sampleText: String,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(38.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color.Black.copy(alpha = 0.55f))
+            .padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        val isKaraoke = animType.name.startsWith("KARAOKE")
+        if (isKaraoke) {
+            // Three words karaoke demonstration
+            val words = listOf("सुपरहिट", "वायरल", "कैप्शन")
+            val activeIndex = (progress * 3f).toInt().coerceIn(0, 2)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                words.forEachIndexed { idx, w ->
+                    val isActive = idx == activeIndex
+                    when (animType) {
+                        AnimationType.KARAOKE_POP -> {
+                            val wordScale = if (isActive) 1.25f else 0.95f
+                            Text(
+                                text = w,
+                                color = if (isActive) PrimaryButtonColor else TextAndIconWhite.copy(alpha = 0.6f),
+                                fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.Normal,
+                                fontSize = 13.sp,
+                                modifier = Modifier.graphicsLayer {
+                                    scaleX = wordScale
+                                    scaleY = wordScale
+                                }
+                            )
+                        }
+                        AnimationType.KARAOKE_BOUNCE -> {
+                            val bounceY = if (isActive) -7f else 0f
+                            Text(
+                                text = w,
+                                color = if (isActive) Color(0xFFFFD700) else TextAndIconWhite.copy(alpha = 0.6f),
+                                fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.Normal,
+                                fontSize = 13.sp,
+                                modifier = Modifier.graphicsLayer { translationY = bounceY }
+                            )
+                        }
+                        AnimationType.KARAOKE_BOX -> {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(if (isActive) PrimaryButtonColor.copy(alpha = 0.35f) else Color.Transparent)
+                                    .padding(horizontal = 4.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = w,
+                                    color = if (isActive) Color.White else TextAndIconWhite.copy(alpha = 0.6f),
+                                    fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+                                    fontSize = 12.sp
+                                )
+                            }
+                        }
+                        AnimationType.KARAOKE_GLOW -> {
+                            Text(
+                                text = w,
+                                color = if (isActive) Color(0xFFFFE600) else TextAndIconWhite.copy(alpha = 0.6f),
+                                fontWeight = if (isActive) FontWeight.Black else FontWeight.Normal,
+                                fontSize = if (isActive) 14.sp else 12.sp
+                            )
+                        }
+                        AnimationType.KARAOKE_COLOR_SHIFT -> {
+                            val activeColor = if (isActive) {
+                                Color(android.graphics.Color.HSVToColor(floatArrayOf((progress * 360f) % 360f, 1f, 1f)))
+                            } else {
+                                TextAndIconWhite.copy(alpha = 0.6f)
+                            }
+                            Text(
+                                text = w,
+                                color = activeColor,
+                                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+                                fontSize = 13.sp
+                            )
+                        }
+                        else -> {
+                            // Standard KARAOKE_HIGHLIGHT / FLASH / WAVE / etc.
+                            Text(
+                                text = w,
+                                color = if (isActive) PrimaryButtonColor else TextAndIconWhite.copy(alpha = 0.6f),
+                                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+                                fontSize = if (isActive) 14.sp else 12.sp
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            // Phrase & single text animations
+            when (animType) {
+                AnimationType.POP_IN -> {
+                    val s = 0.85f + 0.3f * abs(sin(progress * PI.toFloat()))
+                    Text(
+                        text = sampleText,
+                        color = TextAndIconWhite,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.graphicsLayer { scaleX = s; scaleY = s }
+                    )
+                }
+                AnimationType.POP_HEAVY -> {
+                    val s = 0.8f + 0.45f * abs(sin(progress * PI.toFloat()))
+                    Text(
+                        text = sampleText,
+                        color = PrimaryButtonColor,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 13.sp,
+                        modifier = Modifier.graphicsLayer { scaleX = s; scaleY = s }
+                    )
+                }
+                AnimationType.ZOOM_IN -> {
+                    val s = 0.85f + 0.35f * progress
+                    Text(
+                        text = sampleText,
+                        color = TextAndIconWhite,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.graphicsLayer { scaleX = s; scaleY = s }
+                    )
+                }
+                AnimationType.ZOOM_OUT -> {
+                    val s = 1.25f - 0.3f * progress
+                    Text(
+                        text = sampleText,
+                        color = TextAndIconWhite,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.graphicsLayer { scaleX = s; scaleY = s }
+                    )
+                }
+                AnimationType.PULSE -> {
+                    val s = 1f + 0.15f * sin(progress * 4f * PI.toFloat())
+                    Text(
+                        text = sampleText,
+                        color = Color(0xFFFF5252),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.graphicsLayer { scaleX = s; scaleY = s }
+                    )
+                }
+                AnimationType.RUBBER_BAND -> {
+                    val sx = 1f + 0.3f * sin(progress * 2f * PI.toFloat())
+                    val sy = 1f - 0.2f * sin(progress * 2f * PI.toFloat())
+                    Text(
+                        text = sampleText,
+                        color = TextAndIconWhite,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.graphicsLayer { scaleX = sx; scaleY = sy }
+                    )
+                }
+                AnimationType.JELLO_POP -> {
+                    val rot = sin(progress * 4f * PI.toFloat()) * 8f
+                    val sx = 1f + 0.12f * cos(progress * 4f * PI.toFloat())
+                    Text(
+                        text = sampleText,
+                        color = TextAndIconWhite,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.graphicsLayer { rotationZ = rot; scaleX = sx }
+                    )
+                }
+                AnimationType.TADA_POP -> {
+                    val s = 1f + 0.15f * sin(progress * 2f * PI.toFloat())
+                    val rot = sin(progress * 6f * PI.toFloat()) * 9f
+                    Text(
+                        text = sampleText,
+                        color = Color(0xFFFFD700),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.graphicsLayer { scaleX = s; scaleY = s; rotationZ = rot }
+                    )
+                }
+                AnimationType.BOUNCE, AnimationType.TRAMPOLINE, AnimationType.VERTICAL_LEAP -> {
+                    val ty = -abs(sin(progress * 2f * PI.toFloat())) * 14f
+                    Text(
+                        text = sampleText,
+                        color = PrimaryButtonColor,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.graphicsLayer { translationY = ty }
+                    )
+                }
+                AnimationType.BOUNCE_DOUBLE -> {
+                    val ty = -abs(sin(progress * 4f * PI.toFloat())) * 9f
+                    Text(
+                        text = sampleText,
+                        color = TextAndIconWhite,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.graphicsLayer { translationY = ty }
+                    )
+                }
+                AnimationType.DROP_BOUNCE -> {
+                    val fallProgress = (progress * 2f).coerceAtMost(1f)
+                    val ty = (1f - fallProgress) * -18f + sin(fallProgress * PI.toFloat()) * -4f
+                    Text(
+                        text = sampleText,
+                        color = TextAndIconWhite,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.graphicsLayer { translationY = ty }
+                    )
+                }
+                AnimationType.FLOAT_BOUNCE -> {
+                    val ty = sin(progress * 2f * PI.toFloat()) * 6f
+                    Text(
+                        text = sampleText,
+                        color = TextAndIconWhite,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 13.sp,
+                        modifier = Modifier.graphicsLayer { translationY = ty }
+                    )
+                }
+                AnimationType.PENDULUM_SWING -> {
+                    val rot = sin(progress * 2f * PI.toFloat()) * 16f
+                    Text(
+                        text = sampleText,
+                        color = TextAndIconWhite,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.graphicsLayer { rotationZ = rot }
+                    )
+                }
+                AnimationType.SLIDE_UP -> {
+                    val ty = (1f - (progress * 2f).coerceAtMost(1f)) * 22f
+                    val a = (progress * 2f).coerceAtMost(1f)
+                    Text(
+                        text = sampleText,
+                        color = TextAndIconWhite,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.graphicsLayer { translationY = ty; alpha = a }
+                    )
+                }
+                AnimationType.SLIDE_DOWN -> {
+                    val ty = -((1f - (progress * 2f).coerceAtMost(1f)) * 22f)
+                    val a = (progress * 2f).coerceAtMost(1f)
+                    Text(
+                        text = sampleText,
+                        color = TextAndIconWhite,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.graphicsLayer { translationY = ty; alpha = a }
+                    )
+                }
+                AnimationType.SLIDE_LEFT -> {
+                    val tx = (1f - (progress * 2f).coerceAtMost(1f)) * 30f
+                    val a = (progress * 2f).coerceAtMost(1f)
+                    Text(
+                        text = sampleText,
+                        color = TextAndIconWhite,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.graphicsLayer { translationX = tx; alpha = a }
+                    )
+                }
+                AnimationType.SLIDE_RIGHT -> {
+                    val tx = -((1f - (progress * 2f).coerceAtMost(1f)) * 30f)
+                    val a = (progress * 2f).coerceAtMost(1f)
+                    Text(
+                        text = sampleText,
+                        color = TextAndIconWhite,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.graphicsLayer { translationX = tx; alpha = a }
+                    )
+                }
+                AnimationType.SWAP_TRACK -> {
+                    val tx = sin(progress * 2f * PI.toFloat()) * 25f
+                    Text(
+                        text = sampleText,
+                        color = TextAndIconWhite,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.graphicsLayer { translationX = tx }
+                    )
+                }
+                AnimationType.ROLL_IN -> {
+                    val rot = (1f - (progress * 2f).coerceAtMost(1f)) * 180f
+                    val tx = (1f - (progress * 2f).coerceAtMost(1f)) * -30f
+                    Text(
+                        text = sampleText,
+                        color = TextAndIconWhite,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.graphicsLayer { rotationZ = rot; translationX = tx }
+                    )
+                }
+                AnimationType.FADE_IN, AnimationType.FADE_SCALE, AnimationType.SMOKE_DISSOLVE -> {
+                    val a = 0.15f + 0.85f * abs(sin(progress * PI.toFloat()))
+                    Text(
+                        text = sampleText,
+                        color = TextAndIconWhite,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.graphicsLayer { alpha = a }
+                    )
+                }
+                AnimationType.NEON_PULSE -> {
+                    val neonColor = if ((progress * 4f).toInt() % 2 == 0) PrimaryButtonColor else Color(0xFFFF007F)
+                    Text(
+                        text = sampleText,
+                        color = neonColor,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 13.sp
+                    )
+                }
+                AnimationType.FLASH_STROBE -> {
+                    val a = if ((progress * 10f).toInt() % 2 == 0) 1f else 0.25f
+                    Text(
+                        text = sampleText,
+                        color = Color.White,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 13.sp,
+                        modifier = Modifier.graphicsLayer { alpha = a }
+                    )
+                }
+                AnimationType.COLOR_CYCLE -> {
+                    val hsvColor = Color(android.graphics.Color.HSVToColor(floatArrayOf((progress * 360f) % 360f, 0.85f, 1f)))
+                    Text(
+                        text = sampleText,
+                        color = hsvColor,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 13.sp
+                    )
+                }
+                AnimationType.TYPEWRITER -> {
+                    val charLen = (progress * (sampleText.length + 3)).toInt().coerceIn(1, sampleText.length)
+                    val cursor = if ((progress * 8f).toInt() % 2 == 0) "_" else ""
+                    Text(
+                        text = sampleText.take(charLen) + cursor,
+                        color = TextAndIconWhite,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
+                }
+                AnimationType.CYBER_CURSOR -> {
+                    val charLen = (progress * (sampleText.length + 3)).toInt().coerceIn(1, sampleText.length)
+                    val cursor = if ((progress * 8f).toInt() % 2 == 0) "█" else ""
+                    Text(
+                        text = sampleText.take(charLen) + cursor,
+                        color = Color(0xFF00FF66),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
+                }
+                AnimationType.RGB_GLITCH, AnimationType.SHAKE_EARTHQUAKE -> {
+                    val jitter = if ((progress * 12f).toInt() % 3 == 0) sin(progress * 30f * PI.toFloat()) * 6f else 0f
+                    Text(
+                        text = sampleText,
+                        color = if (jitter != 0f) Color(0xFFFF0055) else TextAndIconWhite,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.graphicsLayer { translationX = jitter }
+                    )
+                }
+                AnimationType.FLIP_3D_X -> {
+                    val rotX = sin(progress * 2f * PI.toFloat()) * 65f
+                    Text(
+                        text = sampleText,
+                        color = TextAndIconWhite,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.graphicsLayer { rotationX = rotX }
+                    )
+                }
+                AnimationType.FLIP_3D_Y -> {
+                    val rotY = sin(progress * 2f * PI.toFloat()) * 65f
+                    Text(
+                        text = sampleText,
+                        color = TextAndIconWhite,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.graphicsLayer { rotationY = rotY }
+                    )
+                }
+                else -> {
+                    // NONE / Standard
+                    Text(
+                        text = sampleText,
+                        color = TextAndIconWhite,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
 enum class FontCategory(val label: String) {
-    ALL("सभी (50)"),
-    HINDI("हिंदी विशेष"),
+    ALL("All (50)"),
+    HINDI("Hindi"),
     REELS("Reels & Viral"),
-    AESTHETIC("शायरी व कविता"),
-    SERIF("क्लासिक सेरिफ"),
-    TECH("टेक व मिनिमल")
+    AESTHETIC("Poetry & Aesthetic"),
+    SERIF("Classic Serif"),
+    TECH("Tech & Minimal")
 }
 
 data class FontItem(
@@ -180,64 +708,64 @@ data class FontItem(
 
 val fontsList = listOf(
     // 1-10: HINDI SPECIAL / हिंदी विशेष
-    FontItem("bold-impact", "Bold Impact • वायरल रील", "TRENDING REELS • सुपरहिट वायरल कैप्शन", FontFamily(Typeface.create("sans-serif-black", Typeface.NORMAL)), FontWeight.Black, category = FontCategory.REELS),
-    FontItem("hindi-headline", "Hindi Headline • मुख्य खबर", "सुपर ब्रेकिंग न्यूज़ • देश का सबसे बड़ा मुद्दा", FontFamily.SansSerif, FontWeight.Black, category = FontCategory.HINDI),
-    FontItem("hindi-bold", "Hindi Bold • मुख्य हेडलाइन", "नमस्ते दुनिया • आज का सबसे बड़ा ट्रेंडिंग विषय", FontFamily(Typeface.create("sans-serif-medium", Typeface.NORMAL)), FontWeight.ExtraBold, category = FontCategory.HINDI),
-    FontItem("hindi-suvichar", "Hindi Suvichar • सुविचार व अनमोल बोल", "सच्ची बातें • सुंदर विचार और अनमोल जीवन ज्ञान", FontFamily.Serif, FontWeight.Bold, category = FontCategory.HINDI),
-    FontItem("hindi-shayari", "Hindi Shayari • शायरी व जज़्बात", "तेरी यादें • हर लम्हा जो दिल के बेहद करीब है", FontFamily(Typeface.create("cursive", Typeface.NORMAL)), FontWeight.Normal, category = FontCategory.AESTHETIC),
-    FontItem("hindi-dialogue", "Hindi Dialogue • डायलॉग व संवाद", "सिनेमा संवाद • जब बात आत्मसम्मान की हो", FontFamily(Typeface.create("sans-serif-condensed", Typeface.NORMAL)), FontWeight.ExtraBold, category = FontCategory.HINDI),
-    FontItem("hindi-bhakti", "Hindi Bhakti • भजन व अध्यात्म", "हर हर महादेव • ॐ नमः शिवाय जय श्री राम", FontFamily.Serif, FontWeight.Bold, category = FontCategory.HINDI),
-    FontItem("hindi-story", "Hindi Kahani • कहानी व पॉडकास्ट", "एक शाम की दास्तान • अनकही प्रेम कहानी", FontFamily.SansSerif, FontWeight.Medium, category = FontCategory.HINDI),
-    FontItem("hindi-kavita", "Hindi Kavita • कविता व छंद", "काव्य रस • वीरों का कैसा हो वसंत", FontFamily.Serif, FontWeight.Medium, FontStyle.Italic, category = FontCategory.AESTHETIC),
-    FontItem("hindi-gyan", "Hindi Motivation • जीवन प्रेरणा", "संघर्ष ही सफलता है • कभी हिम्मत मत हारो", FontFamily(Typeface.create("sans-serif-black", Typeface.NORMAL)), FontWeight.ExtraBold, category = FontCategory.HINDI),
+    FontItem("bold-impact", "Bold Impact • Viral Reels", "TRENDING REELS • सुपरहिट वायरल कैप्शन", FontFamily(Typeface.create("sans-serif-black", Typeface.NORMAL)), FontWeight.Black, category = FontCategory.REELS),
+    FontItem("hindi-headline", "Hindi Headline • Breaking News", "सुपर ब्रेकिंग न्यूज़ • देश का सबसे बड़ा मुद्दा", FontFamily.SansSerif, FontWeight.Black, category = FontCategory.HINDI),
+    FontItem("hindi-bold", "Hindi Bold • Main Headline", "नमस्ते दुनिया • आज का सबसे बड़ा ट्रेंडिंग विषय", FontFamily(Typeface.create("sans-serif-medium", Typeface.NORMAL)), FontWeight.ExtraBold, category = FontCategory.HINDI),
+    FontItem("hindi-suvichar", "Hindi Quotes • Wisdom & Quotes", "सच्ची बातें • सुंदर विचार और अनमोल जीवन ज्ञान", FontFamily.Serif, FontWeight.Bold, category = FontCategory.HINDI),
+    FontItem("hindi-shayari", "Hindi Shayari • Poetry & Emotion", "तेरी यादें • हर लम्हा जो दिल के बेहद करीब है", FontFamily(Typeface.create("cursive", Typeface.NORMAL)), FontWeight.Normal, category = FontCategory.AESTHETIC),
+    FontItem("hindi-dialogue", "Hindi Dialogue • Cinema Dialogue", "सिनेमा संवाद • जब बात आत्मसम्मान की हो", FontFamily(Typeface.create("sans-serif-condensed", Typeface.NORMAL)), FontWeight.ExtraBold, category = FontCategory.HINDI),
+    FontItem("hindi-bhakti", "Hindi Bhakti • Devotional", "हर हर महादेव • ॐ नमः शिवाय जय श्री राम", FontFamily.Serif, FontWeight.Bold, category = FontCategory.HINDI),
+    FontItem("hindi-story", "Hindi Story • Audio Story", "एक शाम की दास्तान • अनकही प्रेम कहानी", FontFamily.SansSerif, FontWeight.Medium, category = FontCategory.HINDI),
+    FontItem("hindi-kavita", "Hindi Poetry • Classic Poem", "काव्य रस • वीरों का कैसा हो वसंत", FontFamily.Serif, FontWeight.Medium, FontStyle.Italic, category = FontCategory.AESTHETIC),
+    FontItem("hindi-gyan", "Hindi Motivation • Inspiration", "संघर्ष ही सफलता है • कभी हिम्मत मत हारो", FontFamily(Typeface.create("sans-serif-black", Typeface.NORMAL)), FontWeight.ExtraBold, category = FontCategory.HINDI),
 
     // 11-20: HINDI SUBTITLES, DRAMA & VACHAN
-    FontItem("hindi-subtitle", "Hindi Subtitle • साफ़ सबटाइटल", "सिनेमा डायलॉग • जब दिल से निकलती है सच्ची बात", FontFamily.SansSerif, FontWeight.SemiBold, category = FontCategory.HINDI),
-    FontItem("hindi-natak", "Hindi Drama • नाटकीय अभिव्यक्ति", "रहस्य और रोमांच • सच के पीछे का असली सच", FontFamily(Typeface.create("casual", Typeface.NORMAL)), FontWeight.Bold, category = FontCategory.HINDI),
-    FontItem("hindi-sahitya", "Hindi Sahitya • साहित्यिक धरोहर", "मधुशाला • प्रेम और विरह के अमर गीत", FontFamily.Serif, FontWeight.Normal, category = FontCategory.HINDI),
-    FontItem("hindi-patrika", "Hindi Press • समाचार व संपादकीय", "दैनिक समाचार • देश-विदेश की ताज़ा हलचल", FontFamily.Serif, FontWeight.ExtraBold, category = FontCategory.HINDI),
-    FontItem("hindi-yuva", "Hindi Youth • युवा जोश", "नया भारत • सपनों की नई उड़ान और हौसला", FontFamily(Typeface.create("sans-serif-condensed-medium", Typeface.NORMAL)), FontWeight.Bold, category = FontCategory.HINDI),
-    FontItem("hindi-sufi", "Hindi Sufi • सूफी व रूहानी", "रूहानियत • मौला मेरे मौला करम हो करम", FontFamily.Serif, FontWeight.Normal, FontStyle.Italic, category = FontCategory.AESTHETIC),
+    FontItem("hindi-subtitle", "Hindi Subtitle • Clean Subtitle", "सिनेमा डायलॉग • जब दिल से निकलती है सच्ची बात", FontFamily.SansSerif, FontWeight.SemiBold, category = FontCategory.HINDI),
+    FontItem("hindi-natak", "Hindi Drama • Dramatic Voice", "रहस्य और रोमांच • सच के पीछे का असली सच", FontFamily(Typeface.create("casual", Typeface.NORMAL)), FontWeight.Bold, category = FontCategory.HINDI),
+    FontItem("hindi-sahitya", "Hindi Sahitya • Classic Literature", "मधुशाला • प्रेम और विरह के अमर गीत", FontFamily.Serif, FontWeight.Normal, category = FontCategory.HINDI),
+    FontItem("hindi-patrika", "Hindi Press • News & Editorial", "दैनिक समाचार • देश-विदेश की ताज़ा हलचल", FontFamily.Serif, FontWeight.ExtraBold, category = FontCategory.HINDI),
+    FontItem("hindi-yuva", "Hindi Youth • Youth Energy", "नया भारत • सपनों की नई उड़ान और हौसला", FontFamily(Typeface.create("sans-serif-condensed-medium", Typeface.NORMAL)), FontWeight.Bold, category = FontCategory.HINDI),
+    FontItem("hindi-sufi", "Hindi Sufi • Soulful & Sufi", "रूहानियत • मौला मेरे मौला करम हो करम", FontFamily.Serif, FontWeight.Normal, FontStyle.Italic, category = FontCategory.AESTHETIC),
     FontItem("hindi-desi", "Desi Swag • देसी अंदाज़", "देसी ठाठ • अपनी बोली अपना गौरव", FontFamily(Typeface.create("sans-serif-black", Typeface.NORMAL)), FontWeight.Black, category = FontCategory.HINDI),
-    FontItem("hindi-geet", "Hindi Geet • मधुर संगीत", "सुरमयी शाम • सुरों की जादुई दुनिया", FontFamily.Serif, FontWeight.Light, FontStyle.Italic, category = FontCategory.AESTHETIC),
-    FontItem("hindi-vichar", "Anmol Vachan • अनमोल वचन", "कर्म ही पूजा है • सत्य की हमेशा जीत होती है", FontFamily.SansSerif, FontWeight.Medium, category = FontCategory.HINDI),
-    FontItem("hindi-radio", "Radio Voice • रेडियो उद्घोषक", "आकाशवाणी • आज के इस खास कार्यक्रम में स्वागत है", FontFamily.SansSerif, FontWeight.Normal, category = FontCategory.HINDI),
+    FontItem("hindi-geet", "Hindi Geet • Melodic Music", "सुरमयी शाम • सुरों की जादुई दुनिया", FontFamily.Serif, FontWeight.Light, FontStyle.Italic, category = FontCategory.AESTHETIC),
+    FontItem("hindi-vichar", "Hindi Vachan • Golden Words", "कर्म ही पूजा है • सत्य की हमेशा जीत होती है", FontFamily.SansSerif, FontWeight.Medium, category = FontCategory.HINDI),
+    FontItem("hindi-radio", "Hindi Radio • Radio Host", "आकाशवाणी • आज के इस खास कार्यक्रम में स्वागत है", FontFamily.SansSerif, FontWeight.Normal, category = FontCategory.HINDI),
 
     // 21-30: REELS, VIRAL & IMPACT
-    FontItem("reels-black", "Ultra Black • महाबोल्ड रील", "MILLION VIEWS • HIGHEST ENERGY HOOK", FontFamily(Typeface.create("sans-serif-black", Typeface.NORMAL)), FontWeight.W900, category = FontCategory.REELS),
-    FontItem("reels-condensed", "Tall Condensed • तेज़ रफ़्तार", "FAST CUT REEL • READ THIS RIGHT NOW", FontFamily(Typeface.create("sans-serif-condensed", Typeface.NORMAL)), FontWeight.W800, category = FontCategory.REELS),
-    FontItem("reels-italic-hook", "Dynamic Italic • स्पीड मोशन", "WATCH TILL END • धमाकेदार ट्विस्ट", FontFamily(Typeface.create("sans-serif-black", Typeface.BOLD_ITALIC)), FontWeight.W900, FontStyle.Italic, category = FontCategory.REELS),
-    FontItem("sans-serif", "Modern Clean • आधुनिक सरल", "Modern Clean • साफ़, सुंदर और स्पष्ट सबटाइटल", FontFamily.SansSerif, FontWeight.SemiBold, category = FontCategory.REELS),
-    FontItem("condensed-bold", "Condensed Impact • बोल्ड सबटाइटल", "FAST REELS • तेज़ और प्रभावशाली शॉर्ट्स वीडियो", FontFamily(Typeface.create("sans-serif-condensed", Typeface.NORMAL)), FontWeight.Bold, category = FontCategory.REELS),
-    FontItem("sans-heavy", "Heavy Punch • मजबूत पंच", "DON'T MISS THIS • सीधा दिमाग पर असर", FontFamily.SansSerif, FontWeight.W800, category = FontCategory.REELS),
-    FontItem("gym-beast", "Beast Mode • जिम व वर्कआउट", "NO EXCUSES • 5 AM GRIND HARD WORK", FontFamily(Typeface.create("sans-serif-black", Typeface.NORMAL)), FontWeight.W900, category = FontCategory.REELS),
-    FontItem("gaming-streamer", "Gaming Stream • गेमिंग जोश", "INSANE CLUTCH • Headshot gameplay clip", FontFamily(Typeface.create("sans-serif-condensed", Typeface.BOLD)), FontWeight.W800, FontStyle.Italic, category = FontCategory.REELS),
-    FontItem("news-ticker", "Breaking Ticker • ताज़ा समाचार", "LIVE UPDATE • सबसे पहले सिर्फ यहाँ", FontFamily(Typeface.create("sans-serif-black", Typeface.NORMAL)), FontWeight.W800, category = FontCategory.REELS),
-    FontItem("finance-wealth", "Money & Wealth • शेयर व बिज़नेस", "10X RETURN • Wealth creation formula", FontFamily(Typeface.create("sans-serif-medium", Typeface.NORMAL)), FontWeight.W700, category = FontCategory.REELS),
+    FontItem("reels-black", "Ultra Black • Viral Reels", "MILLION VIEWS • HIGHEST ENERGY HOOK", FontFamily(Typeface.create("sans-serif-black", Typeface.NORMAL)), FontWeight.W900, category = FontCategory.REELS),
+    FontItem("reels-condensed", "Tall Condensed • Fast Velocity", "FAST CUT REEL • READ THIS RIGHT NOW", FontFamily(Typeface.create("sans-serif-condensed", Typeface.NORMAL)), FontWeight.W800, category = FontCategory.REELS),
+    FontItem("reels-italic-hook", "Dynamic Italic • Speed Motion", "WATCH TILL END • धमाकेदार ट्विस्ट", FontFamily(Typeface.create("sans-serif-black", Typeface.BOLD_ITALIC)), FontWeight.W900, FontStyle.Italic, category = FontCategory.REELS),
+    FontItem("sans-serif", "Modern Clean • Minimalist", "Modern Clean • साफ़, सुंदर और स्पष्ट सबटाइटल", FontFamily.SansSerif, FontWeight.SemiBold, category = FontCategory.REELS),
+    FontItem("condensed-bold", "Condensed Impact • Bold Subtitle", "FAST REELS • तेज़ और प्रभावशाली शॉर्ट्स वीडियो", FontFamily(Typeface.create("sans-serif-condensed", Typeface.NORMAL)), FontWeight.Bold, category = FontCategory.REELS),
+    FontItem("sans-heavy", "Heavy Punch • Direct Impact", "DON'T MISS THIS • सीधा दिमाग पर असर", FontFamily.SansSerif, FontWeight.W800, category = FontCategory.REELS),
+    FontItem("gym-beast", "Beast Mode • Gym & Workout", "NO EXCUSES • 5 AM GRIND HARD WORK", FontFamily(Typeface.create("sans-serif-black", Typeface.NORMAL)), FontWeight.W900, category = FontCategory.REELS),
+    FontItem("gaming-streamer", "Gaming Stream • High Energy", "INSANE CLUTCH • Headshot gameplay clip", FontFamily(Typeface.create("sans-serif-condensed", Typeface.BOLD)), FontWeight.W800, FontStyle.Italic, category = FontCategory.REELS),
+    FontItem("news-ticker", "Breaking Ticker • Live News", "LIVE UPDATE • सबसे पहले सिर्फ यहाँ", FontFamily(Typeface.create("sans-serif-black", Typeface.NORMAL)), FontWeight.W800, category = FontCategory.REELS),
+    FontItem("finance-wealth", "Money & Wealth • Finance & Growth", "10X RETURN • Wealth creation formula", FontFamily(Typeface.create("sans-serif-medium", Typeface.NORMAL)), FontWeight.W700, category = FontCategory.REELS),
 
     // 31-40: CLASSIC EDITORIAL & SERIF
-    FontItem("serif", "Classic Editorial • क्लासिक सेरिफ", "Vintage Editorial • क्लासिक, गरिमामयी और प्रभावशाली", FontFamily.Serif, FontWeight.Normal, category = FontCategory.SERIF),
-    FontItem("hindi-serif", "Hindi Classic Serif • सुविचार", "सच्ची बातें • सुंदर विचार और अनमोल वचन", FontFamily.Serif, FontWeight.Bold, category = FontCategory.SERIF),
-    FontItem("serif-bold", "Serif Bold • गरिमापूर्ण गहरा", "Royal Heritage • क्लासिक और शाही अंदाज़", FontFamily.Serif, FontWeight.W700, category = FontCategory.SERIF),
-    FontItem("serif-black", "Serif Heavy • गंभीर व गहरा", "The Masterpiece • भारी क्लासिक आवाज़", FontFamily.Serif, FontWeight.W900, category = FontCategory.SERIF),
-    FontItem("serif-italic", "Editorial Italic • नज़ाकत व भाव", "Poetic Memoirs • सुंदर और कोमल एहसास", FontFamily.Serif, FontWeight.W400, FontStyle.Italic, category = FontCategory.SERIF),
-    FontItem("serif-bold-italic", "Dramatic Serif • नाटकीय सेरिफ", "The Untold Story • रहस्यमयी और गहरा प्रभाव", FontFamily.Serif, FontWeight.W700, FontStyle.Italic, category = FontCategory.SERIF),
-    FontItem("serif-literary", "Literary Novel • उपन्यास व साहित्य", "Chapter One • पन्नों में बसी मीठी यादें", FontFamily.Serif, FontWeight.W500, category = FontCategory.SERIF),
-    FontItem("serif-vintage", "Vintage Chronicle • विंटेज डायरी", "Old London Times • 1920s classic elegance", FontFamily(Typeface.create("serif", Typeface.NORMAL)), FontWeight.W600, category = FontCategory.SERIF),
-    FontItem("luxury-gold", "Luxury Lifestyle • रॉयल व लग्जरी", "Exclusive Elegance • सिर्फ चुनिंदा लोगों के लिए", FontFamily.Serif, FontWeight.W300, category = FontCategory.SERIF),
-    FontItem("serif-academic", "Academic Journal • शोध व ज्ञान", "Scholarly Research • गंभीर विचार और तथ्य", FontFamily.Serif, FontWeight.Normal, category = FontCategory.SERIF),
+    FontItem("serif", "Classic Editorial • Timeless Serif", "Vintage Editorial • क्लासिक, गरिमामयी और प्रभावशाली", FontFamily.Serif, FontWeight.Normal, category = FontCategory.SERIF),
+    FontItem("hindi-serif", "Hindi Classic Serif • Elegant Serif", "सच्ची बातें • सुंदर विचार और अनमोल वचन", FontFamily.Serif, FontWeight.Bold, category = FontCategory.SERIF),
+    FontItem("serif-bold", "Serif Bold • Royal Heritage", "Royal Heritage • क्लासिक और शाही अंदाज़", FontFamily.Serif, FontWeight.W700, category = FontCategory.SERIF),
+    FontItem("serif-black", "Serif Heavy • Deep & Powerful", "The Masterpiece • भारी क्लासिक आवाज़", FontFamily.Serif, FontWeight.W900, category = FontCategory.SERIF),
+    FontItem("serif-italic", "Editorial Italic • Poetic Grace", "Poetic Memoirs • सुंदर और कोमल एहसास", FontFamily.Serif, FontWeight.W400, FontStyle.Italic, category = FontCategory.SERIF),
+    FontItem("serif-bold-italic", "Dramatic Serif • Mystery Story", "The Untold Story • रहस्यमयी और गहरा प्रभाव", FontFamily.Serif, FontWeight.W700, FontStyle.Italic, category = FontCategory.SERIF),
+    FontItem("serif-literary", "Literary Novel • Classic Novel", "Chapter One • पन्नों में बसी मीठी यादें", FontFamily.Serif, FontWeight.W500, category = FontCategory.SERIF),
+    FontItem("serif-vintage", "Vintage Chronicle • Vintage Diary", "Old London Times • 1920s classic elegance", FontFamily(Typeface.create("serif", Typeface.NORMAL)), FontWeight.W600, category = FontCategory.SERIF),
+    FontItem("luxury-gold", "Luxury Lifestyle • Exclusive Luxury", "Exclusive Elegance • सिर्फ चुनिंदा लोगों के लिए", FontFamily.Serif, FontWeight.W300, category = FontCategory.SERIF),
+    FontItem("serif-academic", "Academic Journal • Scholarly Research", "Scholarly Research • गंभीर विचार और तथ्य", FontFamily.Serif, FontWeight.Normal, category = FontCategory.SERIF),
 
     // 41-50: AESTHETIC, MINIMAL & TECH
-    FontItem("cursive", "Aesthetic Script • शायरी व कविता", "Poetry & Love • खूबसूरत शायरी, कविता और एहसास", FontFamily.Cursive, FontWeight.Normal, category = FontCategory.AESTHETIC),
-    FontItem("cursive-bold", "Bold Script • सिग्नेचर बोल्ड", "Handwritten Magic • दिल से दिल तक की बात", FontFamily(Typeface.create("cursive", Typeface.BOLD)), FontWeight.W700, category = FontCategory.AESTHETIC),
-    FontItem("casual-vlog", "Casual Daily • व्लॉग व बातें", "Day In My Life • आज क्या नया और मजेदार हुआ", FontFamily(Typeface.create("casual", Typeface.NORMAL)), FontWeight.W500, category = FontCategory.AESTHETIC),
-    FontItem("casual-bold", "Casual Bold • फ्रेंडली बकैती", "Listen Up Guys • मज़ाकिया और मस्ती भरा व्लॉग", FontFamily(Typeface.create("casual", Typeface.BOLD)), FontWeight.W700, category = FontCategory.AESTHETIC),
-    FontItem("minimal-light", "Minimal Light • सूक्ष्म सौम्य", "Aesthetic Minimal • शांत, सौम्य और आकर्षक आवाज़", FontFamily(Typeface.create("sans-serif-light", Typeface.NORMAL)), FontWeight.Light, category = FontCategory.TECH),
-    FontItem("sans-thin", "Ultra Thin • स्लिम एलिगेंट", "Elegance in Motion • Smooth visual flow", FontFamily(Typeface.create("sans-serif-thin", Typeface.NORMAL)), FontWeight.W100, category = FontCategory.TECH),
-    FontItem("sans-medium", "Studio Medium • पोडकास्ट वॉइस", "Deep Conversation • Honest storytelling vibes", FontFamily(Typeface.create("sans-serif-medium", Typeface.NORMAL)), FontWeight.W500, category = FontCategory.TECH),
-    FontItem("monospace", "Tech Monospace • डिजिटल", "CODE 0101 • टेक, कोडिंग और डिजिटल रील्स", FontFamily.Monospace, FontWeight.Bold, category = FontCategory.TECH),
-    FontItem("monospace-light", "Hacker Light • टेक सबटाइटल", "system.log: listening to incoming audio packet", FontFamily.Monospace, FontWeight.W300, category = FontCategory.TECH),
-    FontItem("serif-monospace", "Retro Terminal • विंटेज टेक", "IBM 1984 System • क्लासिक टाइपराइटर साउंड", FontFamily(Typeface.create("serif-monospace", Typeface.NORMAL)), FontWeight.W500, category = FontCategory.TECH)
+    FontItem("cursive", "Aesthetic Script • Romantic Poetry", "Poetry & Love • खूबसूरत शायरी, कविता और एहसास", FontFamily.Cursive, FontWeight.Normal, category = FontCategory.AESTHETIC),
+    FontItem("cursive-bold", "Bold Script • Signature Handwritten", "Handwritten Magic • दिल से दिल तक की बात", FontFamily(Typeface.create("cursive", Typeface.BOLD)), FontWeight.W700, category = FontCategory.AESTHETIC),
+    FontItem("casual-vlog", "Casual Daily • Daily Vlog", "Day In My Life • आज क्या नया और मजेदार हुआ", FontFamily(Typeface.create("casual", Typeface.NORMAL)), FontWeight.W500, category = FontCategory.AESTHETIC),
+    FontItem("casual-bold", "Casual Bold • Friendly Vlog", "Listen Up Guys • मज़ाकिया और मस्ती भरा व्लॉग", FontFamily(Typeface.create("casual", Typeface.BOLD)), FontWeight.W700, category = FontCategory.AESTHETIC),
+    FontItem("minimal-light", "Minimal Light • Subtle & Soft", "Aesthetic Minimal • शांत, सौम्य और आकर्षक आवाज़", FontFamily(Typeface.create("sans-serif-light", Typeface.NORMAL)), FontWeight.Light, category = FontCategory.TECH),
+    FontItem("sans-thin", "Ultra Thin • Elegant Flow", "Elegance in Motion • Smooth visual flow", FontFamily(Typeface.create("sans-serif-thin", Typeface.NORMAL)), FontWeight.W100, category = FontCategory.TECH),
+    FontItem("sans-medium", "Studio Medium • Podcast Narration", "Deep Conversation • Honest storytelling vibes", FontFamily(Typeface.create("sans-serif-medium", Typeface.NORMAL)), FontWeight.W500, category = FontCategory.TECH),
+    FontItem("monospace", "Tech Monospace • Digital Coding", "CODE 0101 • टेक, कोडिंग और डिजिटल रील्स", FontFamily.Monospace, FontWeight.Bold, category = FontCategory.TECH),
+    FontItem("monospace-light", "Hacker Light • Terminal Subtitle", "system.log: listening to incoming audio packet", FontFamily.Monospace, FontWeight.W300, category = FontCategory.TECH),
+    FontItem("serif-monospace", "Retro Terminal • Vintage Typewriter", "IBM 1984 System • क्लासिक टाइपराइटर साउंड", FontFamily(Typeface.create("serif-monospace", Typeface.NORMAL)), FontWeight.W500, category = FontCategory.TECH)
 )
 
 @OptIn(UnstableApi::class, ExperimentalMaterial3Api::class)
@@ -503,16 +1031,34 @@ fun EditorScreen(
                         val fontStyleAngle = currentFontItem.style
                         val fontColor = Color(style?.primaryColorHex ?: 0xFFFFFFFF)
                         val highlightColor = Color(style?.highlightColorHex ?: 0xFF00E5FF)
-                        val bgPillColor = Color(style?.backgroundColorHex ?: 0x9917191D)
+                        val rawBgColor = style?.backgroundColorHex ?: 0x9917191DL
+                        val isBgTransparent = rawBgColor == 0L || (rawBgColor and 0xFF000000L) == 0L
+                        val bgPillColor = if (isBgTransparent) Color.Transparent else Color(rawBgColor)
+                        val cornerRadius = (style?.cornerRadiusDp ?: 8f).dp
+                        val isUppercase = style?.isUppercase ?: false
+                        val textAlignMode = style?.textAlign ?: "center"
+
+                        val captionTextAlign = when (textAlignMode.lowercase()) {
+                            "left" -> TextAlign.Left
+                            "right" -> TextAlign.Right
+                            else -> TextAlign.Center
+                        }
+
+                        val captionBoxAlignment = when (textAlignMode.lowercase()) {
+                            "left" -> Alignment.BottomStart
+                            "right" -> Alignment.BottomEnd
+                            else -> Alignment.BottomCenter
+                        }
+
                         val fontSize = (style?.fontSizeSp ?: 20f).sp
 
                         if (activeSegment != null) {
                             Box(
                                 modifier = Modifier
-                                    .align(Alignment.BottomCenter)
+                                    .align(captionBoxAlignment)
                                     .offset { IntOffset(captionOffsetX.roundToInt(), captionOffsetY.roundToInt()) }
                                     .padding(bottom = 36.dp, start = 16.dp, end = 16.dp)
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(cornerRadius))
                                     .background(bgPillColor)
                                     .border(
                                         width = if (isDraggingCaption) 1.5.dp else 0.dp,
@@ -539,22 +1085,30 @@ fun EditorScreen(
                                     }
                                     .padding(horizontal = 12.dp, vertical = 6.dp)
                             ) {
-                                if (anim?.type == AnimationType.KARAOKE_HIGHLIGHT && activeSegment.words.isNotEmpty()) {
+                                val isKaraokeAnim = anim?.type?.name?.startsWith("KARAOKE") == true
+                                if (isKaraokeAnim && activeSegment.words.isNotEmpty()) {
                                     // Karaoke Word-by-Word Highlight using unified AnnotatedString
-                                    // Entire words shift to next line naturally without breaking individual characters
                                     val annotatedString = buildAnnotatedString {
                                         activeSegment.words.forEachIndexed { index, word ->
                                             val isWordActive = currentPositionMs in word.startMs..word.endMs
+                                            val wordColor = if (isWordActive) {
+                                                if (anim?.type == AnimationType.KARAOKE_COLOR_SHIFT) {
+                                                    Color(android.graphics.Color.HSVToColor(floatArrayOf(((currentPositionMs / 5L) % 360f), 1f, 1f)))
+                                                } else highlightColor
+                                            } else fontColor
+
+                                            val wordScale = if (isWordActive && anim?.type == AnimationType.KARAOKE_POP) 1.15f else 1.0f
+
                                             withStyle(
                                                 style = SpanStyle(
-                                                    color = if (isWordActive) highlightColor else fontColor,
+                                                    color = wordColor,
                                                     fontWeight = if (isWordActive) FontWeight.Black else fontStyleWeight,
-                                                    fontSize = if (isWordActive) (fontSize.value * 1.05f).sp else fontSize,
+                                                    fontSize = (fontSize.value * (if (isWordActive) 1.05f * wordScale else 1.0f)).sp,
                                                     fontFamily = fontFam,
                                                     fontStyle = fontStyleAngle
                                                 )
                                             ) {
-                                                append(word.text)
+                                                append(if (isUppercase) word.text.uppercase() else word.text)
                                             }
                                             if (index < activeSegment.words.size - 1) {
                                                 append(" ")
@@ -566,22 +1120,68 @@ fun EditorScreen(
                                         text = annotatedString,
                                         fontSize = fontSize,
                                         fontFamily = fontFam,
-                                        textAlign = TextAlign.Center,
+                                        textAlign = captionTextAlign,
                                         softWrap = true,
                                         lineHeight = (fontSize.value * 1.35f).sp
                                     )
                                 } else {
-                                    // Clean / Pop-in Segment Text
+                                    // Motion / Pop / Bounce / Fade animation on Phrase Segment
+                                    val segDuration = (activeSegment.endMs - activeSegment.startMs).coerceAtLeast(1)
+                                    val segProgress = ((currentPositionMs - activeSegment.startMs).toFloat() / segDuration).coerceIn(0f, 1f)
+
+                                    val overlayModifier = Modifier.graphicsLayer {
+                                        when (anim?.type) {
+                                            AnimationType.POP_IN, AnimationType.POP_HEAVY -> {
+                                                val s = if (segProgress < 0.25f) 0.8f + (segProgress / 0.25f) * 0.25f else 1.0f
+                                                scaleX = s
+                                                scaleY = s
+                                            }
+                                            AnimationType.BOUNCE, AnimationType.BOUNCE_DOUBLE, AnimationType.TRAMPOLINE -> {
+                                                if (segProgress < 0.4f) {
+                                                    translationY = -abs(sin(segProgress * 5f * PI.toFloat())) * 14f
+                                                }
+                                            }
+                                            AnimationType.FADE_IN, AnimationType.SMOKE_DISSOLVE -> {
+                                                alpha = (segProgress / 0.2f).coerceIn(0f, 1f)
+                                            }
+                                            AnimationType.SLIDE_UP -> {
+                                                if (segProgress < 0.25f) {
+                                                    translationY = (1f - (segProgress / 0.25f)) * 30f
+                                                }
+                                            }
+                                            AnimationType.SLIDE_DOWN -> {
+                                                if (segProgress < 0.25f) {
+                                                    translationY = -(1f - (segProgress / 0.25f)) * 30f
+                                                }
+                                            }
+                                            AnimationType.PULSE -> {
+                                                val p = 1f + 0.08f * sin(segProgress * 6f * PI.toFloat())
+                                                scaleX = p
+                                                scaleY = p
+                                            }
+                                            else -> {}
+                                        }
+                                    }
+
+                                    val baseSegText = if (isUppercase) activeSegment.text.uppercase() else activeSegment.text
+                                    val displayText = if (anim?.type == AnimationType.TYPEWRITER || anim?.type == AnimationType.CYBER_CURSOR) {
+                                        val len = (segProgress * (activeSegment.text.length + 1)).toInt().coerceIn(1, activeSegment.text.length)
+                                        baseSegText.take(len)
+                                    } else {
+                                        baseSegText
+                                    }
+
                                     Text(
-                                        text = activeSegment.text,
+                                        text = displayText,
                                         color = fontColor,
                                         fontSize = fontSize,
                                         fontFamily = fontFam,
                                         fontWeight = fontStyleWeight,
                                         fontStyle = fontStyleAngle,
-                                        textAlign = TextAlign.Center,
+                                        textAlign = captionTextAlign,
                                         softWrap = true,
-                                        lineHeight = (fontSize.value * 1.35f).sp
+                                        lineHeight = (fontSize.value * 1.35f).sp,
+                                        modifier = overlayModifier
                                     )
                                 }
                             }
@@ -1106,7 +1706,7 @@ fun EditorScreen(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Text(
-                                                text = "Select Typography / फॉन्ट स्टाइल",
+                                                text = "Select Typography",
                                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                                 color = TextAndIconWhite
                                             )
@@ -1117,7 +1717,7 @@ fun EditorScreen(
                                                     .padding(horizontal = 8.dp, vertical = 2.dp)
                                             ) {
                                                 Text(
-                                                    text = "${filteredFonts.size} फॉन्ट",
+                                                    text = "${filteredFonts.size} Fonts",
                                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                                     color = PrimaryButtonColor
                                                 )
@@ -1661,74 +2261,415 @@ fun EditorScreen(
                                 }
                             }
 
-                            EditorBottomTool.ANIMATION -> {
+                                                        EditorBottomTool.BACKGROUND_STYLE -> {
+                                val currentStyle = project?.style ?: CaptionStyle()
+                                val rawBg = currentStyle.backgroundColorHex
+                                val isTransparentBg = rawBg == 0L || (rawBg and 0xFF000000L) == 0L
+                                val currentBgAlpha = if (isTransparentBg) 0f else ((rawBg ushr 24) and 0xFFL).toFloat() / 255f
+
                                 LazyColumn(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
+                                    // 1. Header & Quick Remove Shadow Button
+                                    item {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = "Style, Shadow & Alignment",
+                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = TextAndIconWhite
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .background(if (isTransparentBg) PrimaryButtonColor else SurfaceCardBackground)
+                                                    .clickable {
+                                                        project?.let { p ->
+                                                            val newBg = if (isTransparentBg) 0x9917191DL else 0x00000000L
+                                                            viewModel.updateCaptionStyle(p.style.copy(backgroundColorHex = newBg))
+                                                        }
+                                                    }
+                                                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                                            ) {
+                                                Text(
+                                                    text = if (isTransparentBg) "✓ Shadow Removed" else "🚫 Remove Shadow",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                    color = if (isTransparentBg) Color.White else PrimaryButtonColor
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    // 2. Alignment & Case Controls
+                                    item {
+                                        Card(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
+                                            shape = RoundedCornerShape(12.dp)
+                                        ) {
+                                            Column(modifier = Modifier.padding(10.dp)) {
+                                                Text(
+                                                    text = "Text Alignment & Case",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                    color = TextAndIconWhite.copy(alpha = 0.7f)
+                                                )
+                                                Spacer(modifier = Modifier.height(6.dp))
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    val isLeft = currentStyle.textAlign.equals("left", ignoreCase = true)
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .clip(RoundedCornerShape(8.dp))
+                                                            .background(if (isLeft) PrimaryButtonColor else GlobalBackground)
+                                                            .clickable {
+                                                                project?.let { p -> viewModel.updateCaptionStyle(p.style.copy(textAlign = "left")) }
+                                                            }
+                                                            .padding(vertical = 7.dp),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                                                            Icon(Icons.AutoMirrored.Outlined.FormatAlignLeft, contentDescription = "Left", tint = if (isLeft) Color.White else TextAndIconWhite, modifier = Modifier.size(15.dp))
+                                                            Spacer(modifier = Modifier.width(3.dp))
+                                                            Text("Left", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = if (isLeft) Color.White else TextAndIconWhite)
+                                                        }
+                                                    }
+
+                                                    val isCenter = !isLeft && !currentStyle.textAlign.equals("right", ignoreCase = true)
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .clip(RoundedCornerShape(8.dp))
+                                                            .background(if (isCenter) PrimaryButtonColor else GlobalBackground)
+                                                            .clickable {
+                                                                project?.let { p -> viewModel.updateCaptionStyle(p.style.copy(textAlign = "center")) }
+                                                            }
+                                                            .padding(vertical = 7.dp),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                                                            Icon(Icons.Outlined.FormatAlignCenter, contentDescription = "Center", tint = if (isCenter) Color.White else TextAndIconWhite, modifier = Modifier.size(15.dp))
+                                                            Spacer(modifier = Modifier.width(3.dp))
+                                                            Text("Center", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = if (isCenter) Color.White else TextAndIconWhite)
+                                                        }
+                                                    }
+
+                                                    val isRight = currentStyle.textAlign.equals("right", ignoreCase = true)
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .clip(RoundedCornerShape(8.dp))
+                                                            .background(if (isRight) PrimaryButtonColor else GlobalBackground)
+                                                            .clickable {
+                                                                project?.let { p -> viewModel.updateCaptionStyle(p.style.copy(textAlign = "right")) }
+                                                            }
+                                                            .padding(vertical = 7.dp),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                                                            Icon(Icons.AutoMirrored.Outlined.FormatAlignRight, contentDescription = "Right", tint = if (isRight) Color.White else TextAndIconWhite, modifier = Modifier.size(15.dp))
+                                                            Spacer(modifier = Modifier.width(3.dp))
+                                                            Text("Right", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = if (isRight) Color.White else TextAndIconWhite)
+                                                        }
+                                                    }
+
+                                                    val isUpper = currentStyle.isUppercase
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .clip(RoundedCornerShape(8.dp))
+                                                            .background(if (isUpper) PrimaryButtonColor else GlobalBackground)
+                                                            .clickable {
+                                                                project?.let { p -> viewModel.updateCaptionStyle(p.style.copy(isUppercase = !p.style.isUppercase)) }
+                                                            }
+                                                            .padding(vertical = 7.dp),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        Text(
+                                                            text = if (isUpper) "CAPS ON" else "ALL CAPS",
+                                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                            color = if (isUpper) Color.White else TextAndIconWhite
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // 3. Shadow / Background Opacity Slider Card
+                                    item {
+                                        Card(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
+                                            shape = RoundedCornerShape(12.dp)
+                                        ) {
+                                            Column(modifier = Modifier.padding(10.dp)) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Text(
+                                                        text = "Background Shadow Opacity",
+                                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                        color = TextAndIconWhite.copy(alpha = 0.7f)
+                                                    )
+                                                    Text(
+                                                        text = if (isTransparentBg) "0% (No Shadow)" else "${(currentBgAlpha * 100).toInt()}%",
+                                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                        color = if (isTransparentBg) Color(0xFFFF5252) else PrimaryButtonColor
+                                                    )
+                                                }
+
+                                                Spacer(modifier = Modifier.height(2.dp))
+
+                                                Slider(
+                                                    value = if (isTransparentBg) 0f else currentBgAlpha,
+                                                    onValueChange = { newAlpha ->
+                                                        project?.let { p ->
+                                                            val alphaInt = (newAlpha * 255).toInt().coerceIn(0, 255)
+                                                            val currentRgb = if (p.style.backgroundColorHex == 0L) 0x17191DL else (p.style.backgroundColorHex and 0x00FFFFFFL)
+                                                            val newHex = (alphaInt.toLong() shl 24) or currentRgb
+                                                            viewModel.updateCaptionStyle(p.style.copy(backgroundColorHex = newHex))
+                                                        }
+                                                    },
+                                                    valueRange = 0f..1f,
+                                                    colors = SliderDefaults.colors(
+                                                        thumbColor = Color.White,
+                                                        activeTrackColor = PrimaryButtonColor,
+                                                        inactiveTrackColor = Color.DarkGray
+                                                    ),
+                                                    modifier = Modifier.fillMaxWidth().height(26.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    // 4. 10 Ready-to-use Style Presets Header
                                     item {
                                         Text(
-                                            text = "Animation Style / एनीमेशन स्टाइल",
+                                            text = "10 Visual Style & Background Presets",
                                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                             color = TextAndIconWhite
                                         )
-                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Spacer(modifier = Modifier.height(2.dp))
                                     }
 
-                                    val animStyles = listOf(
-                                        Triple("None", "Static clean subtitle without animation", AnimationType.NONE),
-                                        Triple("Karaoke Word-by-Word", "Dynamic karaoke highlight as spoken", AnimationType.KARAOKE_HIGHLIGHT),
-                                        Triple("Pop-In Scale", "Bouncy scale in on each phrase", AnimationType.POP_IN),
-                                        Triple("Fade In", "Smooth cinematic opacity fade", AnimationType.FADE_IN),
-                                        Triple("Typewriter", "Progressive typewriter reveal", AnimationType.TYPEWRITER),
-                                        Triple("Bounce", "Dynamic playful bounce on speech", AnimationType.BOUNCE)
+                                    val stylePresets = listOf(
+                                        StylePresetItem("no_shadow", "1. Clean Float • नो शैडो / पारदर्शी", "Completely remove dark background, floating text", 0x00000000L, 8f, false, currentStyle.textAlign),
+                                        StylePresetItem("classic_pill", "2. Classic Dark Pill • क्लासिक पिल", "Soft translucent dark pill for clear contrast", 0x9917191DL, 8f, false, currentStyle.textAlign),
+                                        StylePresetItem("deep_black", "3. Deep Black Box • ब्लैक बॉक्स", "Solid black background for bright active videos", 0xE6000000L, 6f, false, currentStyle.textAlign),
+                                        StylePresetItem("capsule_round", "4. Capsule Oval • कैप्सूल राउंड", "Smooth fully rounded pill shape", 0x9911141BL, 24f, false, currentStyle.textAlign),
+                                        StylePresetItem("cinema_wide", "5. Cinema Bar • सिनेमा बार", "Cinematic translucent horizontal letterbox", 0x66000000L, 0f, false, "center"),
+                                        StylePresetItem("left_viral_hook", "6. Left Viral Hook • लेफ्ट हुक", "Left-aligned, bold ALL CAPS speech hook", 0x99000000L, 6f, true, "left"),
+                                        StylePresetItem("right_dialogue", "7. Right Dialogue • राइट अलाइन", "Right-aligned artistic cinema subtitle", 0x88000000L, 8f, false, "right"),
+                                        StylePresetItem("neon_cyan_aura", "8. Neon Cyan Box • नियॉन बॉक्स", "Cyber cyan tinted modern pill", 0x4400E5FFL, 10f, true, currentStyle.textAlign),
+                                        StylePresetItem("crimson_alert", "9. Crimson Alert • रेड बैनर", "High-energy red background for viral news", 0xCCB00020L, 6f, true, currentStyle.textAlign),
+                                        StylePresetItem("yellow_highlighter", "10. Yellow Marker • मार्कर बॉक्स", "Bright yellow highlighter marker box", 0xDDFFD700L, 4f, true, currentStyle.textAlign)
                                     )
 
-                                    items(animStyles) { (name, desc, animType) ->
-                                        val isSel = project?.animation?.type == animType
+                                    items(stylePresets, key = { it.id }) { preset ->
+                                        val isPresetSelected = (preset.bgHex == 0x00000000L && isTransparentBg) || (preset.bgHex == rawBg && preset.radiusDp == currentStyle.cornerRadiusDp && preset.align == currentStyle.textAlign)
                                         Card(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .clickable {
                                                     project?.let { p ->
-                                                        viewModel.updateCaptionAnimation(p.animation.copy(type = animType))
+                                                        viewModel.updateCaptionStyle(
+                                                            p.style.copy(
+                                                                backgroundColorHex = preset.bgHex,
+                                                                cornerRadiusDp = preset.radiusDp,
+                                                                textAlign = preset.align,
+                                                                isUppercase = preset.upper
+                                                            )
+                                                        )
+                                                    }
+                                                },
+                                            colors = CardDefaults.cardColors(
+                                                containerColor = if (isPresetSelected) PrimaryButtonColor.copy(alpha = 0.22f) else SurfaceCardBackground
+                                            ),
+                                            border = if (isPresetSelected) androidx.compose.foundation.BorderStroke(1.5.dp, PrimaryButtonColor) else null,
+                                            shape = RoundedCornerShape(10.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.SpaceBetween
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = preset.title,
+                                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                                        color = TextAndIconWhite
+                                                    )
+                                                    Text(
+                                                        text = preset.desc,
+                                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                                        color = TextAndIconWhite.copy(alpha = 0.65f)
+                                                    )
+                                                }
+                                                if (isPresetSelected) {
+                                                    Spacer(modifier = Modifier.width(8.dp))
+                                                    Icon(
+                                                        imageVector = Icons.Outlined.CheckCircle,
+                                                        contentDescription = "Selected",
+                                                        tint = PrimaryButtonColor,
+                                                        modifier = Modifier.size(20.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            EditorBottomTool.ANIMATION -> {
+                                var selectedAnimCategory by remember { mutableStateOf(AnimationCategory.ALL) }
+                                val filteredAnimations = remember(selectedAnimCategory) {
+                                    if (selectedAnimCategory == AnimationCategory.ALL) animationStylesList
+                                    else animationStylesList.filter { it.category == selectedAnimCategory }
+                                }
+
+                                // High performance continuous 60fps clock for live card animations
+                                val animClockTransition = rememberInfiniteTransition(label = "animationClock")
+                                val animLoopProgress by animClockTransition.animateFloat(
+                                    initialValue = 0f,
+                                    targetValue = 1f,
+                                    animationSpec = infiniteRepeatable(
+                                        animation = tween(durationMillis = 2000, easing = LinearEasing),
+                                        repeatMode = RepeatMode.Restart
+                                    ),
+                                    label = "animLoop"
+                                )
+
+                                LazyColumn(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    item {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = "Animation Styles",
+                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = TextAndIconWhite
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(6.dp))
+                                                    .background(PrimaryButtonColor.copy(alpha = 0.2f))
+                                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                                            ) {
+                                                Text(
+                                                    text = "${filteredAnimations.size} Animations",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                    color = PrimaryButtonColor
+                                                )
+                                            }
+                                        }
+                                        Spacer(modifier = Modifier.height(6.dp))
+
+                                        // Category filter chips
+                                        LazyRow(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(bottom = 6.dp)
+                                        ) {
+                                            items(AnimationCategory.entries) { cat ->
+                                                val isCatSelected = selectedAnimCategory == cat
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(16.dp))
+                                                        .background(if (isCatSelected) PrimaryButtonColor else SurfaceCardBackground)
+                                                        .clickable { selectedAnimCategory = cat }
+                                                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                                                ) {
+                                                    Text(
+                                                        text = cat.label,
+                                                        style = MaterialTheme.typography.labelSmall.copy(
+                                                            fontWeight = if (isCatSelected) FontWeight.Bold else FontWeight.Medium
+                                                        ),
+                                                        color = if (isCatSelected) Color.White else TextAndIconWhite.copy(alpha = 0.8f)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    items(filteredAnimations, key = { it.type.name }) { item ->
+                                        val isSel = project?.animation?.type == item.type
+                                        Card(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable {
+                                                    project?.let { p ->
+                                                        viewModel.updateCaptionAnimation(p.animation.copy(type = item.type))
                                                     }
                                                 },
                                             colors = CardDefaults.cardColors(
                                                 containerColor = if (isSel) PrimaryButtonColor.copy(alpha = 0.22f) else SurfaceCardBackground
                                             ),
                                             border = if (isSel) androidx.compose.foundation.BorderStroke(1.5.dp, PrimaryButtonColor) else null,
-                                            shape = RoundedCornerShape(12.dp)
+                                            shape = RoundedCornerShape(10.dp)
                                         ) {
-                                            Row(
+                                            Column(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.SpaceBetween
+                                                    .padding(horizontal = 14.dp, vertical = 8.dp)
                                             ) {
-                                                Column(modifier = Modifier.weight(1f)) {
-                                                    Text(
-                                                        text = name,
-                                                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                                                        color = TextAndIconWhite
-                                                    )
-                                                    Text(
-                                                        text = desc,
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = TextAndIconWhite.copy(alpha = 0.65f)
-                                                    )
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.SpaceBetween
+                                                ) {
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        Text(
+                                                            text = item.title,
+                                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                                            color = TextAndIconWhite
+                                                        )
+                                                        Text(
+                                                            text = item.description,
+                                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                                            color = TextAndIconWhite.copy(alpha = 0.65f)
+                                                        )
+                                                    }
+                                                    if (isSel) {
+                                                        Spacer(modifier = Modifier.width(8.dp))
+                                                        Icon(
+                                                            imageVector = Icons.Outlined.CheckCircle,
+                                                            contentDescription = "Selected",
+                                                            tint = PrimaryButtonColor,
+                                                            modifier = Modifier.size(20.dp)
+                                                        )
+                                                    }
                                                 }
-                                                if (isSel) {
-                                                    Icon(
-                                                        imageVector = Icons.Outlined.CheckCircle,
-                                                        contentDescription = "Selected",
-                                                        tint = PrimaryButtonColor,
-                                                        modifier = Modifier.size(22.dp)
-                                                    )
-                                                }
+
+                                                Spacer(modifier = Modifier.height(6.dp))
+
+                                                // LIVE RUNNING ANIMATION PREVIEW IN EVERY CARD
+                                                LiveAnimationCardPreview(
+                                                    animType = item.type,
+                                                    progress = animLoopProgress,
+                                                    sampleText = item.sampleText
+                                                )
                                             }
                                         }
                                     }

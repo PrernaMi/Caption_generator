@@ -30,7 +30,8 @@ data class CaptionStyle(
     val cornerRadiusDp: Float = 8f,
     val verticalPositionBias: Float = 0.85f,
     val isUppercase: Boolean = false,
-    val maxLines: Int = 2
+    val maxLines: Int = 2,
+    val textAlign: String = "center"
 )
 
 enum class AnimationType {

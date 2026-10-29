@@ -1,6 +1,7 @@
 package com.example.offlinecaption.features.editor
 
 import android.content.Intent
+import android.graphics.Typeface
 import android.net.Uri
 import android.view.ViewGroup
 import androidx.compose.animation.AnimatedVisibility
@@ -157,6 +158,87 @@ enum class EditorBottomTool(val title: String, val icon: androidx.compose.ui.gra
     OPACITY("Opacity", Icons.Outlined.Opacity),
     ANIMATION("Animation", Icons.Outlined.Animation)
 }
+
+enum class FontCategory(val label: String) {
+    ALL("सभी (50)"),
+    HINDI("हिंदी विशेष"),
+    REELS("Reels & Viral"),
+    AESTHETIC("शायरी व कविता"),
+    SERIF("क्लासिक सेरिफ"),
+    TECH("टेक व मिनिमल")
+}
+
+data class FontItem(
+    val key: String,
+    val badge: String,
+    val previewText: String,
+    val family: FontFamily,
+    val weight: FontWeight,
+    val style: FontStyle = FontStyle.Normal,
+    val category: FontCategory = FontCategory.ALL
+)
+
+val fontsList = listOf(
+    // 1-10: HINDI SPECIAL / हिंदी विशेष
+    FontItem("bold-impact", "Bold Impact • वायरल रील", "TRENDING REELS • सुपरहिट वायरल कैप्शन", FontFamily(Typeface.create("sans-serif-black", Typeface.NORMAL)), FontWeight.Black, category = FontCategory.REELS),
+    FontItem("hindi-headline", "Hindi Headline • मुख्य खबर", "सुपर ब्रेकिंग न्यूज़ • देश का सबसे बड़ा मुद्दा", FontFamily.SansSerif, FontWeight.Black, category = FontCategory.HINDI),
+    FontItem("hindi-bold", "Hindi Bold • मुख्य हेडलाइन", "नमस्ते दुनिया • आज का सबसे बड़ा ट्रेंडिंग विषय", FontFamily(Typeface.create("sans-serif-medium", Typeface.NORMAL)), FontWeight.ExtraBold, category = FontCategory.HINDI),
+    FontItem("hindi-suvichar", "Hindi Suvichar • सुविचार व अनमोल बोल", "सच्ची बातें • सुंदर विचार और अनमोल जीवन ज्ञान", FontFamily.Serif, FontWeight.Bold, category = FontCategory.HINDI),
+    FontItem("hindi-shayari", "Hindi Shayari • शायरी व जज़्बात", "तेरी यादें • हर लम्हा जो दिल के बेहद करीब है", FontFamily(Typeface.create("cursive", Typeface.NORMAL)), FontWeight.Normal, category = FontCategory.AESTHETIC),
+    FontItem("hindi-dialogue", "Hindi Dialogue • डायलॉग व संवाद", "सिनेमा संवाद • जब बात आत्मसम्मान की हो", FontFamily(Typeface.create("sans-serif-condensed", Typeface.NORMAL)), FontWeight.ExtraBold, category = FontCategory.HINDI),
+    FontItem("hindi-bhakti", "Hindi Bhakti • भजन व अध्यात्म", "हर हर महादेव • ॐ नमः शिवाय जय श्री राम", FontFamily.Serif, FontWeight.Bold, category = FontCategory.HINDI),
+    FontItem("hindi-story", "Hindi Kahani • कहानी व पॉडकास्ट", "एक शाम की दास्तान • अनकही प्रेम कहानी", FontFamily.SansSerif, FontWeight.Medium, category = FontCategory.HINDI),
+    FontItem("hindi-kavita", "Hindi Kavita • कविता व छंद", "काव्य रस • वीरों का कैसा हो वसंत", FontFamily.Serif, FontWeight.Medium, FontStyle.Italic, category = FontCategory.AESTHETIC),
+    FontItem("hindi-gyan", "Hindi Motivation • जीवन प्रेरणा", "संघर्ष ही सफलता है • कभी हिम्मत मत हारो", FontFamily(Typeface.create("sans-serif-black", Typeface.NORMAL)), FontWeight.ExtraBold, category = FontCategory.HINDI),
+
+    // 11-20: HINDI SUBTITLES, DRAMA & VACHAN
+    FontItem("hindi-subtitle", "Hindi Subtitle • साफ़ सबटाइटल", "सिनेमा डायलॉग • जब दिल से निकलती है सच्ची बात", FontFamily.SansSerif, FontWeight.SemiBold, category = FontCategory.HINDI),
+    FontItem("hindi-natak", "Hindi Drama • नाटकीय अभिव्यक्ति", "रहस्य और रोमांच • सच के पीछे का असली सच", FontFamily(Typeface.create("casual", Typeface.NORMAL)), FontWeight.Bold, category = FontCategory.HINDI),
+    FontItem("hindi-sahitya", "Hindi Sahitya • साहित्यिक धरोहर", "मधुशाला • प्रेम और विरह के अमर गीत", FontFamily.Serif, FontWeight.Normal, category = FontCategory.HINDI),
+    FontItem("hindi-patrika", "Hindi Press • समाचार व संपादकीय", "दैनिक समाचार • देश-विदेश की ताज़ा हलचल", FontFamily.Serif, FontWeight.ExtraBold, category = FontCategory.HINDI),
+    FontItem("hindi-yuva", "Hindi Youth • युवा जोश", "नया भारत • सपनों की नई उड़ान और हौसला", FontFamily(Typeface.create("sans-serif-condensed-medium", Typeface.NORMAL)), FontWeight.Bold, category = FontCategory.HINDI),
+    FontItem("hindi-sufi", "Hindi Sufi • सूफी व रूहानी", "रूहानियत • मौला मेरे मौला करम हो करम", FontFamily.Serif, FontWeight.Normal, FontStyle.Italic, category = FontCategory.AESTHETIC),
+    FontItem("hindi-desi", "Desi Swag • देसी अंदाज़", "देसी ठाठ • अपनी बोली अपना गौरव", FontFamily(Typeface.create("sans-serif-black", Typeface.NORMAL)), FontWeight.Black, category = FontCategory.HINDI),
+    FontItem("hindi-geet", "Hindi Geet • मधुर संगीत", "सुरमयी शाम • सुरों की जादुई दुनिया", FontFamily.Serif, FontWeight.Light, FontStyle.Italic, category = FontCategory.AESTHETIC),
+    FontItem("hindi-vichar", "Anmol Vachan • अनमोल वचन", "कर्म ही पूजा है • सत्य की हमेशा जीत होती है", FontFamily.SansSerif, FontWeight.Medium, category = FontCategory.HINDI),
+    FontItem("hindi-radio", "Radio Voice • रेडियो उद्घोषक", "आकाशवाणी • आज के इस खास कार्यक्रम में स्वागत है", FontFamily.SansSerif, FontWeight.Normal, category = FontCategory.HINDI),
+
+    // 21-30: REELS, VIRAL & IMPACT
+    FontItem("reels-black", "Ultra Black • महाबोल्ड रील", "MILLION VIEWS • HIGHEST ENERGY HOOK", FontFamily(Typeface.create("sans-serif-black", Typeface.NORMAL)), FontWeight.W900, category = FontCategory.REELS),
+    FontItem("reels-condensed", "Tall Condensed • तेज़ रफ़्तार", "FAST CUT REEL • READ THIS RIGHT NOW", FontFamily(Typeface.create("sans-serif-condensed", Typeface.NORMAL)), FontWeight.W800, category = FontCategory.REELS),
+    FontItem("reels-italic-hook", "Dynamic Italic • स्पीड मोशन", "WATCH TILL END • धमाकेदार ट्विस्ट", FontFamily(Typeface.create("sans-serif-black", Typeface.BOLD_ITALIC)), FontWeight.W900, FontStyle.Italic, category = FontCategory.REELS),
+    FontItem("sans-serif", "Modern Clean • आधुनिक सरल", "Modern Clean • साफ़, सुंदर और स्पष्ट सबटाइटल", FontFamily.SansSerif, FontWeight.SemiBold, category = FontCategory.REELS),
+    FontItem("condensed-bold", "Condensed Impact • बोल्ड सबटाइटल", "FAST REELS • तेज़ और प्रभावशाली शॉर्ट्स वीडियो", FontFamily(Typeface.create("sans-serif-condensed", Typeface.NORMAL)), FontWeight.Bold, category = FontCategory.REELS),
+    FontItem("sans-heavy", "Heavy Punch • मजबूत पंच", "DON'T MISS THIS • सीधा दिमाग पर असर", FontFamily.SansSerif, FontWeight.W800, category = FontCategory.REELS),
+    FontItem("gym-beast", "Beast Mode • जिम व वर्कआउट", "NO EXCUSES • 5 AM GRIND HARD WORK", FontFamily(Typeface.create("sans-serif-black", Typeface.NORMAL)), FontWeight.W900, category = FontCategory.REELS),
+    FontItem("gaming-streamer", "Gaming Stream • गेमिंग जोश", "INSANE CLUTCH • Headshot gameplay clip", FontFamily(Typeface.create("sans-serif-condensed", Typeface.BOLD)), FontWeight.W800, FontStyle.Italic, category = FontCategory.REELS),
+    FontItem("news-ticker", "Breaking Ticker • ताज़ा समाचार", "LIVE UPDATE • सबसे पहले सिर्फ यहाँ", FontFamily(Typeface.create("sans-serif-black", Typeface.NORMAL)), FontWeight.W800, category = FontCategory.REELS),
+    FontItem("finance-wealth", "Money & Wealth • शेयर व बिज़नेस", "10X RETURN • Wealth creation formula", FontFamily(Typeface.create("sans-serif-medium", Typeface.NORMAL)), FontWeight.W700, category = FontCategory.REELS),
+
+    // 31-40: CLASSIC EDITORIAL & SERIF
+    FontItem("serif", "Classic Editorial • क्लासिक सेरिफ", "Vintage Editorial • क्लासिक, गरिमामयी और प्रभावशाली", FontFamily.Serif, FontWeight.Normal, category = FontCategory.SERIF),
+    FontItem("hindi-serif", "Hindi Classic Serif • सुविचार", "सच्ची बातें • सुंदर विचार और अनमोल वचन", FontFamily.Serif, FontWeight.Bold, category = FontCategory.SERIF),
+    FontItem("serif-bold", "Serif Bold • गरिमापूर्ण गहरा", "Royal Heritage • क्लासिक और शाही अंदाज़", FontFamily.Serif, FontWeight.W700, category = FontCategory.SERIF),
+    FontItem("serif-black", "Serif Heavy • गंभीर व गहरा", "The Masterpiece • भारी क्लासिक आवाज़", FontFamily.Serif, FontWeight.W900, category = FontCategory.SERIF),
+    FontItem("serif-italic", "Editorial Italic • नज़ाकत व भाव", "Poetic Memoirs • सुंदर और कोमल एहसास", FontFamily.Serif, FontWeight.W400, FontStyle.Italic, category = FontCategory.SERIF),
+    FontItem("serif-bold-italic", "Dramatic Serif • नाटकीय सेरिफ", "The Untold Story • रहस्यमयी और गहरा प्रभाव", FontFamily.Serif, FontWeight.W700, FontStyle.Italic, category = FontCategory.SERIF),
+    FontItem("serif-literary", "Literary Novel • उपन्यास व साहित्य", "Chapter One • पन्नों में बसी मीठी यादें", FontFamily.Serif, FontWeight.W500, category = FontCategory.SERIF),
+    FontItem("serif-vintage", "Vintage Chronicle • विंटेज डायरी", "Old London Times • 1920s classic elegance", FontFamily(Typeface.create("serif", Typeface.NORMAL)), FontWeight.W600, category = FontCategory.SERIF),
+    FontItem("luxury-gold", "Luxury Lifestyle • रॉयल व लग्जरी", "Exclusive Elegance • सिर्फ चुनिंदा लोगों के लिए", FontFamily.Serif, FontWeight.W300, category = FontCategory.SERIF),
+    FontItem("serif-academic", "Academic Journal • शोध व ज्ञान", "Scholarly Research • गंभीर विचार और तथ्य", FontFamily.Serif, FontWeight.Normal, category = FontCategory.SERIF),
+
+    // 41-50: AESTHETIC, MINIMAL & TECH
+    FontItem("cursive", "Aesthetic Script • शायरी व कविता", "Poetry & Love • खूबसूरत शायरी, कविता और एहसास", FontFamily.Cursive, FontWeight.Normal, category = FontCategory.AESTHETIC),
+    FontItem("cursive-bold", "Bold Script • सिग्नेचर बोल्ड", "Handwritten Magic • दिल से दिल तक की बात", FontFamily(Typeface.create("cursive", Typeface.BOLD)), FontWeight.W700, category = FontCategory.AESTHETIC),
+    FontItem("casual-vlog", "Casual Daily • व्लॉग व बातें", "Day In My Life • आज क्या नया और मजेदार हुआ", FontFamily(Typeface.create("casual", Typeface.NORMAL)), FontWeight.W500, category = FontCategory.AESTHETIC),
+    FontItem("casual-bold", "Casual Bold • फ्रेंडली बकैती", "Listen Up Guys • मज़ाकिया और मस्ती भरा व्लॉग", FontFamily(Typeface.create("casual", Typeface.BOLD)), FontWeight.W700, category = FontCategory.AESTHETIC),
+    FontItem("minimal-light", "Minimal Light • सूक्ष्म सौम्य", "Aesthetic Minimal • शांत, सौम्य और आकर्षक आवाज़", FontFamily(Typeface.create("sans-serif-light", Typeface.NORMAL)), FontWeight.Light, category = FontCategory.TECH),
+    FontItem("sans-thin", "Ultra Thin • स्लिम एलिगेंट", "Elegance in Motion • Smooth visual flow", FontFamily(Typeface.create("sans-serif-thin", Typeface.NORMAL)), FontWeight.W100, category = FontCategory.TECH),
+    FontItem("sans-medium", "Studio Medium • पोडकास्ट वॉइस", "Deep Conversation • Honest storytelling vibes", FontFamily(Typeface.create("sans-serif-medium", Typeface.NORMAL)), FontWeight.W500, category = FontCategory.TECH),
+    FontItem("monospace", "Tech Monospace • डिजिटल", "CODE 0101 • टेक, कोडिंग और डिजिटल रील्स", FontFamily.Monospace, FontWeight.Bold, category = FontCategory.TECH),
+    FontItem("monospace-light", "Hacker Light • टेक सबटाइटल", "system.log: listening to incoming audio packet", FontFamily.Monospace, FontWeight.W300, category = FontCategory.TECH),
+    FontItem("serif-monospace", "Retro Terminal • विंटेज टेक", "IBM 1984 System • क्लासिक टाइपराइटर साउंड", FontFamily(Typeface.create("serif-monospace", Typeface.NORMAL)), FontWeight.W500, category = FontCategory.TECH)
+)
 
 @OptIn(UnstableApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -415,26 +497,10 @@ fun EditorScreen(
 
                         val style = project?.style
                         val anim = project?.animation
-                        val fontFam = when (style?.fontName?.lowercase()) {
-                            "serif", "hindi-serif" -> FontFamily.Serif
-                            "monospace" -> FontFamily.Monospace
-                            "cursive" -> FontFamily.Cursive
-                            else -> FontFamily.SansSerif
-                        }
-                        val fontStyleWeight = when (style?.fontName?.lowercase()) {
-                            "bold-impact", "sans-serif-black" -> FontWeight.Black
-                            "hindi-bold" -> FontWeight.ExtraBold
-                            "sans-serif", "condensed-bold", "serif-bold" -> FontWeight.Bold
-                            "hindi-serif" -> FontWeight.Bold
-                            "hindi-subtitle" -> FontWeight.Medium
-                            "minimal-light" -> FontWeight.Light
-                            "cursive" -> FontWeight.Normal
-                            else -> FontWeight.Bold
-                        }
-                        val fontStyleAngle = when (style?.fontName?.lowercase()) {
-                            "serif-italic" -> FontStyle.Italic
-                            else -> FontStyle.Normal
-                        }
+                        val currentFontItem = fontsList.firstOrNull { it.key.equals(style?.fontName, ignoreCase = true) } ?: fontsList.first()
+                        val fontFam = currentFontItem.family
+                        val fontStyleWeight = currentFontItem.weight
+                        val fontStyleAngle = currentFontItem.style
                         val fontColor = Color(style?.primaryColorHex ?: 0xFFFFFFFF)
                         val highlightColor = Color(style?.highlightColorHex ?: 0xFF00E5FF)
                         val bgPillColor = Color(style?.backgroundColorHex ?: 0x9917191D)
@@ -609,27 +675,7 @@ fun EditorScreen(
                 "Black" to 0xFF121212L
             )
 
-            data class FontItem(
-                val key: String,
-                val badge: String,
-                val previewText: String,
-                val family: FontFamily,
-                val weight: FontWeight,
-                val style: FontStyle = FontStyle.Normal
-            )
 
-            val fontsList = listOf(
-                FontItem("bold-impact", "Bold Impact • वायरल रील", "TRENDING REELS • सुपरहिट वायरल कैप्शन", FontFamily.SansSerif, FontWeight.Black),
-                FontItem("hindi-bold", "Hindi Bold • मुख्य हेडलाइन", "नमस्ते दुनिया • आज का सबसे बड़ा ट्रेंडिंग विषय", FontFamily.SansSerif, FontWeight.ExtraBold),
-                FontItem("sans-serif", "Modern Clean • आधुनिक सरल", "Modern Clean • साफ़, सुंदर और स्पष्ट सबटाइटल", FontFamily.SansSerif, FontWeight.SemiBold),
-                FontItem("hindi-serif", "Hindi Classic Serif • सुविचार", "सच्ची बातें • सुंदर विचार और अनमोल वचन", FontFamily.Serif, FontWeight.Bold),
-                FontItem("hindi-subtitle", "Hindi Subtitle • संवाद", "सिनेमा डायलॉग • जब दिल से निकलती है सच्ची बात", FontFamily.SansSerif, FontWeight.Medium),
-                FontItem("serif", "Classic Editorial • क्लासिक सेरिफ", "Vintage Editorial • क्लासिक, गरिमामयी और प्रभावशाली", FontFamily.Serif, FontWeight.Normal),
-                FontItem("condensed-bold", "Tall Condensed • तेज़ रफ़्तार", "FAST REELS • तेज़ और प्रभावशाली शॉर्ट्स वीडियो", FontFamily.SansSerif, FontWeight.Bold),
-                FontItem("monospace", "Tech Monospace • डिजिटल", "CODE 0101 • टेक, कोडिंग और डिजिटल रील्स", FontFamily.Monospace, FontWeight.Bold),
-                FontItem("cursive", "Aesthetic Script • शायरी व कविता", "Poetry & Love • खूबसूरत शायरी, कविता और एहसास", FontFamily.Cursive, FontWeight.Normal),
-                FontItem("minimal-light", "Minimal Light • सूक्ष्म सौम्य", "Aesthetic Minimal • शांत, सौम्य और आकर्षक आवाज़", FontFamily.SansSerif, FontWeight.Light)
-            )
 
             // When no tool is open: Show playback status & horizontal scrollable tools list (Image 2)
             if (activeTool == null) {
@@ -1041,6 +1087,12 @@ fun EditorScreen(
                             }
 
                             EditorBottomTool.FONT_FAMILY -> {
+                                var selectedFontCategory by remember { mutableStateOf(FontCategory.ALL) }
+                                val filteredFonts = remember(selectedFontCategory) {
+                                    if (selectedFontCategory == FontCategory.ALL) fontsList
+                                    else fontsList.filter { it.category == selectedFontCategory }
+                                }
+
                                 LazyColumn(
                                     modifier = Modifier
                                         .fillMaxSize()
@@ -1048,14 +1100,59 @@ fun EditorScreen(
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     item {
-                                        Text(
-                                            text = "Select Typography / फॉन्ट स्टाइल",
-                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = TextAndIconWhite
-                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = "Select Typography / फॉन्ट स्टाइल",
+                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = TextAndIconWhite
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(6.dp))
+                                                    .background(PrimaryButtonColor.copy(alpha = 0.2f))
+                                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                                            ) {
+                                                Text(
+                                                    text = "${filteredFonts.size} फॉन्ट",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                    color = PrimaryButtonColor
+                                                )
+                                            }
+                                        }
                                         Spacer(modifier = Modifier.height(6.dp))
+
+                                        // Category filter chips
+                                        LazyRow(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(bottom = 6.dp)
+                                        ) {
+                                            items(FontCategory.entries) { cat ->
+                                                val isCatSelected = selectedFontCategory == cat
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(16.dp))
+                                                        .background(if (isCatSelected) PrimaryButtonColor else SurfaceCardBackground)
+                                                        .clickable { selectedFontCategory = cat }
+                                                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                                                ) {
+                                                    Text(
+                                                        text = cat.label,
+                                                        style = MaterialTheme.typography.labelSmall.copy(
+                                                            fontWeight = if (isCatSelected) FontWeight.Bold else FontWeight.Medium
+                                                        ),
+                                                        color = if (isCatSelected) Color.White else TextAndIconWhite.copy(alpha = 0.8f)
+                                                    )
+                                                }
+                                            }
+                                        }
                                     }
-                                    items(fontsList, key = { it.key }) { item ->
+                                    items(filteredFonts, key = { it.key }) { item ->
                                         val isSelected = project?.style?.fontName?.equals(item.key, ignoreCase = true) == true
                                         Card(
                                             modifier = Modifier
@@ -1335,38 +1432,7 @@ fun EditorScreen(
                                         }
                                     }
 
-                                    // 3. Live Preview Card
-                                    item {
-                                        Card(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
-                                            shape = RoundedCornerShape(12.dp)
-                                        ) {
-                                            Column(modifier = Modifier.padding(14.dp)) {
-                                                Text(
-                                                    text = "Live Color Preview",
-                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                    color = TextAndIconWhite.copy(alpha = 0.6f)
-                                                )
-                                                Spacer(modifier = Modifier.height(8.dp))
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .clip(RoundedCornerShape(8.dp))
-                                                        .background(GlobalBackground)
-                                                        .padding(vertical = 12.dp, horizontal = 16.dp),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Text(
-                                                        text = "वायरल रील • शानदार और सटीक कैप्शन स्टाइल",
-                                                        color = Color(project?.style?.primaryColorHex ?: 0xFFFFFFFFL),
-                                                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                                                        textAlign = TextAlign.Center
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
+
                                 }
                             }
 
@@ -1591,56 +1657,7 @@ fun EditorScreen(
                                         }
                                     }
 
-                                    // 3. Live Simulation Card
-                                    item {
-                                        Card(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
-                                            shape = RoundedCornerShape(12.dp)
-                                        ) {
-                                            Column(modifier = Modifier.padding(14.dp)) {
-                                                Text(
-                                                    text = "Live Karaoke Simulation",
-                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                    color = TextAndIconWhite.copy(alpha = 0.6f)
-                                                )
-                                                Spacer(modifier = Modifier.height(8.dp))
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .clip(RoundedCornerShape(8.dp))
-                                                        .background(GlobalBackground)
-                                                        .padding(vertical = 12.dp, horizontal = 16.dp),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Row(
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                        horizontalArrangement = Arrangement.Center,
-                                                        verticalAlignment = Alignment.CenterVertically
-                                                    ) {
-                                                        Text(
-                                                            text = "सुपरहिट ",
-                                                            color = Color(project?.style?.primaryColorHex ?: 0xFFFFFFFFL),
-                                                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
-                                                        )
-                                                        Text(
-                                                            text = "वायरल ",
-                                                            color = Color(project?.style?.highlightColorHex ?: 0xFF00E5FFL),
-                                                            style = MaterialTheme.typography.bodyLarge.copy(
-                                                                fontWeight = FontWeight.Black,
-                                                                fontSize = 20.sp
-                                                            )
-                                                        )
-                                                        Text(
-                                                            text = "रील कैप्शन!",
-                                                            color = Color(project?.style?.primaryColorHex ?: 0xFFFFFFFFL),
-                                                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
+
                                 }
                             }
 

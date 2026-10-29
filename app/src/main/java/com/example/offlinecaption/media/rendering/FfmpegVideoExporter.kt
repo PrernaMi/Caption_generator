@@ -160,7 +160,7 @@ class FfmpegVideoExporter(
             val startAss = formatAssTime(segment.startMs)
             val endAss = formatAssTime(segment.endMs)
 
-            val textFormatted = if (anim.type == AnimationType.KARAOKE_HIGHLIGHT && segment.words.isNotEmpty()) {
+            val textFormatted = if (anim.type.name.startsWith("KARAOKE") && segment.words.isNotEmpty()) {
                 val wordsFormatted = StringBuilder()
                 for (word in segment.words) {
                     val durationCentisecs = ((word.endMs - word.startMs) / 10).coerceAtLeast(10)

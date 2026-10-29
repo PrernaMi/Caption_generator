@@ -34,12 +34,79 @@ data class CaptionStyle(
 )
 
 enum class AnimationType {
+    // 0: None / Static
     NONE,
+
+    // 1-10: KARAOKE & WORD-BY-WORD
     KARAOKE_HIGHLIGHT,
+    KARAOKE_POP,
+    KARAOKE_GLOW,
+    KARAOKE_BOUNCE,
+    KARAOKE_BOX,
+    KARAOKE_UNDERLINE,
+    KARAOKE_COLOR_SHIFT,
+    KARAOKE_ZOOM_IN,
+    KARAOKE_FLASH,
+    KARAOKE_WAVE,
+
+    // 11-20: POP & SCALE
     POP_IN,
+    POP_HEAVY,
+    ZOOM_IN,
+    ZOOM_OUT,
+    PULSE,
+    RUBBER_BAND,
+    JELLO_POP,
+    TADA_POP,
+    SQUASH_STRETCH,
+    POP_ROTATING,
+
+    // 21-30: BOUNCE & JUMP
+    BOUNCE,
+    BOUNCE_DOUBLE,
+    DROP_BOUNCE,
+    TRAMPOLINE,
+    SPRING_BOUNCE,
+    FLOAT_BOUNCE,
+    PENDULUM_SWING,
+    HEAD_BOB,
+    VERTICAL_LEAP,
+    GROUND_SLAM,
+
+    // 31-40: SLIDE & MOTION
+    SLIDE_UP,
+    SLIDE_DOWN,
+    SLIDE_LEFT,
+    SLIDE_RIGHT,
+    WIPE_RIGHT,
+    DIAGONAL_SLIDE,
+    SWAP_TRACK,
+    SPLIT_OPEN,
+    ROLL_IN,
+    DRIFT_CINEMATIC,
+
+    // 41-50: GLOW & FADE
     FADE_IN,
+    NEON_PULSE,
+    FLASH_STROBE,
+    SHIMMER_SWEEP,
+    COLOR_CYCLE,
+    BREATHE,
+    FIRE_GLOW,
+    CYAN_ELECTRIC,
+    FADE_SCALE,
+    SMOKE_DISSOLVE,
+
+    // 51-60: GLITCH, TECH & 3D
     TYPEWRITER,
-    BOUNCE
+    CYBER_CURSOR,
+    RGB_GLITCH,
+    FLIP_3D_X,
+    FLIP_3D_Y,
+    SHAKE_EARTHQUAKE,
+    MATRIX_REVEAL,
+    LETTER_EXPAND,
+    SWING_3D
 }
 
 data class CaptionAnimation(

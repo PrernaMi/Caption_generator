@@ -219,11 +219,15 @@ class CaptionGenerationViewModel(
                 )
         }
 
-        val engine = SubtitleEngine(
-            modelDir = modelDir,
-            languageCode = selectedLang,
-            numThreads = 2
-        )
+        val engine = try {
+            SubtitleEngine(
+                modelDir = modelDir,
+                languageCode = selectedLang,
+                numThreads = 2
+            )
+        } catch (t: Throwable) {
+            throw RuntimeException("Failed to initialize AI model from ${modelDir.name}: ${t.message}", t)
+        }
         subtitleEngine = engine
 
         updateStage(PipelineStage.LOADING_MODEL, 0.44f, "Model loaded (${modelInfo.name})")

@@ -2,9 +2,11 @@ package com.example.offlinecaption.ai.download
 
 import android.content.Context
 import android.util.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -164,8 +166,14 @@ class DefaultModelDownloader(
             normalized == "hinglish" || normalized == "hi-en" -> {
                 val tokens = File(targetDir, "tokens.txt")
                 val enc = File(targetDir, "encoder.int8.onnx")
+                val encWeights = File(targetDir, "encoder.weights")
                 val dec = File(targetDir, "decoder.int8.onnx")
-                tokens.exists() && enc.exists() && dec.exists() && enc.length() > 10_000_000L && dec.length() > 50_000_000L
+                val decWeights = File(targetDir, "decoder.weights")
+                tokens.exists() && tokens.length() > 100_000L &&
+                        enc.exists() && enc.length() > 10_000_000L &&
+                        encWeights.exists() && encWeights.length() > 40_000_000L &&
+                        dec.exists() && dec.length() > 50_000_000L &&
+                        decWeights.exists() && decWeights.length() > 80_000_000L
             }
             INDIC_LANGUAGES.contains(normalized) -> {
                 val tokens = File(targetDir, "tokens.txt")
@@ -221,13 +229,19 @@ class DefaultModelDownloader(
             onProgress(completed)
             Result.success(targetDir)
         } catch (e: Exception) {
-            Log.e(TAG, "Error downloading model for $normalized", e)
-            val errorState = ModelDownloadState.Error(
-                message = e.message ?: "Failed to download model files from Hugging Face.",
-                cause = e
-            )
-            onProgress(errorState)
-            Result.failure(e)
+            if (e is CancellationException || !currentCoroutineContext().isActive) {
+                Log.d(TAG, "Model download cancelled for $normalized")
+                onProgress(ModelDownloadState.Idle)
+                Result.failure(e)
+            } else {
+                Log.e(TAG, "Error downloading model for $normalized", e)
+                val errorState = ModelDownloadState.Error(
+                    message = e.message ?: "Failed to download model files from Hugging Face.",
+                    cause = e
+                )
+                onProgress(errorState)
+                Result.failure(e)
+            }
         }
     }
 
@@ -304,7 +318,17 @@ class DefaultModelDownloader(
             .addHeader("User-Agent", "OfflineCaptionGenerator-Android/1.0")
             .build()
 
-        val response = okHttpClient.newCall(request).execute()
+        val call = okHttpClient.newCall(request)
+        val cancellationHandle = currentCoroutineContext().job.invokeOnCompletion {
+            call.cancel()
+        }
+
+        val response = try {
+            call.execute()
+        } catch (e: Exception) {
+            cancellationHandle.dispose()
+            throw e
+        }
         if (!response.isSuccessful) {
             throw IOException("Download failed for $fileNameDisplay. HTTP code: ${response.code} ${response.message}")
         }
@@ -380,6 +404,7 @@ class DefaultModelDownloader(
                 destinationFile.copyTo(sharedTokens, overwrite = true)
             }
         } finally {
+            cancellationHandle.dispose()
             if (tempFile.exists()) {
                 tempFile.delete()
             }

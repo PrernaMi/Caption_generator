@@ -209,6 +209,13 @@ class SubtitleEngineTest {
         assertEquals(2000L, segments[2].endMs)
     }
 
+    @Test
+    fun `whisper supported languages contains hi and en and excludes hinglish directly`() {
+        assertTrue(SubtitleEngine.SUPPORTED_WHISPER_LANGUAGES.contains("hi"))
+        assertTrue(SubtitleEngine.SUPPORTED_WHISPER_LANGUAGES.contains("en"))
+        assertFalse(SubtitleEngine.SUPPORTED_WHISPER_LANGUAGES.contains("hinglish"))
+    }
+
     private fun createTestWavFile(durationMs: Long): File {
         val sampleRate = 16000
         val numSamples = ((durationMs * sampleRate) / 1000L).toInt()

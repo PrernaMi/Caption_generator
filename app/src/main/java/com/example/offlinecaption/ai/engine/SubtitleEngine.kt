@@ -112,7 +112,7 @@ interface StreamBackend : Closeable {
  * Production implementation of [StreamBackend] wrapping native [OfflineStream].
  */
 private class SherpaStreamWrapper(
-    private val nativeStream: OfflineStream
+    val nativeStream: OfflineStream
 ) : StreamBackend {
     override fun acceptWaveform(samples: FloatArray, sampleRate: Int) {
         nativeStream.acceptWaveform(samples, sampleRate)
@@ -136,23 +136,13 @@ private class SherpaRecognizerBackend(
     override fun decode(stream: StreamBackend) {
         val streamWrapper = stream as? SherpaStreamWrapper
             ?: throw IllegalArgumentException("Expected SherpaStreamWrapper")
-        // Retrieve native stream pointer via reflection or decode call
-        // Note: OfflineRecognizer.decode accepts OfflineStream directly
-        val nativeField = streamWrapper.javaClass.getDeclaredField("nativeStream").apply {
-            isAccessible = true
-        }
-        val offlineStream = nativeField.get(streamWrapper) as OfflineStream
-        nativeRecognizer.decode(offlineStream)
+        nativeRecognizer.decode(streamWrapper.nativeStream)
     }
 
     override fun getResult(stream: StreamBackend): OfflineRecognizerResult {
         val streamWrapper = stream as? SherpaStreamWrapper
             ?: throw IllegalArgumentException("Expected SherpaStreamWrapper")
-        val nativeField = streamWrapper.javaClass.getDeclaredField("nativeStream").apply {
-            isAccessible = true
-        }
-        val offlineStream = nativeField.get(streamWrapper) as OfflineStream
-        return nativeRecognizer.getResult(offlineStream)
+        return nativeRecognizer.getResult(streamWrapper.nativeStream)
     }
 
     override fun close() {
@@ -185,6 +175,18 @@ class SubtitleEngine(
         private const val DEFAULT_SAMPLE_RATE = 16000
         private const val DEFAULT_FEATURE_DIM = 80
         private const val DEFAULT_TOKEN_DURATION_MS = 250L
+
+        val SUPPORTED_WHISPER_LANGUAGES = setOf(
+            "en", "hi", "zh", "de", "es", "ru", "ko", "fr", "ja", "pt", "tr", "pl",
+            "ca", "nl", "ar", "sv", "it", "id", "fi", "vi", "he", "uk", "el", "ms",
+            "cs", "ro", "da", "hu", "ta", "no", "th", "ur", "hr", "bg", "lt", "la",
+            "mi", "ml", "cy", "sk", "te", "fa", "lv", "bn", "sr", "az", "sl", "kn",
+            "et", "mk", "br", "eu", "is", "hy", "ne", "mn", "bs", "kk", "sq", "sw",
+            "gl", "mr", "pa", "si", "km", "sn", "yo", "so", "af", "oc", "ka", "be",
+            "tg", "sd", "gu", "am", "yi", "lo", "uz", "fo", "ht", "ps", "tk", "nn",
+            "mt", "sa", "lb", "my", "bo", "tl", "mg", "as", "tt", "haw", "ln", "ha",
+            "ba", "jw", "su"
+        )
 
         init {
             try {
@@ -388,10 +390,17 @@ class SubtitleEngine(
                     modelType = "transducer"
                 }
                 ModelArchitecture.WHISPER -> {
+                    val safeWhisperLanguage = when (val lang = languageCode?.trim()?.lowercase()) {
+                        "hinglish", "hi-en", "hi" -> "hi"
+                        "en", "en_whisper" -> "en"
+                        null, "" -> ""
+                        else -> if (SUPPORTED_WHISPER_LANGUAGES.contains(lang)) lang else ""
+                    }
+
                     whisper = OfflineWhisperModelConfig(
                         encoder = manifest.whisperEncoderFile?.absolutePath ?: "",
                         decoder = manifest.whisperDecoderFile?.absolutePath ?: "",
-                        language = languageCode ?: "",
+                        language = safeWhisperLanguage,
                         task = "transcribe",
                         tailPaddings = -1,
                         enableTokenTimestamps = true,

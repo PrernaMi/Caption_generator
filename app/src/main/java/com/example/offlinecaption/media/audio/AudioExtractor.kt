@@ -89,6 +89,7 @@ class FfmpegAudioExtractor(
         videoUri: Uri,
         outputFileName: String?
     ): Result<File> = withContext(Dispatchers.IO) {
+        var tempInputFileToClean: File? = null
         try {
             // 1. Prepare target output file in app's cache directory
             val cacheDir = context.cacheDir
@@ -103,7 +104,8 @@ class FfmpegAudioExtractor(
 
             // 2. Resolve input source parameter
             // Handle content:// URIs with SAF or temporary cache fallback
-            val inputArg = resolveInputSource(videoUri)
+            val (inputArg, tempFile) = resolveInputSource(videoUri)
+            tempInputFileToClean = tempFile
 
             // 3. Construct FFmpeg command
             // -y: Overwrite output file
@@ -152,19 +154,25 @@ class FfmpegAudioExtractor(
                     cause = e
                 )
             )
+        } finally {
+            tempInputFileToClean?.let { file ->
+                runCatching { if (file.exists()) file.delete() }
+            }
         }
     }
 
-    private fun resolveInputSource(videoUri: Uri): String {
+    private data class InputSource(val path: String, val tempFileToClean: File? = null)
+
+    private fun resolveInputSource(videoUri: Uri): InputSource {
         val uriStr = videoUri.toString()
         // 1. Direct file path or file:// scheme
         if (videoUri.scheme == null || videoUri.scheme.equals("file", ignoreCase = true)) {
             val directPath = videoUri.path ?: uriStr
             if (File(directPath).exists()) {
-                return directPath
+                return InputSource(directPath, null)
             }
             if (File(uriStr).exists()) {
-                return uriStr
+                return InputSource(uriStr, null)
             }
         }
 
@@ -180,14 +188,14 @@ class FfmpegAudioExtractor(
             } ?: false
 
             if (streamOpened && tempInput.exists() && tempInput.length() > 0L) {
-                tempInput.absolutePath
+                InputSource(tempInput.absolutePath, tempInput)
             } else {
                 val safPath = FFmpegKitConfig.getSafParameterForRead(context, videoUri)
-                if (!safPath.isNullOrBlank()) safPath else tempInput.absolutePath
+                if (!safPath.isNullOrBlank()) InputSource(safPath, null) else InputSource(tempInput.absolutePath, tempInput)
             }
         } catch (e: Exception) {
             val safPath = FFmpegKitConfig.getSafParameterForRead(context, videoUri)
-            if (!safPath.isNullOrBlank()) safPath else throw IOException("Could not open input stream from URI: $videoUri", e)
+            if (!safPath.isNullOrBlank()) InputSource(safPath, null) else throw IOException("Could not open input stream from URI: $videoUri", e)
         }
     }
 }

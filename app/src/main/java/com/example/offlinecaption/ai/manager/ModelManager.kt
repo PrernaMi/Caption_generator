@@ -229,7 +229,13 @@ object ModelManager {
     private fun checkDirHasModel(dir: File): Boolean {
         try {
             val manifest = SubtitleEngine.resolveModelManifest(dir)
-            return manifest.tokensFile.exists() &&
+            val hasWhisperWeightsIfHinglish = if (dir.name.contains("hinglish", ignoreCase = true)) {
+                val encW = File(dir, "encoder.weights")
+                val decW = File(dir, "decoder.weights")
+                encW.exists() && encW.length() > 40_000_000L && decW.exists() && decW.length() > 80_000_000L
+            } else true
+
+            return manifest.tokensFile.exists() && hasWhisperWeightsIfHinglish &&
                     (manifest.nemoModelFile?.exists() == true ||
                             (manifest.encoderFile?.exists() == true && manifest.decoderFile?.exists() == true) ||
                             (manifest.whisperEncoderFile?.exists() == true && manifest.whisperDecoderFile?.exists() == true) ||

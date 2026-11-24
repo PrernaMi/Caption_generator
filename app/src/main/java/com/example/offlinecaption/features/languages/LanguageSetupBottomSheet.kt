@@ -58,6 +58,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -107,6 +109,7 @@ fun LanguageSetupBottomSheet(
 
     // Download state
     var isDownloading by remember { mutableStateOf(false) }
+    var downloadJob by remember { mutableStateOf<Job?>(null) }
     var downloadProgress by remember { mutableFloatStateOf(0f) }
     var downloadStatusText by remember { mutableStateOf("") }
     var downloadError by remember { mutableStateOf<String?>(null) }
@@ -548,14 +551,18 @@ fun LanguageSetupBottomSheet(
             onConfirmDownload = {
                 showConfirmDialog = false
                 isDownloading = true
-                coroutineScope.launch {
-                    val result = modelDownloader.downloadLanguageModel(selectedLangCode) { state ->
-                        downloadDialogState = state
-                    }
-                    isDownloading = false
-                    if (result.isSuccess) {
-                        isModelDownloaded = true
-                        modelReadyTrigger++
+                downloadJob?.cancel()
+                downloadJob = coroutineScope.launch {
+                    try {
+                        val result = modelDownloader.downloadLanguageModel(selectedLangCode) { state ->
+                            downloadDialogState = state
+                        }
+                        if (result.isSuccess) {
+                            isModelDownloaded = true
+                            modelReadyTrigger++
+                        }
+                    } finally {
+                        isDownloading = false
                     }
                 }
             },
@@ -568,9 +575,14 @@ fun LanguageSetupBottomSheet(
         state = downloadDialogState,
         languageDisplayName = allLanguages.find { it.code == selectedLangCode }?.displayName ?: selectedLangCode,
         onDismissRequest = {
+            downloadJob?.cancel()
+            downloadJob = null
             downloadDialogState = com.example.offlinecaption.ai.download.ModelDownloadState.Idle
+            isDownloading = false
         },
         onCancel = {
+            downloadJob?.cancel()
+            downloadJob = null
             downloadDialogState = com.example.offlinecaption.ai.download.ModelDownloadState.Idle
             isDownloading = false
         }

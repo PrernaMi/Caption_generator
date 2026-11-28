@@ -7,7 +7,7 @@ The application is engineered using **Clean Architecture** combined with the uni
 ```
 ┌────────────────────────────────────────────────────────┐
 │                   UI / Features Layer                  │
-│  (Compose, Screens, ViewModels, StateFlow, Navigation) │
+│  (Co mpose, Screens, ViewModels, StateFlow, Navigation)│
 └───────────────────────────┬────────────────────────────┘
                             │
 ┌───────────────────────────▼────────────────────────────┐

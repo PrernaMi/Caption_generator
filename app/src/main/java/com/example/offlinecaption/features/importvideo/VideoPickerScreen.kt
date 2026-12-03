@@ -5,20 +5,32 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -30,22 +42,34 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.offlinecaption.R
 import com.example.offlinecaption.core.theme.VnBackground
+import com.example.offlinecaption.core.theme.VnCyanAccent
+import com.example.offlinecaption.core.theme.VnError
+import com.example.offlinecaption.core.theme.VnSurface
+import com.example.offlinecaption.core.theme.VnSurfaceElevated
 import com.example.offlinecaption.core.theme.VnSurfaceVariant
 import com.example.offlinecaption.core.theme.VnTextPrimary
 import com.example.offlinecaption.core.theme.VnTextSecondary
+import com.example.offlinecaption.domain.models.VideoProject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VideoPickerScreen(
     onBack: () -> Unit,
     onVideoSelected: (uri: String, name: String) -> Unit,
-    onVideoAndLanguageSelected: (uri: String, name: String, languageCode: String, modelId: String) -> Unit = { u, n, _, _ -> onVideoSelected(u, n) }
+    onVideoAndLanguageSelected: (uri: String, name: String, languageCode: String, modelId: String) -> Unit = { u, n, _, _ -> onVideoSelected(u, n) },
+    historyProjects: List<VideoProject> = emptyList(),
+    onOpenProject: (projectId: String) -> Unit = {},
+    onDeleteProject: (projectId: String) -> Unit = {}
 ) {
     var selectedVideoUri by remember { mutableStateOf<String?>(null) }
     var selectedVideoName by remember { mutableStateOf<String?>(null) }
@@ -90,50 +114,134 @@ fun VideoPickerScreen(
             )
         }
     ) { padding ->
-        Box(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .padding(horizontal = 16.dp),
-            contentAlignment = Alignment.Center
+            contentPadding = PaddingValues(vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Main Gallery Picker Card
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        pickerLauncher.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
-                        )
-                    },
-                colors = CardDefaults.cardColors(containerColor = VnSurfaceVariant),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Column(
+            // Main Gallery Picker Card at the top
+            item {
+                Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .clickable {
+                            pickerLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
+                            )
+                        },
+                    colors = CardDefaults.cardColors(containerColor = VnSurfaceVariant),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                    shape = RoundedCornerShape(16.dp)
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.folder),
-                        contentDescription = "Choose video",
-                        modifier = Modifier.size(64.dp),
-                        contentScale = ContentScale.Fit
-                    )
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.folder),
+                            contentDescription = "Choose video",
+                            modifier = Modifier.size(64.dp),
+                            contentScale = ContentScale.Fit
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Text(
+                            text = "Choose from Device Gallery",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = VnTextPrimary
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Supports MP4, MOV, MKV, WebM up to 4K",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = VnTextSecondary
+                        )
+                    }
+                }
+            }
+
+            if (historyProjects.isNotEmpty()) {
+                item {
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Choose from Device Gallery",
+                        text = "History",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = VnTextPrimary
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Supports MP4, MOV, MKV, WebM up to 4K",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = VnTextSecondary
-                    )
+                }
+
+                items(historyProjects, key = { it.id }) { project ->
+                    val dateString = remember(project.modifiedAtEpochMs) {
+                        val sdf = SimpleDateFormat("MMM dd, yyyy • HH:mm", Locale.getDefault())
+                        sdf.format(Date(project.modifiedAtEpochMs))
+                    }
+
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpenProject(project.id) },
+                        colors = CardDefaults.cardColors(containerColor = VnSurface),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(VnSurfaceElevated),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Movie,
+                                        contentDescription = null,
+                                        tint = VnCyanAccent,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column {
+                                    Text(
+                                        text = project.name,
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = VnTextPrimary,
+                                        maxLines = 1
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = "${project.segments.size} Captions • $dateString",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = VnTextSecondary
+                                    )
+                                }
+                            }
+
+                            IconButton(
+                                onClick = { onDeleteProject(project.id) },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.DeleteOutline,
+                                    contentDescription = "Delete",
+                                    tint = VnError.copy(alpha = 0.8f)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

@@ -1,8 +1,12 @@
 package com.example.offlinecaption.core.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.offlinecaption.domain.models.ProjectStatus
 import kotlinx.coroutines.launch
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -47,6 +51,14 @@ fun AppNavHost(
             val homeViewModel: HomeViewModel = viewModel(
                 factory = HomeViewModel.provideFactory(container.projectRepository)
             )
+            val homeUiState by homeViewModel.uiState.collectAsState()
+            val generatedHistory = remember(homeUiState.projects) {
+                homeUiState.projects.filter {
+                    it.segments.isNotEmpty() ||
+                        it.status == ProjectStatus.READY_FOR_EDITING ||
+                        it.status == ProjectStatus.COMPLETED
+                }
+            }
             val coroutineScope = rememberCoroutineScope()
             val context = androidx.compose.ui.platform.LocalContext.current
             VideoPickerScreen(
@@ -59,6 +71,13 @@ fun AppNavHost(
                         val newId = homeViewModel.createNewProjectWithDetails(name, uri, langCode, modelId)
                         navController.navigate(NavDestination.GenerationProgress.createRoute(newId))
                     }
+                },
+                historyProjects = generatedHistory,
+                onOpenProject = { id ->
+                    navController.navigate(NavDestination.Editor.createRoute(id))
+                },
+                onDeleteProject = { id ->
+                    homeViewModel.deleteProject(id)
                 }
             )
         }
@@ -68,6 +87,14 @@ fun AppNavHost(
             val homeViewModel: HomeViewModel = viewModel(
                 factory = HomeViewModel.provideFactory(container.projectRepository)
             )
+            val homeUiState by homeViewModel.uiState.collectAsState()
+            val generatedHistory = remember(homeUiState.projects) {
+                homeUiState.projects.filter {
+                    it.segments.isNotEmpty() ||
+                        it.status == ProjectStatus.READY_FOR_EDITING ||
+                        it.status == ProjectStatus.COMPLETED
+                }
+            }
             val coroutineScope = rememberCoroutineScope()
             VideoPickerScreen(
                 onBack = { navController.popBackStack() },
@@ -79,6 +106,13 @@ fun AppNavHost(
                         val newId = homeViewModel.createNewProjectWithDetails(name, uri, langCode, modelId)
                         navController.navigate(NavDestination.GenerationProgress.createRoute(newId))
                     }
+                },
+                historyProjects = generatedHistory,
+                onOpenProject = { id ->
+                    navController.navigate(NavDestination.Editor.createRoute(id))
+                },
+                onDeleteProject = { id ->
+                    homeViewModel.deleteProject(id)
                 }
             )
         }

@@ -18,7 +18,7 @@ room = "2.6.1"
 datastore = "1.1.2"
 okhttp = "4.12.0"
 billing = "7.1.1"
-ffmpegKit = "6.1.4"
+ffmpegKit = "6.1.1"
 onnxruntime = "1.20.0"
 sherpaOnnx = "v1.13.8"
 
@@ -71,7 +71,7 @@ okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhtt
 okhttp-logging = { group = "com.squareup.okhttp3", name = "logging-interceptor", version.ref = "okhttp" }
 
 # Media Processing & Offline STT
-ffmpeg-kit-full = { group = "io.github.jamaismagic.ffmpeg", name = "ffmpeg-kit-lts-full-gpl-16kb", version.ref = "ffmpegKit" }
+ffmpeg-kit-full = { group = "com.moizhassan.ffmpeg", name = "ffmpeg-kit-16kb", version.ref = "ffmpegKit" }
 onnxruntime-android = { group = "com.microsoft.onnxruntime", name = "onnxruntime-android", version.ref = "onnxruntime" }
 sherpa-onnx = { group = "com.github.k2-fsa.sherpa-onnx", name = "sherpa-onnx", version.ref = "sherpaOnnx" }
 

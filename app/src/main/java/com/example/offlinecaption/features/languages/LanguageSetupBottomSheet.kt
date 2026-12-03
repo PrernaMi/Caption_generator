@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Check
@@ -30,7 +32,6 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -43,8 +44,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -62,10 +61,14 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.offlinecaption.R
 import com.example.offlinecaption.ai.manager.AIModelInfo
 import com.example.offlinecaption.ai.manager.ModelManager
 import com.example.offlinecaption.core.theme.GlobalBackground
@@ -217,38 +220,17 @@ fun LanguageSetupBottomSheet(
                 .padding(horizontal = 20.dp, vertical = 6.dp)
         ) {
             // Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column {
-                    Text(
-                        text = "Language Setup",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = TextAndIconWhite
-                    )
-                    Text(
-                        text = "Select speech recognition language",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextAndIconWhite.copy(alpha = 0.7f)
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(SurfaceCardBackground),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Language,
-                        contentDescription = null,
-                        tint = TextAndIconWhite,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = "Language Setup",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = TextAndIconWhite
+                )
+                Text(
+                    text = "Select speech recognition language",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextAndIconWhite.copy(alpha = 0.7f)
+                )
             }
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -279,33 +261,44 @@ fun LanguageSetupBottomSheet(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Search Bar
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = {
-                    Text("Search Hindi, Hinglish, English...", color = TextAndIconWhite.copy(alpha = 0.5f))
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Outlined.Search,
-                        contentDescription = null,
-                        tint = TextAndIconWhite
+            // Search Bar (compact height)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(SurfaceCardBackground)
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Search,
+                    contentDescription = null,
+                    tint = TextAndIconWhite.copy(alpha = 0.8f),
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Box(
+                    modifier = Modifier.weight(1f),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    if (searchQuery.isEmpty()) {
+                        Text(
+                            text = "Search Hindi, Hinglish, English...",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextAndIconWhite.copy(alpha = 0.5f)
+                        )
+                    }
+                    BasicTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = TextAndIconWhite),
+                        cursorBrush = SolidColor(PrimaryButtonColor),
+                        modifier = Modifier.fillMaxWidth()
                     )
-                },
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = PrimaryButtonColor,
-                    unfocusedBorderColor = SurfaceCardBackground,
-                    focusedTextColor = TextAndIconWhite,
-                    unfocusedTextColor = TextAndIconWhite,
-                    focusedContainerColor = SurfaceCardBackground,
-                    unfocusedContainerColor = SurfaceCardBackground,
-                    cursorColor = PrimaryButtonColor
-                ),
-                shape = RoundedCornerShape(12.dp),
-                singleLine = true
-            )
+                }
+            }
 
             Spacer(modifier = Modifier.height(14.dp))
 
@@ -522,11 +515,11 @@ fun LanguageSetupBottomSheet(
                     shape = RoundedCornerShape(14.dp),
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.AutoAwesome,
+                    Image(
+                        painter = painterResource(id = R.drawable.processing),
                         contentDescription = null,
-                        tint = TextAndIconWhite,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(22.dp),
+                        contentScale = ContentScale.Fit
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(

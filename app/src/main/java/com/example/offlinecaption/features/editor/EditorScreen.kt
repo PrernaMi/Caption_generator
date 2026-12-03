@@ -148,6 +148,7 @@ import com.example.offlinecaption.domain.models.CaptionAnimation
 import com.example.offlinecaption.domain.models.CaptionSegment
 import com.example.offlinecaption.domain.models.ExportConfiguration
 import com.example.offlinecaption.domain.models.ExportResolution
+import com.example.offlinecaption.domain.models.RecognizedWord
 import com.example.offlinecaption.media.rendering.FfmpegVideoExporter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -299,7 +300,7 @@ fun LiveAnimationCardPreview(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(38.dp)
+            .height(44.dp)
             .clip(RoundedCornerShape(8.dp))
             .background(Color.Black.copy(alpha = 0.55f))
             .padding(horizontal = 10.dp),
@@ -376,8 +377,45 @@ fun LiveAnimationCardPreview(
                                 fontSize = 13.sp
                             )
                         }
+                        AnimationType.KARAOKE_UNDERLINE -> {
+                            Text(
+                                text = w,
+                                color = if (isActive) PrimaryButtonColor else TextAndIconWhite.copy(alpha = 0.6f),
+                                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+                                textDecoration = if (isActive) TextDecoration.Underline else TextDecoration.None,
+                                fontSize = 13.sp
+                            )
+                        }
+                        AnimationType.KARAOKE_ZOOM_IN -> {
+                            val wordScale = if (isActive) 1.32f else 0.92f
+                            Text(
+                                text = w,
+                                color = if (isActive) Color(0xFF00E5FF) else TextAndIconWhite.copy(alpha = 0.6f),
+                                fontWeight = if (isActive) FontWeight.Black else FontWeight.Normal,
+                                fontSize = 13.sp,
+                                modifier = Modifier.graphicsLayer { scaleX = wordScale; scaleY = wordScale }
+                            )
+                        }
+                        AnimationType.KARAOKE_FLASH -> {
+                            Text(
+                                text = w,
+                                color = if (isActive) Color.White else TextAndIconWhite.copy(alpha = 0.55f),
+                                fontWeight = if (isActive) FontWeight.Black else FontWeight.Normal,
+                                fontSize = if (isActive) 14.sp else 12.sp
+                            )
+                        }
+                        AnimationType.KARAOKE_WAVE -> {
+                            val waveY = sin(progress * 4f * PI.toFloat() + idx * 1.4f) * 5f
+                            Text(
+                                text = w,
+                                color = if (isActive) PrimaryButtonColor else TextAndIconWhite.copy(alpha = 0.75f),
+                                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+                                fontSize = 13.sp,
+                                modifier = Modifier.graphicsLayer { translationY = waveY }
+                            )
+                        }
                         else -> {
-                            // Standard KARAOKE_HIGHLIGHT / FLASH / WAVE / etc.
+                            // Standard KARAOKE_HIGHLIGHT
                             Text(
                                 text = w,
                                 color = if (isActive) PrimaryButtonColor else TextAndIconWhite.copy(alpha = 0.6f),
@@ -1064,7 +1102,23 @@ fun EditorScreen(
                             val segDuration = (activeSegment.endMs - activeSegment.startMs).coerceAtLeast(1)
                             val segProgress = ((currentPositionMs - activeSegment.startMs).toFloat() / segDuration).coerceIn(0f, 1f)
                             val animType = anim?.type ?: AnimationType.NONE
-                            val outerAnimModifier = if (!isKaraokeAnim || activeSegment.words.isEmpty()) {
+                            val effectiveWords = remember(activeSegment.id, activeSegment.text, activeSegment.words) {
+                                if (activeSegment.words.isNotEmpty()) {
+                                    activeSegment.words
+                                } else {
+                                    val split = activeSegment.text.split("\\s+".toRegex()).filter { it.isNotBlank() }
+                                    if (split.isEmpty()) emptyList()
+                                    else {
+                                        val perWord = segDuration / split.size
+                                        split.mapIndexed { idx, w ->
+                                            val s = activeSegment.startMs + idx * perWord
+                                            val e = if (idx == split.lastIndex) activeSegment.endMs else (s + perWord)
+                                            RecognizedWord(id = "${activeSegment.id}_$idx", text = w, startMs = s, endMs = e)
+                                        }
+                                    }
+                                }
+                            }
+                            val outerAnimModifier = if (!isKaraokeAnim || effectiveWords.isEmpty()) {
                                 animatedPhraseGraphicsModifier(animType, segProgress)
                             } else {
                                 Modifier
@@ -1101,10 +1155,10 @@ fun EditorScreen(
                                     }
                                     .padding(horizontal = 12.dp, vertical = 6.dp)
                             ) {
-                                if (isKaraokeAnim && activeSegment.words.isNotEmpty()) {
+                                if (isKaraokeAnim && effectiveWords.isNotEmpty()) {
                                     // Karaoke Word-by-Word Highlight using unified AnnotatedString
                                     val annotatedString = buildAnnotatedString {
-                                        activeSegment.words.forEachIndexed { index, word ->
+                                        effectiveWords.forEachIndexed { index, word ->
                                             val isWordActive = currentPositionMs in word.startMs..word.endMs
                                             val animType = anim?.type
                                             val wordColor = when {
@@ -1168,7 +1222,7 @@ fun EditorScreen(
                                             ) {
                                                 append(if (isUppercase) word.text.uppercase() else word.text)
                                             }
-                                            if (index < activeSegment.words.size - 1) {
+                                            if (index < effectiveWords.size - 1) {
                                                 append(" ")
                                             }
                                         }
@@ -3025,13 +3079,16 @@ private fun animatedPhraseGraphicsModifier(animType: AnimationType, progress: Fl
                 }
             }
             AnimationType.FLIP_3D_X -> {
-                rotationX = sin(progress * 2f * PI.toFloat()) * 45f
+                cameraDistance = 12f * density
+                rotationX = sin(progress * 2f * PI.toFloat()) * 50f
             }
             AnimationType.FLIP_3D_Y -> {
-                rotationY = sin(progress * 2f * PI.toFloat()) * 45f
+                cameraDistance = 12f * density
+                rotationY = sin(progress * 2f * PI.toFloat()) * 50f
             }
             AnimationType.SWING_3D -> {
-                rotationY = sin(progress * 2f * PI.toFloat()) * 35f
+                cameraDistance = 12f * density
+                rotationY = sin(progress * 2f * PI.toFloat()) * 40f
                 rotationZ = cos(progress * 2f * PI.toFloat()) * 4f
             }
             else -> {}

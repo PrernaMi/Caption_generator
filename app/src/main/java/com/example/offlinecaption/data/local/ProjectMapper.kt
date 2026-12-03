@@ -130,6 +130,7 @@ object ProjectMapper {
             put("shadowRadiusDp", style.shadowRadiusDp.toDouble())
             put("backgroundColorHex", style.backgroundColorHex)
             put("cornerRadiusDp", style.cornerRadiusDp.toDouble())
+            put("boxBorderColorHex", style.boxBorderColorHex)
             put("verticalPositionBias", style.verticalPositionBias.toDouble())
             put("isUppercase", style.isUppercase)
             put("maxLines", style.maxLines)
@@ -152,6 +153,7 @@ object ProjectMapper {
                 shadowRadiusDp = obj.optDouble("shadowRadiusDp", 4.0).toFloat(),
                 backgroundColorHex = obj.optLong("backgroundColorHex", 0x66000000),
                 cornerRadiusDp = obj.optDouble("cornerRadiusDp", 8.0).toFloat(),
+                boxBorderColorHex = obj.optLong("boxBorderColorHex", 0L),
                 verticalPositionBias = obj.optDouble("verticalPositionBias", 0.85).toFloat(),
                 isUppercase = obj.optBoolean("isUppercase", false),
                 maxLines = obj.optInt("maxLines", 2),

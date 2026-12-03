@@ -28,6 +28,7 @@ data class CaptionStyle(
     val shadowRadiusDp: Float = 4f,
     val backgroundColorHex: Long = 0x66000000,
     val cornerRadiusDp: Float = 8f,
+    val boxBorderColorHex: Long = 0L,
     val verticalPositionBias: Float = 0.85f,
     val isUppercase: Boolean = false,
     val maxLines: Int = 2,

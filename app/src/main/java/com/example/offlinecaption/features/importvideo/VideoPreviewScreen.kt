@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.offlinecaption.core.theme.StudioSlider
 import com.example.offlinecaption.core.theme.VnBackground
 import com.example.offlinecaption.core.theme.VnCyanAccent
 import com.example.offlinecaption.core.theme.VnPrimaryViolet
@@ -150,14 +151,12 @@ fun VideoPreviewScreen(
                                     .background(Color.Black.copy(alpha = 0.5f))
                                     .padding(horizontal = 12.dp, vertical = 6.dp)
                             ) {
-                                Slider(
+                                StudioSlider(
                                     value = currentProgress,
                                     onValueChange = { currentProgress = it },
-                                    colors = SliderDefaults.colors(
-                                        thumbColor = VnCyanAccent,
-                                        activeTrackColor = VnPrimaryViolet
-                                    ),
-                                    modifier = Modifier.fillMaxWidth()
+                                    activeColor = VnPrimaryViolet,
+                                    thumbColor = VnCyanAccent,
+                                    modifier = Modifier.height(22.dp)
                                 )
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),

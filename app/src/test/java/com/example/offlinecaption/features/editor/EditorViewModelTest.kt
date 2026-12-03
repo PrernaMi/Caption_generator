@@ -91,4 +91,24 @@ class EditorViewModelTest {
         assertEquals(28f, updated?.style?.fontSizeSp ?: 0f, 0.1f)
         assertEquals(0xFF00E5FF, updated?.style?.primaryColorHex)
     }
+
+    @Test
+    fun updateProjectName_persistsTrimmedNameAndIgnoresBlank() = runTest {
+        val testProject = VideoProject(
+            id = "proj-3",
+            name = "Video_7557.mp4",
+            sourceVideoUri = "content://test.mp4"
+        )
+        val repo = FakeProjectRepository(testProject)
+        val viewModel = EditorViewModel("proj-3", repo)
+        advanceUntilIdle()
+
+        viewModel.updateProjectName("   ")
+        advanceUntilIdle()
+        assertEquals("Video_7557.mp4", repo.getProjectById("proj-3")?.name)
+
+        viewModel.updateProjectName("  Fitness Reel  ")
+        advanceUntilIdle()
+        assertEquals("Fitness Reel", repo.getProjectById("proj-3")?.name)
+    }
 }

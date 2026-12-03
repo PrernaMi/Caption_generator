@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.offlinecaption.core.theme.StudioSlider
 import com.example.offlinecaption.core.theme.VnBackground
 import com.example.offlinecaption.core.theme.VnCyanAccent
 import com.example.offlinecaption.core.theme.VnPrimaryViolet
@@ -256,15 +257,13 @@ fun FontColorSelectorScreen(
                                     color = VnCyanAccent
                                 )
                             }
-                            Slider(
+                            StudioSlider(
                                 value = fontSizeSp,
                                 onValueChange = { fontSizeSp = it },
                                 valueRange = 14f..36f,
                                 steps = 22,
-                                colors = SliderDefaults.colors(
-                                    thumbColor = VnCyanAccent,
-                                    activeTrackColor = VnPrimaryViolet
-                                )
+                                activeColor = VnPrimaryViolet,
+                                thumbColor = VnCyanAccent
                             )
                         }
                     }

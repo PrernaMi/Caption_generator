@@ -4,6 +4,7 @@ import android.content.Intent
 import android.graphics.Typeface
 import android.net.Uri
 import android.view.ViewGroup
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -43,6 +44,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -110,10 +114,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -122,9 +129,11 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
@@ -140,6 +149,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.example.offlinecaption.core.theme.GlobalBackground
 import com.example.offlinecaption.core.theme.PrimaryButtonColor
+import com.example.offlinecaption.core.theme.StudioSlider
 import com.example.offlinecaption.core.theme.SurfaceCardBackground
 import com.example.offlinecaption.core.theme.TextAndIconWhite
 import com.example.offlinecaption.domain.models.AnimationType
@@ -193,7 +203,9 @@ data class StylePresetItem(
     val bgHex: Long,
     val radiusDp: Float,
     val upper: Boolean,
-    val align: String
+    val align: String,
+    val borderHex: Long = 0L,
+    val textColorHex: Long? = null
 )
 
 enum class AnimationCategory(val label: String) {
@@ -849,6 +861,26 @@ fun EditorScreen(
     var editingSegment by remember { mutableStateOf<CaptionSegment?>(null) }
     var editedTextValue by remember { mutableStateOf("") }
 
+    // Inline video/project title rename state
+    var isEditingTitle by remember { mutableStateOf(false) }
+    var editedProjectName by remember { mutableStateOf("") }
+    val titleFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(isEditingTitle) {
+        if (isEditingTitle) {
+            titleFocusRequester.requestFocus()
+        }
+    }
+
+    // Intercept system Back when a sub-tool panel or title edit is open
+    BackHandler(enabled = activeTool != null || isEditingTitle) {
+        if (isEditingTitle) {
+            isEditingTitle = false
+        } else {
+            activeTool = null
+        }
+    }
+
     // Export state
     var isExporting by remember { mutableStateOf(false) }
     var exportProgress by remember { mutableFloatStateOf(0f) }
@@ -930,12 +962,79 @@ fun EditorScreen(
                     actionIconContentColor = TextAndIconWhite
                 ),
                 title = {
-                    Text(
-                        text = project?.name ?: "Advanced Video Editor",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = TextAndIconWhite,
-                        maxLines = 1
-                    )
+                    if (isEditingTitle) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(end = 8.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(SurfaceCardBackground)
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            BasicTextField(
+                                value = editedProjectName,
+                                onValueChange = { editedProjectName = it },
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextAndIconWhite
+                                ),
+                                cursorBrush = SolidColor(PrimaryButtonColor),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                keyboardActions = KeyboardActions(
+                                    onDone = {
+                                        viewModel.updateProjectName(editedProjectName)
+                                        isEditingTitle = false
+                                    }
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .focusRequester(titleFocusRequester)
+                            )
+                            IconButton(
+                                onClick = {
+                                    viewModel.updateProjectName(editedProjectName)
+                                    isEditingTitle = false
+                                },
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Check,
+                                    contentDescription = "Save name",
+                                    tint = PrimaryButtonColor,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    } else {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable {
+                                    editedProjectName = project?.name.orEmpty()
+                                    isEditingTitle = true
+                                }
+                                .padding(horizontal = 4.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = project?.name ?: "Advanced Video Editor",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = TextAndIconWhite,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Icon(
+                                imageVector = Icons.Outlined.Edit,
+                                contentDescription = "Rename video",
+                                tint = TextAndIconWhite.copy(alpha = 0.6f),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
                 },
                 navigationIcon = {
                     IconButton(
@@ -1080,6 +1179,8 @@ fun EditorScreen(
                         val isBgTransparent = rawBgColor == 0L || (rawBgColor and 0xFF000000L) == 0L
                         val bgPillColor = if (isBgTransparent) Color.Transparent else Color(rawBgColor)
                         val cornerRadius = (style?.cornerRadiusDp ?: 8f).dp
+                        val boxBorderHex = style?.boxBorderColorHex ?: 0L
+                        val hasBoxBorder = boxBorderHex != 0L && ((boxBorderHex ushr 24) and 0xFFL) > 0L
                         val isUppercase = style?.isUppercase ?: false
                         val textAlignMode = style?.textAlign ?: "center"
 
@@ -1133,9 +1234,17 @@ fun EditorScreen(
                                     .clip(RoundedCornerShape(cornerRadius))
                                     .background(bgPillColor)
                                     .border(
-                                        width = if (isDraggingCaption) 1.5.dp else 0.dp,
-                                        color = if (isDraggingCaption) PrimaryButtonColor else Color.Transparent,
-                                        shape = RoundedCornerShape(8.dp)
+                                        width = when {
+                                            isDraggingCaption -> 1.5.dp
+                                            hasBoxBorder -> 1.5.dp
+                                            else -> 0.dp
+                                        },
+                                        color = when {
+                                            isDraggingCaption -> PrimaryButtonColor
+                                            hasBoxBorder -> Color(boxBorderHex)
+                                            else -> Color.Transparent
+                                        },
+                                        shape = RoundedCornerShape(cornerRadius)
                                     )
                                     .pointerInput(Unit) {
                                         detectDragGestures(
@@ -1285,7 +1394,7 @@ fun EditorScreen(
                                 .background(Color.Black.copy(alpha = 0.65f))
                                 .padding(horizontal = 8.dp, vertical = 1.dp)
                         ) {
-                            Slider(
+                            StudioSlider(
                                 value = playbackProgress,
                                 onValueChange = { progress ->
                                     playbackProgress = progress
@@ -1293,14 +1402,12 @@ fun EditorScreen(
                                     currentPositionMs = targetMs
                                     exoPlayer.seekTo(targetMs)
                                 },
-                                colors = SliderDefaults.colors(
-                                    thumbColor = TextAndIconWhite,
-                                    activeTrackColor = PrimaryButtonColor,
-                                    inactiveTrackColor = SurfaceCardBackground
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(18.dp)
+                                activeColor = PrimaryButtonColor,
+                                inactiveColor = SurfaceCardBackground,
+                                thumbColor = TextAndIconWhite,
+                                trackHeight = 3.dp,
+                                thumbSize = 12.dp,
+                                modifier = Modifier.height(20.dp)
                             )
                         }
                     }
@@ -1483,7 +1590,7 @@ fun EditorScreen(
                         Spacer(modifier = Modifier.width(16.dp))
 
                         // Very thin line slider in app's theme
-                        Slider(
+                        StudioSlider(
                             value = primaryAlphaFloat,
                             onValueChange = { newAlpha ->
                                 val alphaByte = (newAlpha * 255).roundToInt().coerceIn(20, 255)
@@ -1496,30 +1603,6 @@ fun EditorScreen(
                                 }
                             },
                             valueRange = 0.05f..1.0f,
-                            colors = SliderDefaults.colors(
-                                thumbColor = Color.White,
-                                activeTrackColor = PrimaryButtonColor,
-                                inactiveTrackColor = Color.White.copy(alpha = 0.25f)
-                            ),
-                            thumb = {
-                                Box(
-                                    modifier = Modifier
-                                        .size(16.dp)
-                                        .clip(CircleShape)
-                                        .background(Color.White)
-                                )
-                            },
-                            track = { sliderState ->
-                                SliderDefaults.Track(
-                                    sliderState = sliderState,
-                                    modifier = Modifier.height(2.5.dp),
-                                    colors = SliderDefaults.colors(
-                                        activeTrackColor = PrimaryButtonColor,
-                                        inactiveTrackColor = Color.White.copy(alpha = 0.25f)
-                                    ),
-                                    drawStopIndicator = null
-                                )
-                            },
                             modifier = Modifier.weight(1f)
                         )
 
@@ -1592,36 +1675,12 @@ fun EditorScreen(
                         )
                         Spacer(modifier = Modifier.width(16.dp))
 
-                        Slider(
+                        StudioSlider(
                             value = currentSp,
                             onValueChange = { newSp ->
                                 viewModel.updateStyle { it.copy(fontSizeSp = newSp) }
                             },
                             valueRange = 10f..40f,
-                            colors = SliderDefaults.colors(
-                                thumbColor = Color.White,
-                                activeTrackColor = PrimaryButtonColor,
-                                inactiveTrackColor = Color.White.copy(alpha = 0.25f)
-                            ),
-                            thumb = {
-                                Box(
-                                    modifier = Modifier
-                                        .size(16.dp)
-                                        .clip(CircleShape)
-                                        .background(Color.White)
-                                )
-                            },
-                            track = { sliderState ->
-                                SliderDefaults.Track(
-                                    sliderState = sliderState,
-                                    modifier = Modifier.height(2.5.dp),
-                                    colors = SliderDefaults.colors(
-                                        activeTrackColor = PrimaryButtonColor,
-                                        inactiveTrackColor = Color.White.copy(alpha = 0.25f)
-                                    ),
-                                    drawStopIndicator = null
-                                )
-                            },
                             modifier = Modifier.weight(1f)
                         )
 
@@ -2489,7 +2548,7 @@ fun EditorScreen(
 
                                                 Spacer(modifier = Modifier.height(2.dp))
 
-                                                Slider(
+                                                StudioSlider(
                                                     value = if (isTransparentBg) 0f else currentBgAlpha,
                                                     onValueChange = { newAlpha ->
                                                         val alphaInt = (newAlpha * 255).toInt().coerceIn(0, 255)
@@ -2500,21 +2559,16 @@ fun EditorScreen(
                                                         }
                                                     },
                                                     valueRange = 0f..1f,
-                                                    colors = SliderDefaults.colors(
-                                                        thumbColor = Color.White,
-                                                        activeTrackColor = PrimaryButtonColor,
-                                                        inactiveTrackColor = Color.DarkGray
-                                                    ),
-                                                    modifier = Modifier.fillMaxWidth().height(26.dp)
+                                                    modifier = Modifier.height(24.dp)
                                                 )
                                             }
                                         }
                                     }
 
-                                    // 4. 10 Ready-to-use Style Presets Header
+                                    // 4. 15 Ready-to-use Style Presets Header
                                     item {
                                         Text(
-                                            text = "10 Visual Style & Background Presets",
+                                            text = "15 Visual Style & Background Presets",
                                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                             color = TextAndIconWhite
                                         )
@@ -2529,13 +2583,19 @@ fun EditorScreen(
                                         StylePresetItem("cinema_wide", "5. Cinema Bar • सिनेमा बार", "Cinematic translucent horizontal letterbox", 0x66000000L, 0f, false, "center"),
                                         StylePresetItem("left_viral_hook", "6. Left Viral Hook • लेफ्ट हुक", "Left-aligned, bold ALL CAPS speech hook", 0x99000000L, 6f, true, "left"),
                                         StylePresetItem("right_dialogue", "7. Right Dialogue • राइट अलाइन", "Right-aligned artistic cinema subtitle", 0x88000000L, 8f, false, "right"),
-                                        StylePresetItem("neon_cyan_aura", "8. Neon Cyan Box • नियॉन बॉक्स", "Cyber cyan tinted modern pill", 0x4400E5FFL, 10f, true, currentStyle.textAlign),
-                                        StylePresetItem("crimson_alert", "9. Crimson Alert • रेड बैनर", "High-energy red background for viral news", 0xCCB00020L, 6f, true, currentStyle.textAlign),
-                                        StylePresetItem("yellow_highlighter", "10. Yellow Marker • मार्कर बॉक्स", "Bright yellow highlighter marker box", 0xDDFFD700L, 4f, true, currentStyle.textAlign)
+                                        StylePresetItem("neon_cyan_aura", "8. Neon Cyan Box • नियॉन बॉक्स", "Cyber cyan tinted pill with glowing border", 0x4400E5FFL, 10f, true, currentStyle.textAlign, borderHex = 0xFF00E5FFL),
+                                        StylePresetItem("crimson_alert", "9. Crimson Alert • रेड बैनर", "High-energy red background for viral news", 0xCCB00020L, 6f, true, currentStyle.textAlign, borderHex = 0xFFFF5252L),
+                                        StylePresetItem("yellow_highlighter", "10. Yellow Marker • मार्कर बॉक्स", "Bright yellow highlighter marker box", 0xEEFFD700L, 6f, true, currentStyle.textAlign, textColorHex = 0xFF121212L),
+                                        StylePresetItem("frosted_glass", "11. Frosted Glass • फ्रॉस्टेड ग्लास", "Modern translucent glass pill with crisp outline", 0x38FFFFFFL, 14f, false, currentStyle.textAlign, borderHex = 0x88FFFFFFL),
+                                        StylePresetItem("royal_violet", "12. Royal Violet • रॉयल पर्पल", "Rich purple creator pill with neon trim", 0xCC4A148CL, 14f, false, currentStyle.textAlign, borderHex = 0xFFCE93D8L),
+                                        StylePresetItem("ocean_cobalt", "13. Ocean Cobalt • ओशन ब्लू", "Deep royal blue studio subtitle box", 0xCC1543A8L, 12f, false, currentStyle.textAlign, borderHex = 0xFF64B5F6L),
+                                        StylePresetItem("emerald_mint", "14. Emerald Mint • एमरल्ड बॉक्स", "Dark emerald pill with vibrant mint border", 0xCC004D40L, 12f, false, currentStyle.textAlign, borderHex = 0xFF00E676L),
+                                        StylePresetItem("paper_white", "15. Paper White Tag • व्हाइट टैग", "Clean high-contrast white tag with dark text", 0xF2FFFFFFL, 10f, false, currentStyle.textAlign, textColorHex = 0xFF121212L)
                                     )
 
                                     items(stylePresets, key = { it.id }) { preset ->
-                                        val isPresetSelected = (preset.bgHex == 0x00000000L && isTransparentBg) || (preset.bgHex == rawBg && preset.radiusDp == currentStyle.cornerRadiusDp && preset.align == currentStyle.textAlign)
+                                        val isPresetSelected = (preset.bgHex == 0x00000000L && isTransparentBg) ||
+                                            (preset.bgHex == rawBg && preset.radiusDp == currentStyle.cornerRadiusDp && preset.align == currentStyle.textAlign && preset.borderHex == currentStyle.boxBorderColorHex)
                                         Card(
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -2545,7 +2605,9 @@ fun EditorScreen(
                                                             backgroundColorHex = preset.bgHex,
                                                             cornerRadiusDp = preset.radiusDp,
                                                             textAlign = preset.align,
-                                                            isUppercase = preset.upper
+                                                            isUppercase = preset.upper,
+                                                            boxBorderColorHex = preset.borderHex,
+                                                            primaryColorHex = preset.textColorHex ?: if (it.primaryColorHex == 0xFF121212L) 0xFFFFFFFFL else it.primaryColorHex
                                                         )
                                                     }
                                                 },
@@ -2555,33 +2617,84 @@ fun EditorScreen(
                                             border = if (isPresetSelected) androidx.compose.foundation.BorderStroke(1.5.dp, PrimaryButtonColor) else null,
                                             shape = RoundedCornerShape(10.dp)
                                         ) {
-                                            Row(
+                                            Column(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .padding(horizontal = 14.dp, vertical = 9.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.SpaceBetween
+                                                    .padding(horizontal = 14.dp, vertical = 9.dp)
                                             ) {
-                                                Column(modifier = Modifier.weight(1f)) {
-                                                    Text(
-                                                        text = preset.title,
-                                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                                        color = TextAndIconWhite
-                                                    )
-                                                    Text(
-                                                        text = preset.desc,
-                                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                                        color = TextAndIconWhite.copy(alpha = 0.65f)
-                                                    )
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.SpaceBetween
+                                                ) {
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        Text(
+                                                            text = preset.title,
+                                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                                            color = TextAndIconWhite
+                                                        )
+                                                        Text(
+                                                            text = preset.desc,
+                                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                                            color = TextAndIconWhite.copy(alpha = 0.65f)
+                                                        )
+                                                    }
+                                                    if (isPresetSelected) {
+                                                        Spacer(modifier = Modifier.width(8.dp))
+                                                        Icon(
+                                                            imageVector = Icons.Outlined.CheckCircle,
+                                                            contentDescription = "Selected",
+                                                            tint = PrimaryButtonColor,
+                                                            modifier = Modifier.size(20.dp)
+                                                        )
+                                                    }
                                                 }
-                                                if (isPresetSelected) {
-                                                    Spacer(modifier = Modifier.width(8.dp))
-                                                    Icon(
-                                                        imageVector = Icons.Outlined.CheckCircle,
-                                                        contentDescription = "Selected",
-                                                        tint = PrimaryButtonColor,
-                                                        modifier = Modifier.size(20.dp)
-                                                    )
+
+                                                Spacer(modifier = Modifier.height(6.dp))
+
+                                                // Live Visual Reference Preview for this background preset
+                                                val previewAlign = when (preset.align) {
+                                                    "left" -> Alignment.CenterStart
+                                                    "right" -> Alignment.CenterEnd
+                                                    else -> Alignment.Center
+                                                }
+                                                val previewBg = if (preset.bgHex == 0L) Color.Transparent else Color(preset.bgHex)
+                                                val previewTextColor = Color(preset.textColorHex ?: 0xFFFFFFFFL)
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .height(40.dp)
+                                                        .clip(RoundedCornerShape(8.dp))
+                                                        .background(
+                                                            Brush.horizontalGradient(
+                                                                listOf(Color(0xFF1F242D), Color(0xFF2B3240), Color(0xFF1F242D))
+                                                            )
+                                                        )
+                                                        .padding(horizontal = 10.dp),
+                                                    contentAlignment = previewAlign
+                                                ) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .clip(RoundedCornerShape(preset.radiusDp.dp))
+                                                            .background(previewBg)
+                                                            .then(
+                                                                if (preset.borderHex != 0L) {
+                                                                    Modifier.border(
+                                                                        1.2.dp,
+                                                                        Color(preset.borderHex),
+                                                                        RoundedCornerShape(preset.radiusDp.dp)
+                                                                    )
+                                                                } else Modifier
+                                                            )
+                                                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = if (preset.upper) "REEL CAPTION • रील कैप्शन" else "Reel Caption • रील कैप्शन",
+                                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                                            color = previewTextColor,
+                                                            maxLines = 1
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }

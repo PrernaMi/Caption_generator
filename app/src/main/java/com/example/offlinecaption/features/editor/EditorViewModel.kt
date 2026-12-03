@@ -69,6 +69,13 @@ class EditorViewModel(
         persistProjectUpdate(current.copy(segments = updatedSegments, modifiedAtEpochMs = System.currentTimeMillis()))
     }
 
+    fun updateProjectName(newName: String) {
+        val trimmed = newName.trim()
+        if (trimmed.isEmpty()) return
+        val current = _uiState.value.project ?: return
+        persistProjectUpdate(current.copy(name = trimmed, modifiedAtEpochMs = System.currentTimeMillis()))
+    }
+
     fun updateCaptionStyle(newStyle: CaptionStyle) {
         val current = _uiState.value.project ?: return
         persistProjectUpdate(current.copy(style = newStyle, modifiedAtEpochMs = System.currentTimeMillis()))

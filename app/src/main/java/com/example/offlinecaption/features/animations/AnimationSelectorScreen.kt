@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.offlinecaption.core.theme.StudioSlider
 import com.example.offlinecaption.core.theme.VnBackground
 import com.example.offlinecaption.core.theme.VnCyanAccent
 import com.example.offlinecaption.core.theme.VnPrimaryViolet
@@ -269,15 +270,13 @@ fun AnimationSelectorScreen(
                                     color = VnCyanAccent
                                 )
                             }
-                            Slider(
+                            StudioSlider(
                                 value = activeScaleMultiplier,
                                 onValueChange = { activeScaleMultiplier = it },
                                 valueRange = 1.0f..1.35f,
                                 steps = 7,
-                                colors = SliderDefaults.colors(
-                                    thumbColor = VnCyanAccent,
-                                    activeTrackColor = VnPrimaryViolet
-                                )
+                                activeColor = VnPrimaryViolet,
+                                thumbColor = VnCyanAccent
                             )
                         }
                     }

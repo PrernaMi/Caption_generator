@@ -1,6 +1,7 @@
 package com.example.offlinecaption.ai.engine
 
 import com.k2fsa.sherpa.onnx.OfflineRecognizerResult
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -175,6 +176,51 @@ class SubtitleEngineTest {
         )
 
         engine.release()
+    }
+
+    @Test
+    fun `release during active decode defers backend close until decode completes`() = runBlocking {
+        val audioFile = createTestWavFile(durationMs = 500L)
+        val decodeStarted = java.util.concurrent.CountDownLatch(1)
+        val allowDecodeFinish = java.util.concurrent.CountDownLatch(1)
+        var closedWhileDecoding = false
+        var backendClosed = false
+
+        val slowBackend = object : RecognizerBackend {
+            @Volatile var isDecodingNow = false
+            override fun createStream(): StreamBackend = FakeStreamBackend()
+            override fun decode(stream: StreamBackend) {
+                isDecodingNow = true
+                decodeStarted.countDown()
+                allowDecodeFinish.await(2, java.util.concurrent.TimeUnit.SECONDS)
+                isDecodingNow = false
+            }
+            override fun getResult(stream: StreamBackend): OfflineRecognizerResult {
+                return OfflineRecognizerResult("ok", arrayOf("ok"), floatArrayOf(0f), "", "", "", floatArrayOf())
+            }
+            override fun close() {
+                if (isDecodingNow) closedWhileDecoding = true
+                backendClosed = true
+            }
+        }
+
+        val engine = SubtitleEngine(
+            modelDir = tempFolder.root,
+            customBackendProvider = { slowBackend }
+        )
+
+        val job = launch(kotlinx.coroutines.Dispatchers.Default) {
+            runCatching { engine.generateCaptions(audioFile.absolutePath) }
+        }
+
+        assertTrue(decodeStarted.await(2, java.util.concurrent.TimeUnit.SECONDS))
+        engine.release()
+        assertFalse("Backend must NOT be closed while decode is still active", backendClosed)
+        allowDecodeFinish.countDown()
+        job.join()
+
+        assertFalse("Backend must never close concurrently during decode", closedWhileDecoding)
+        assertTrue("Backend must be closed after active decode finishes", backendClosed)
     }
 
     @Test

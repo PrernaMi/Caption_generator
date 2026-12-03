@@ -21,6 +21,7 @@ billing = "7.1.1"
 ffmpegKit = "6.1.1"
 onnxruntime = "1.20.0"
 sherpaOnnx = "v1.13.8"
+lottieCompose = "6.6.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -77,6 +78,9 @@ sherpa-onnx = { group = "com.github.k2-fsa.sherpa-onnx", name = "sherpa-onnx", v
 
 # Billing
 billing-ktx = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "billing" }
+
+# Lottie
+lottie-compose = { group = "com.airbnb.android", name = "lottie-compose", version.ref = "lottieCompose" }
 
 # Testing
 junit = { group = "junit", name = "junit", version.ref = "junit" }

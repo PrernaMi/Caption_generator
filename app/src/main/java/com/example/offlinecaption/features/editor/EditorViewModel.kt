@@ -8,6 +8,7 @@ import com.example.offlinecaption.domain.models.CaptionSegment
 import com.example.offlinecaption.domain.models.CaptionStyle
 import com.example.offlinecaption.domain.models.VideoProject
 import com.example.offlinecaption.domain.repositories.ProjectRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,6 +28,8 @@ class EditorViewModel(
 
     private val _uiState = MutableStateFlow(EditorUiState(isLoading = true))
     val uiState: StateFlow<EditorUiState> = _uiState.asStateFlow()
+
+    private var saveJob: Job? = null
 
     init {
         loadProject()
@@ -63,27 +66,35 @@ class EditorViewModel(
                 segment
             }
         }
-        val updatedProject = current.copy(segments = updatedSegments)
-        _uiState.value = _uiState.value.copy(project = updatedProject)
-        viewModelScope.launch {
-            projectRepository.saveProject(updatedProject)
-        }
+        persistProjectUpdate(current.copy(segments = updatedSegments, modifiedAtEpochMs = System.currentTimeMillis()))
     }
 
     fun updateCaptionStyle(newStyle: CaptionStyle) {
         val current = _uiState.value.project ?: return
-        val updated = current.copy(style = newStyle)
-        _uiState.value = _uiState.value.copy(project = updated)
-        viewModelScope.launch {
-            projectRepository.saveProject(updated)
-        }
+        persistProjectUpdate(current.copy(style = newStyle, modifiedAtEpochMs = System.currentTimeMillis()))
+    }
+
+    fun updateStyle(transform: (CaptionStyle) -> CaptionStyle) {
+        val current = _uiState.value.project ?: return
+        val updatedStyle = transform(current.style)
+        persistProjectUpdate(current.copy(style = updatedStyle, modifiedAtEpochMs = System.currentTimeMillis()))
     }
 
     fun updateCaptionAnimation(newAnim: CaptionAnimation) {
         val current = _uiState.value.project ?: return
-        val updated = current.copy(animation = newAnim)
+        persistProjectUpdate(current.copy(animation = newAnim, modifiedAtEpochMs = System.currentTimeMillis()))
+    }
+
+    fun updateAnimation(transform: (CaptionAnimation) -> CaptionAnimation) {
+        val current = _uiState.value.project ?: return
+        val updatedAnim = transform(current.animation)
+        persistProjectUpdate(current.copy(animation = updatedAnim, modifiedAtEpochMs = System.currentTimeMillis()))
+    }
+
+    private fun persistProjectUpdate(updated: VideoProject) {
         _uiState.value = _uiState.value.copy(project = updated)
-        viewModelScope.launch {
+        saveJob?.cancel()
+        saveJob = viewModelScope.launch {
             projectRepository.saveProject(updated)
         }
     }

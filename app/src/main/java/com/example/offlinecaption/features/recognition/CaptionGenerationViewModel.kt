@@ -150,6 +150,7 @@ class CaptionGenerationViewModel(
      */
     fun cancelGeneration() {
         generationJob?.cancel()
+        runCatching { com.arthenica.ffmpegkit.FFmpegKit.cancel() }
         releaseEngine()
         _uiState.value = GenerationUiState(
             stage = PipelineStage.IDLE,

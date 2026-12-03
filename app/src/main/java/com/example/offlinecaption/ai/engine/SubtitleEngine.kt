@@ -324,9 +324,11 @@ class SubtitleEngine(
 
     // Concurrency control to serialize inference calls on the same native recognizer
     private val mutex = Mutex()
+    private val releaseLock = Any()
 
     @Volatile
     private var isReleased: Boolean = false
+    private var isDecoding: Boolean = false
 
     private var backend: RecognizerBackend? = null
 
@@ -344,7 +346,7 @@ class SubtitleEngine(
         check(!isReleased) { "SubtitleEngine has already been released." }
         backend?.let { return it }
 
-        synchronized(this) {
+        synchronized(releaseLock) {
             backend?.let { return it }
             check(!isReleased) { "SubtitleEngine has already been released." }
 
@@ -466,30 +468,42 @@ class SubtitleEngine(
         // If audio is 25 seconds or less, run in a single pass directly
         if (durationMs <= 25000L) {
             return@withContext mutex.withLock {
-                check(!isReleased) { "SubtitleEngine was released while waiting for execution." }
-                val currentBackend = getOrInitBackend()
-
-                val stream = currentBackend.createStream()
+                val currentBackend = synchronized(releaseLock) {
+                    check(!isReleased) { "SubtitleEngine was released while waiting for execution." }
+                    isDecoding = true
+                    getOrInitBackend()
+                }
                 try {
-                    ensureActive()
-                    stream.acceptWaveform(wavData.samples, sampleRate)
-                    ensureActive()
-
-                    currentBackend.decode(stream)
-                    ensureActive()
-
-                    val result = currentBackend.getResult(stream)
-                    onProgress?.invoke(1.0f)
-
-                    processRecognitionResult(
-                        result = result,
-                        audioDurationMs = durationMs
-                    )
-                } finally {
+                    val stream = currentBackend.createStream()
                     try {
-                        stream.close()
-                    } catch (e: Throwable) {
-                        Log.w(TAG, "Error releasing native stream: ${e.message}")
+                        ensureActive()
+                        stream.acceptWaveform(wavData.samples, sampleRate)
+                        ensureActive()
+
+                        currentBackend.decode(stream)
+                        ensureActive()
+
+                        val result = currentBackend.getResult(stream)
+                        onProgress?.invoke(1.0f)
+
+                        processRecognitionResult(
+                            result = result,
+                            audioDurationMs = durationMs
+                        )
+                    } finally {
+                        try {
+                            stream.close()
+                        } catch (e: Throwable) {
+                            Log.w(TAG, "Error releasing native stream: ${e.message}")
+                        }
+                    }
+                } finally {
+                    val shouldCloseNow = synchronized(releaseLock) {
+                        isDecoding = false
+                        isReleased && backend != null
+                    }
+                    if (shouldCloseNow) {
+                        closeBackendSafely()
                     }
                 }
             }
@@ -522,49 +536,62 @@ class SubtitleEngine(
             val chunkDurationMs = (thisChunkSize.toLong() * 1000L) / sampleRate
 
             mutex.withLock {
-                check(!isReleased) { "SubtitleEngine was released while processing chunk." }
-                val currentBackend = getOrInitBackend()
-                val stream = currentBackend.createStream()
+                val currentBackend = synchronized(releaseLock) {
+                    check(!isReleased) { "SubtitleEngine was released while processing chunk." }
+                    isDecoding = true
+                    getOrInitBackend()
+                }
                 try {
-                    ensureActive()
-                    stream.acceptWaveform(chunkSamples, sampleRate)
-                    ensureActive()
-                    currentBackend.decode(stream)
-                    ensureActive()
-                    val result = currentBackend.getResult(stream)
+                    val stream = currentBackend.createStream()
+                    try {
+                        ensureActive()
+                        stream.acceptWaveform(chunkSamples, sampleRate)
+                        ensureActive()
+                        currentBackend.decode(stream)
+                        ensureActive()
+                        val result = currentBackend.getResult(stream)
 
-                    val chunkSubtitleResult = processRecognitionResult(
-                        result = result,
-                        audioDurationMs = chunkDurationMs
-                    )
-
-                    if (chunkSubtitleResult.fullText.isNotBlank()) {
-                        if (fullTextBuilder.isNotEmpty()) fullTextBuilder.append(" ")
-                        fullTextBuilder.append(chunkSubtitleResult.fullText)
-                    }
-
-                    for (token in chunkSubtitleResult.tokens) {
-                        allTokens.add(
-                            token.copy(
-                                startMs = token.startMs + chunkStartMs,
-                                endMs = token.endMs + chunkStartMs
-                            )
+                        val chunkSubtitleResult = processRecognitionResult(
+                            result = result,
+                            audioDurationMs = chunkDurationMs
                         )
-                    }
 
-                    for (word in chunkSubtitleResult.words) {
-                        allWords.add(
-                            word.copy(
-                                startMs = word.startMs + chunkStartMs,
-                                endMs = word.endMs + chunkStartMs
+                        if (chunkSubtitleResult.fullText.isNotBlank()) {
+                            if (fullTextBuilder.isNotEmpty()) fullTextBuilder.append(" ")
+                            fullTextBuilder.append(chunkSubtitleResult.fullText)
+                        }
+
+                        for (token in chunkSubtitleResult.tokens) {
+                            allTokens.add(
+                                token.copy(
+                                    startMs = token.startMs + chunkStartMs,
+                                    endMs = token.endMs + chunkStartMs
+                                )
                             )
-                        )
+                        }
+
+                        for (word in chunkSubtitleResult.words) {
+                            allWords.add(
+                                word.copy(
+                                    startMs = word.startMs + chunkStartMs,
+                                    endMs = word.endMs + chunkStartMs
+                                )
+                            )
+                        }
+                    } finally {
+                        try {
+                            stream.close()
+                        } catch (e: Throwable) {
+                            Log.w(TAG, "Error releasing chunk native stream: ${e.message}")
+                        }
                     }
                 } finally {
-                    try {
-                        stream.close()
-                    } catch (e: Throwable) {
-                        Log.w(TAG, "Error releasing chunk native stream: ${e.message}")
+                    val shouldCloseNow = synchronized(releaseLock) {
+                        isDecoding = false
+                        isReleased && backend != null
+                    }
+                    if (shouldCloseNow) {
+                        closeBackendSafely()
                     }
                 }
             }
@@ -795,10 +822,21 @@ class SubtitleEngine(
      * Prevents native heap memory leaks when the engine or parent ViewModel is destroyed.
      * Safe to call multiple times (idempotent).
      */
-    @Synchronized
     fun release() {
-        if (!isReleased) {
+        val canCloseImmediately = synchronized(releaseLock) {
+            if (isReleased) return
             isReleased = true
+            !isDecoding
+        }
+        if (canCloseImmediately) {
+            closeBackendSafely()
+        } else {
+            Log.i(TAG, "SubtitleEngine release deferred until active native decode finishes.")
+        }
+    }
+
+    private fun closeBackendSafely() {
+        synchronized(releaseLock) {
             try {
                 backend?.close()
                 Log.i(TAG, "SubtitleEngine native resources released successfully.")

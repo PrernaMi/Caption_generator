@@ -106,6 +106,9 @@ dependencies {
     // Google Play Billing
     implementation(libs.billing.ktx)
 
+    // Lottie Animation
+    implementation(libs.lottie.compose)
+
     // Unit Testing
     testImplementation(libs.junit)
     testImplementation(libs.json)

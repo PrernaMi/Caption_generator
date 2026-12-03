@@ -110,8 +110,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -120,9 +122,12 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -674,12 +679,13 @@ fun LiveAnimationCardPreview(
                     )
                 }
                 else -> {
-                    // NONE / Standard
                     Text(
-                        text = sampleText,
-                        color = TextAndIconWhite,
+                        text = animatedPhraseText(animType, progress, sampleText),
+                        color = animatedPhraseColor(animType, progress, TextAndIconWhite),
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp
+                        fontSize = 13.sp,
+                        letterSpacing = animatedPhraseLetterSpacing(animType, progress),
+                        modifier = animatedPhraseGraphicsModifier(animType, progress)
                     )
                 }
             }
@@ -871,7 +877,7 @@ fun EditorScreen(
             if (total > 0) {
                 playbackProgress = (current.toFloat() / total.toFloat()).coerceIn(0f, 1f)
             }
-            delay(50)
+            delay(25)
         }
     }
 
@@ -1021,7 +1027,8 @@ fun EditorScreen(
                         // Live Rendered Captions Overlay (Draggable anywhere on the video)
                         val activeSegment = project?.segments?.firstOrNull { seg ->
                             currentPositionMs in seg.startMs..seg.endMs
-                        } ?: project?.segments?.firstOrNull()
+                        } ?: project?.segments?.lastOrNull { it.startMs <= currentPositionMs }
+                            ?: project?.segments?.firstOrNull()
 
                         val style = project?.style
                         val anim = project?.animation
@@ -1053,11 +1060,22 @@ fun EditorScreen(
                         val fontSize = (style?.fontSizeSp ?: 20f).sp
 
                         if (activeSegment != null) {
+                            val isKaraokeAnim = anim?.type?.name?.startsWith("KARAOKE") == true
+                            val segDuration = (activeSegment.endMs - activeSegment.startMs).coerceAtLeast(1)
+                            val segProgress = ((currentPositionMs - activeSegment.startMs).toFloat() / segDuration).coerceIn(0f, 1f)
+                            val animType = anim?.type ?: AnimationType.NONE
+                            val outerAnimModifier = if (!isKaraokeAnim || activeSegment.words.isEmpty()) {
+                                animatedPhraseGraphicsModifier(animType, segProgress)
+                            } else {
+                                Modifier
+                            }
+
                             Box(
                                 modifier = Modifier
                                     .align(captionBoxAlignment)
                                     .offset { IntOffset(captionOffsetX.roundToInt(), captionOffsetY.roundToInt()) }
                                     .padding(bottom = 36.dp, start = 16.dp, end = 16.dp)
+                                    .then(outerAnimModifier)
                                     .clip(RoundedCornerShape(cornerRadius))
                                     .background(bgPillColor)
                                     .border(
@@ -1070,11 +1088,9 @@ fun EditorScreen(
                                             onDragStart = { isDraggingCaption = true },
                                             onDragEnd = {
                                                 isDraggingCaption = false
-                                                project?.let { p ->
-                                                    // Map vertical drag offset to verticalPositionBias (0.12f top to 0.92f bottom)
-                                                    val bias = (0.85f + (captionOffsetY / containerHeightPx)).coerceIn(0.12f, 0.92f)
-                                                    viewModel.updateCaptionStyle(p.style.copy(verticalPositionBias = bias))
-                                                }
+                                                // Map vertical drag offset to verticalPositionBias (0.12f top to 0.92f bottom)
+                                                val bias = (0.85f + (captionOffsetY / containerHeightPx)).coerceIn(0.12f, 0.92f)
+                                                viewModel.updateStyle { it.copy(verticalPositionBias = bias) }
                                             },
                                             onDragCancel = { isDraggingCaption = false }
                                         ) { change, dragAmount ->
@@ -1085,25 +1101,67 @@ fun EditorScreen(
                                     }
                                     .padding(horizontal = 12.dp, vertical = 6.dp)
                             ) {
-                                val isKaraokeAnim = anim?.type?.name?.startsWith("KARAOKE") == true
                                 if (isKaraokeAnim && activeSegment.words.isNotEmpty()) {
                                     // Karaoke Word-by-Word Highlight using unified AnnotatedString
                                     val annotatedString = buildAnnotatedString {
                                         activeSegment.words.forEachIndexed { index, word ->
                                             val isWordActive = currentPositionMs in word.startMs..word.endMs
-                                            val wordColor = if (isWordActive) {
-                                                if (anim?.type == AnimationType.KARAOKE_COLOR_SHIFT) {
+                                            val animType = anim?.type
+                                            val wordColor = when {
+                                                !isWordActive -> fontColor
+                                                animType == AnimationType.KARAOKE_COLOR_SHIFT ->
                                                     Color(android.graphics.Color.HSVToColor(floatArrayOf(((currentPositionMs / 5L) % 360f), 1f, 1f)))
-                                                } else highlightColor
-                                            } else fontColor
+                                                animType == AnimationType.KARAOKE_FLASH -> Color.White
+                                                animType == AnimationType.KARAOKE_GLOW -> Color(0xFFFFE600)
+                                                else -> highlightColor
+                                            }
 
-                                            val wordScale = if (isWordActive && anim?.type == AnimationType.KARAOKE_POP) 1.15f else 1.0f
+                                            val wordScale = when {
+                                                !isWordActive -> 1.0f
+                                                animType == AnimationType.KARAOKE_POP -> 1.18f
+                                                animType == AnimationType.KARAOKE_ZOOM_IN -> 1.24f
+                                                animType == AnimationType.KARAOKE_GLOW -> 1.10f
+                                                else -> 1.05f
+                                            }
+
+                                            val wordBg = if (isWordActive && animType == AnimationType.KARAOKE_BOX) {
+                                                highlightColor.copy(alpha = 0.35f)
+                                            } else {
+                                                Color.Unspecified
+                                            }
+
+                                            val wordDeco = if (isWordActive && animType == AnimationType.KARAOKE_UNDERLINE) {
+                                                TextDecoration.Underline
+                                            } else {
+                                                TextDecoration.None
+                                            }
+
+                                            val wordShift = when {
+                                                isWordActive && animType == AnimationType.KARAOKE_BOUNCE -> BaselineShift(0.22f)
+                                                animType == AnimationType.KARAOKE_WAVE -> {
+                                                    val phase = ((currentPositionMs / 180f) + index * 0.9f)
+                                                    BaselineShift(sin(phase) * 0.16f)
+                                                }
+                                                else -> BaselineShift.None
+                                            }
+
+                                            val wordShadow = when {
+                                                isWordActive && animType == AnimationType.KARAOKE_GLOW ->
+                                                    Shadow(color = Color(0xFFFFE600), offset = Offset.Zero, blurRadius = 18f)
+                                                isWordActive && animType == AnimationType.KARAOKE_FLASH ->
+                                                    Shadow(color = Color.White, offset = Offset.Zero, blurRadius = 20f)
+                                                else -> null
+                                            }
 
                                             withStyle(
                                                 style = SpanStyle(
                                                     color = wordColor,
+                                                    background = wordBg,
+                                                    textDecoration = wordDeco,
+                                                    baselineShift = wordShift,
+                                                    shadow = wordShadow,
                                                     fontWeight = if (isWordActive) FontWeight.Black else fontStyleWeight,
-                                                    fontSize = (fontSize.value * (if (isWordActive) 1.05f * wordScale else 1.0f)).sp,
+                                                    fontSize = (fontSize.value * wordScale).sp,
                                                     fontFamily = fontFam,
                                                     fontStyle = fontStyleAngle
                                                 )
@@ -1125,63 +1183,23 @@ fun EditorScreen(
                                         lineHeight = (fontSize.value * 1.35f).sp
                                     )
                                 } else {
-                                    // Motion / Pop / Bounce / Fade animation on Phrase Segment
-                                    val segDuration = (activeSegment.endMs - activeSegment.startMs).coerceAtLeast(1)
-                                    val segProgress = ((currentPositionMs - activeSegment.startMs).toFloat() / segDuration).coerceIn(0f, 1f)
-
-                                    val overlayModifier = Modifier.graphicsLayer {
-                                        when (anim?.type) {
-                                            AnimationType.POP_IN, AnimationType.POP_HEAVY -> {
-                                                val s = if (segProgress < 0.25f) 0.8f + (segProgress / 0.25f) * 0.25f else 1.0f
-                                                scaleX = s
-                                                scaleY = s
-                                            }
-                                            AnimationType.BOUNCE, AnimationType.BOUNCE_DOUBLE, AnimationType.TRAMPOLINE -> {
-                                                if (segProgress < 0.4f) {
-                                                    translationY = -abs(sin(segProgress * 5f * PI.toFloat())) * 14f
-                                                }
-                                            }
-                                            AnimationType.FADE_IN, AnimationType.SMOKE_DISSOLVE -> {
-                                                alpha = (segProgress / 0.2f).coerceIn(0f, 1f)
-                                            }
-                                            AnimationType.SLIDE_UP -> {
-                                                if (segProgress < 0.25f) {
-                                                    translationY = (1f - (segProgress / 0.25f)) * 30f
-                                                }
-                                            }
-                                            AnimationType.SLIDE_DOWN -> {
-                                                if (segProgress < 0.25f) {
-                                                    translationY = -(1f - (segProgress / 0.25f)) * 30f
-                                                }
-                                            }
-                                            AnimationType.PULSE -> {
-                                                val p = 1f + 0.08f * sin(segProgress * 6f * PI.toFloat())
-                                                scaleX = p
-                                                scaleY = p
-                                            }
-                                            else -> {}
-                                        }
-                                    }
-
+                                    // Motion / Pop / Bounce / Fade / 3D / Glitch animation on Phrase Segment
+                                    val animatedColor = animatedPhraseColor(animType, segProgress, fontColor)
+                                    val animatedLetterSpacing = animatedPhraseLetterSpacing(animType, segProgress)
                                     val baseSegText = if (isUppercase) activeSegment.text.uppercase() else activeSegment.text
-                                    val displayText = if (anim?.type == AnimationType.TYPEWRITER || anim?.type == AnimationType.CYBER_CURSOR) {
-                                        val len = (segProgress * (activeSegment.text.length + 1)).toInt().coerceIn(1, activeSegment.text.length)
-                                        baseSegText.take(len)
-                                    } else {
-                                        baseSegText
-                                    }
+                                    val displayText = animatedPhraseText(animType, segProgress, baseSegText)
 
                                     Text(
                                         text = displayText,
-                                        color = fontColor,
+                                        color = animatedColor,
                                         fontSize = fontSize,
                                         fontFamily = fontFam,
                                         fontWeight = fontStyleWeight,
                                         fontStyle = fontStyleAngle,
+                                        letterSpacing = animatedLetterSpacing,
                                         textAlign = captionTextAlign,
                                         softWrap = true,
-                                        lineHeight = (fontSize.value * 1.35f).sp,
-                                        modifier = overlayModifier
+                                        lineHeight = (fontSize.value * 1.35f).sp
                                     )
                                 }
                             }
@@ -1414,10 +1432,13 @@ fun EditorScreen(
                         Slider(
                             value = primaryAlphaFloat,
                             onValueChange = { newAlpha ->
-                                project?.let { p ->
-                                    val alphaByte = (newAlpha * 255).roundToInt().coerceIn(20, 255)
-                                    val updatedHex = ((alphaByte.toLong() and 0xFFL) shl 24) or (p.style.primaryColorHex and 0x00FFFFFFL)
-                                    viewModel.updateCaptionStyle(p.style.copy(primaryColorHex = updatedHex))
+                                val alphaByte = (newAlpha * 255).roundToInt().coerceIn(20, 255)
+                                val alphaMask = (alphaByte.toLong() and 0xFFL) shl 24
+                                viewModel.updateStyle { style ->
+                                    style.copy(
+                                        primaryColorHex = alphaMask or (style.primaryColorHex and 0x00FFFFFFL),
+                                        highlightColorHex = alphaMask or (style.highlightColorHex and 0x00FFFFFFL)
+                                    )
                                 }
                             },
                             valueRange = 0.05f..1.0f,
@@ -1520,9 +1541,7 @@ fun EditorScreen(
                         Slider(
                             value = currentSp,
                             onValueChange = { newSp ->
-                                project?.let { p ->
-                                    viewModel.updateCaptionStyle(p.style.copy(fontSizeSp = newSp))
-                                }
+                                viewModel.updateStyle { it.copy(fontSizeSp = newSp) }
                             },
                             valueRange = 10f..40f,
                             colors = SliderDefaults.colors(
@@ -1758,9 +1777,7 @@ fun EditorScreen(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .clickable {
-                                                    project?.let { p ->
-                                                        viewModel.updateCaptionStyle(p.style.copy(fontName = item.key))
-                                                    }
+                                                    viewModel.updateStyle { it.copy(fontName = item.key) }
                                                 },
                                             colors = CardDefaults.cardColors(
                                                 containerColor = if (isSelected) PrimaryButtonColor.copy(alpha = 0.22f) else SurfaceCardBackground
@@ -1837,17 +1854,15 @@ fun EditorScreen(
                                                         Column(
                                                             horizontalAlignment = Alignment.CenterHorizontally,
                                                             modifier = Modifier.clickable {
-                                                                project?.let { p ->
-                                                                    val safeAlpha = if (primaryAlphaInt == 0) 255L else primaryAlphaInt.toLong()
-                                                                    val newColorHex = ((safeAlpha and 0xFFL) shl 24) or (colorHex and 0x00FFFFFFL)
-                                                                    viewModel.updateCaptionStyle(p.style.copy(primaryColorHex = newColorHex))
+                                                                val safeAlpha = if (primaryAlphaInt == 0) 255L else primaryAlphaInt.toLong()
+                                                                val newColorHex = ((safeAlpha and 0xFFL) shl 24) or (colorHex and 0x00FFFFFFL)
+                                                                viewModel.updateStyle { it.copy(primaryColorHex = newColorHex) }
 
-                                                                    val hsv = FloatArray(3)
-                                                                    android.graphics.Color.colorToHSV((colorHex and 0x00FFFFFFL).toInt(), hsv)
-                                                                    customPrimaryHue = hsv[0]
-                                                                    customPrimarySat = hsv[1]
-                                                                    customPrimaryBri = hsv[2]
-                                                                }
+                                                                val hsv = FloatArray(3)
+                                                                android.graphics.Color.colorToHSV((colorHex and 0x00FFFFFFL).toInt(), hsv)
+                                                                customPrimaryHue = hsv[0]
+                                                                customPrimarySat = hsv[1]
+                                                                customPrimaryBri = hsv[2]
                                                             }
                                                         ) {
                                                             Box(
@@ -1949,9 +1964,7 @@ fun EditorScreen(
                                                         val rgbInt = android.graphics.Color.HSVToColor(floatArrayOf(newHue, customPrimarySat, customPrimaryBri))
                                                         val newRgb = rgbInt.toLong() and 0x00FFFFFFL
                                                         val newHex = ((primaryAlphaInt.toLong() and 0xFFL) shl 24) or newRgb
-                                                        project?.let { p ->
-                                                            viewModel.updateCaptionStyle(p.style.copy(primaryColorHex = newHex))
-                                                        }
+                                                        viewModel.updateStyle { it.copy(primaryColorHex = newHex) }
                                                     },
                                                     valueRange = 0f..360f,
                                                     thumb = {
@@ -1995,9 +2008,7 @@ fun EditorScreen(
                                                         val rgbInt = android.graphics.Color.HSVToColor(floatArrayOf(customPrimaryHue, customPrimarySat, newBri))
                                                         val newRgb = rgbInt.toLong() and 0x00FFFFFFL
                                                         val newHex = ((primaryAlphaInt.toLong() and 0xFFL) shl 24) or newRgb
-                                                        project?.let { p ->
-                                                            viewModel.updateCaptionStyle(p.style.copy(primaryColorHex = newHex))
-                                                        }
+                                                        viewModel.updateStyle { it.copy(primaryColorHex = newHex) }
                                                     },
                                                     valueRange = 0.1f..1f,
                                                     thumb = {
@@ -2063,17 +2074,15 @@ fun EditorScreen(
                                                         Column(
                                                             horizontalAlignment = Alignment.CenterHorizontally,
                                                             modifier = Modifier.clickable {
-                                                                project?.let { p ->
-                                                                    val safeAlpha = if (hlAlphaInt == 0) 255L else hlAlphaInt.toLong()
-                                                                    val newHlHex = ((safeAlpha and 0xFFL) shl 24) or (colorHex and 0x00FFFFFFL)
-                                                                    viewModel.updateCaptionStyle(p.style.copy(highlightColorHex = newHlHex))
+                                                                val safeAlpha = if (hlAlphaInt == 0) 255L else hlAlphaInt.toLong()
+                                                                val newHlHex = ((safeAlpha and 0xFFL) shl 24) or (colorHex and 0x00FFFFFFL)
+                                                                viewModel.updateStyle { it.copy(highlightColorHex = newHlHex) }
 
-                                                                    val hsv = FloatArray(3)
-                                                                    android.graphics.Color.colorToHSV((colorHex and 0x00FFFFFFL).toInt(), hsv)
-                                                                    customHlHue = hsv[0]
-                                                                    customHlSat = hsv[1]
-                                                                    customHlBri = hsv[2]
-                                                                }
+                                                                val hsv = FloatArray(3)
+                                                                android.graphics.Color.colorToHSV((colorHex and 0x00FFFFFFL).toInt(), hsv)
+                                                                customHlHue = hsv[0]
+                                                                customHlSat = hsv[1]
+                                                                customHlBri = hsv[2]
                                                             }
                                                         ) {
                                                             Box(
@@ -2174,9 +2183,7 @@ fun EditorScreen(
                                                         val rgbInt = android.graphics.Color.HSVToColor(floatArrayOf(newHue, customHlSat, customHlBri))
                                                         val newRgb = rgbInt.toLong() and 0x00FFFFFFL
                                                         val newHex = ((hlAlphaInt.toLong() and 0xFFL) shl 24) or newRgb
-                                                        project?.let { p ->
-                                                            viewModel.updateCaptionStyle(p.style.copy(highlightColorHex = newHex))
-                                                        }
+                                                        viewModel.updateStyle { it.copy(highlightColorHex = newHex) }
                                                     },
                                                     valueRange = 0f..360f,
                                                     thumb = {
@@ -2220,9 +2227,7 @@ fun EditorScreen(
                                                         val rgbInt = android.graphics.Color.HSVToColor(floatArrayOf(customHlHue, customHlSat, newBri))
                                                         val newRgb = rgbInt.toLong() and 0x00FFFFFFL
                                                         val newHex = ((hlAlphaInt.toLong() and 0xFFL) shl 24) or newRgb
-                                                        project?.let { p ->
-                                                            viewModel.updateCaptionStyle(p.style.copy(highlightColorHex = newHex))
-                                                        }
+                                                        viewModel.updateStyle { it.copy(highlightColorHex = newHex) }
                                                     },
                                                     valueRange = 0.1f..1f,
                                                     thumb = {
@@ -2290,10 +2295,8 @@ fun EditorScreen(
                                                     .clip(RoundedCornerShape(8.dp))
                                                     .background(if (isTransparentBg) PrimaryButtonColor else SurfaceCardBackground)
                                                     .clickable {
-                                                        project?.let { p ->
-                                                            val newBg = if (isTransparentBg) 0x9917191DL else 0x00000000L
-                                                            viewModel.updateCaptionStyle(p.style.copy(backgroundColorHex = newBg))
-                                                        }
+                                                        val newBg = if (isTransparentBg) 0x9917191DL else 0x00000000L
+                                                        viewModel.updateStyle { it.copy(backgroundColorHex = newBg) }
                                                     }
                                                     .padding(horizontal = 10.dp, vertical = 5.dp)
                                             ) {
@@ -2332,7 +2335,7 @@ fun EditorScreen(
                                                             .clip(RoundedCornerShape(8.dp))
                                                             .background(if (isLeft) PrimaryButtonColor else GlobalBackground)
                                                             .clickable {
-                                                                project?.let { p -> viewModel.updateCaptionStyle(p.style.copy(textAlign = "left")) }
+                                                                viewModel.updateStyle { it.copy(textAlign = "left") }
                                                             }
                                                             .padding(vertical = 7.dp),
                                                         contentAlignment = Alignment.Center
@@ -2351,7 +2354,7 @@ fun EditorScreen(
                                                             .clip(RoundedCornerShape(8.dp))
                                                             .background(if (isCenter) PrimaryButtonColor else GlobalBackground)
                                                             .clickable {
-                                                                project?.let { p -> viewModel.updateCaptionStyle(p.style.copy(textAlign = "center")) }
+                                                                viewModel.updateStyle { it.copy(textAlign = "center") }
                                                             }
                                                             .padding(vertical = 7.dp),
                                                         contentAlignment = Alignment.Center
@@ -2370,7 +2373,7 @@ fun EditorScreen(
                                                             .clip(RoundedCornerShape(8.dp))
                                                             .background(if (isRight) PrimaryButtonColor else GlobalBackground)
                                                             .clickable {
-                                                                project?.let { p -> viewModel.updateCaptionStyle(p.style.copy(textAlign = "right")) }
+                                                                viewModel.updateStyle { it.copy(textAlign = "right") }
                                                             }
                                                             .padding(vertical = 7.dp),
                                                         contentAlignment = Alignment.Center
@@ -2389,7 +2392,7 @@ fun EditorScreen(
                                                             .clip(RoundedCornerShape(8.dp))
                                                             .background(if (isUpper) PrimaryButtonColor else GlobalBackground)
                                                             .clickable {
-                                                                project?.let { p -> viewModel.updateCaptionStyle(p.style.copy(isUppercase = !p.style.isUppercase)) }
+                                                                viewModel.updateStyle { it.copy(isUppercase = !it.isUppercase) }
                                                             }
                                                             .padding(vertical = 7.dp),
                                                         contentAlignment = Alignment.Center
@@ -2435,11 +2438,11 @@ fun EditorScreen(
                                                 Slider(
                                                     value = if (isTransparentBg) 0f else currentBgAlpha,
                                                     onValueChange = { newAlpha ->
-                                                        project?.let { p ->
-                                                            val alphaInt = (newAlpha * 255).toInt().coerceIn(0, 255)
-                                                            val currentRgb = if (p.style.backgroundColorHex == 0L) 0x17191DL else (p.style.backgroundColorHex and 0x00FFFFFFL)
+                                                        val alphaInt = (newAlpha * 255).toInt().coerceIn(0, 255)
+                                                        viewModel.updateStyle { style ->
+                                                            val currentRgb = if (style.backgroundColorHex == 0L) 0x17191DL else (style.backgroundColorHex and 0x00FFFFFFL)
                                                             val newHex = (alphaInt.toLong() shl 24) or currentRgb
-                                                            viewModel.updateCaptionStyle(p.style.copy(backgroundColorHex = newHex))
+                                                            style.copy(backgroundColorHex = newHex)
                                                         }
                                                     },
                                                     valueRange = 0f..1f,
@@ -2483,14 +2486,12 @@ fun EditorScreen(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .clickable {
-                                                    project?.let { p ->
-                                                        viewModel.updateCaptionStyle(
-                                                            p.style.copy(
-                                                                backgroundColorHex = preset.bgHex,
-                                                                cornerRadiusDp = preset.radiusDp,
-                                                                textAlign = preset.align,
-                                                                isUppercase = preset.upper
-                                                            )
+                                                    viewModel.updateStyle {
+                                                        it.copy(
+                                                            backgroundColorHex = preset.bgHex,
+                                                            cornerRadiusDp = preset.radiusDp,
+                                                            textAlign = preset.align,
+                                                            isUppercase = preset.upper
                                                         )
                                                     }
                                                 },
@@ -2619,9 +2620,7 @@ fun EditorScreen(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .clickable {
-                                                    project?.let { p ->
-                                                        viewModel.updateCaptionAnimation(p.animation.copy(type = item.type))
-                                                    }
+                                                    viewModel.updateAnimation { it.copy(type = item.type) }
                                                 },
                                             colors = CardDefaults.cardColors(
                                                 containerColor = if (isSel) PrimaryButtonColor.copy(alpha = 0.22f) else SurfaceCardBackground
@@ -2861,6 +2860,226 @@ fun EditorScreen(
                 }
             }
         )
+    }
+}
+
+private fun animatedPhraseGraphicsModifier(animType: AnimationType, progress: Float): Modifier {
+    return Modifier.graphicsLayer {
+        when (animType) {
+            // POP & SCALE
+            AnimationType.POP_IN -> {
+                val s = if (progress < 0.25f) 0.75f + (progress / 0.25f) * 0.30f else 1.0f
+                scaleX = s; scaleY = s
+            }
+            AnimationType.POP_HEAVY -> {
+                val s = if (progress < 0.25f) 0.70f + (progress / 0.25f) * 0.42f else 1.0f
+                scaleX = s; scaleY = s
+            }
+            AnimationType.ZOOM_IN -> {
+                val s = 0.88f + 0.24f * progress
+                scaleX = s; scaleY = s
+            }
+            AnimationType.ZOOM_OUT -> {
+                val s = 1.20f - 0.22f * progress
+                scaleX = s; scaleY = s
+            }
+            AnimationType.PULSE -> {
+                val s = 1f + 0.10f * sin(progress * 4f * PI.toFloat())
+                scaleX = s; scaleY = s
+            }
+            AnimationType.RUBBER_BAND -> {
+                scaleX = 1f + 0.20f * sin(progress * 3f * PI.toFloat())
+                scaleY = 1f - 0.14f * sin(progress * 3f * PI.toFloat())
+            }
+            AnimationType.JELLO_POP -> {
+                rotationZ = sin(progress * 4f * PI.toFloat()) * 6f
+                scaleX = 1f + 0.10f * cos(progress * 4f * PI.toFloat())
+                scaleY = 1f - 0.06f * cos(progress * 4f * PI.toFloat())
+            }
+            AnimationType.TADA_POP -> {
+                val s = 1f + 0.12f * abs(sin(progress * 2f * PI.toFloat()))
+                scaleX = s; scaleY = s
+                rotationZ = sin(progress * 6f * PI.toFloat()) * 6f
+            }
+            AnimationType.SQUASH_STRETCH -> {
+                val wave = sin(progress * 3f * PI.toFloat())
+                scaleX = 1f - 0.14f * wave
+                scaleY = 1f + 0.18f * wave
+            }
+            AnimationType.POP_ROTATING -> {
+                val t = (progress / 0.35f).coerceIn(0f, 1f)
+                val s = 0.75f + 0.25f * t
+                scaleX = s; scaleY = s
+                rotationZ = (1f - t) * -12f
+            }
+
+            // BOUNCE & JUMP
+            AnimationType.BOUNCE, AnimationType.TRAMPOLINE, AnimationType.VERTICAL_LEAP -> {
+                translationY = -abs(sin(progress * 3f * PI.toFloat())) * 16f
+            }
+            AnimationType.BOUNCE_DOUBLE -> {
+                translationY = -abs(sin(progress * 5f * PI.toFloat())) * 12f
+            }
+            AnimationType.DROP_BOUNCE -> {
+                val fall = (progress * 2.5f).coerceAtMost(1f)
+                translationY = (1f - fall) * -28f - abs(sin(fall * PI.toFloat())) * 6f
+            }
+            AnimationType.SPRING_BOUNCE -> {
+                val decay = (1f - progress).coerceAtLeast(0.15f)
+                translationY = -abs(sin(progress * 6f * PI.toFloat())) * 18f * decay
+            }
+            AnimationType.FLOAT_BOUNCE -> {
+                translationY = sin(progress * 2f * PI.toFloat()) * 8f
+            }
+            AnimationType.PENDULUM_SWING -> {
+                rotationZ = sin(progress * 2f * PI.toFloat()) * 10f
+            }
+            AnimationType.HEAD_BOB -> {
+                translationY = sin(progress * 4f * PI.toFloat()) * 7f
+                rotationZ = sin(progress * 2f * PI.toFloat()) * 3f
+            }
+            AnimationType.GROUND_SLAM -> {
+                val impact = (progress * 3f).coerceAtMost(1f)
+                if (impact < 0.4f) {
+                    val s = 1.35f - (impact / 0.4f) * 0.35f
+                    scaleX = s; scaleY = s
+                } else if (impact < 0.7f) {
+                    translationX = sin(progress * 40f * PI.toFloat()) * 5f
+                }
+            }
+
+            // SLIDE & MOTION
+            AnimationType.SLIDE_UP -> {
+                val t = (progress / 0.28f).coerceIn(0f, 1f)
+                translationY = (1f - t) * 28f
+                alpha = 0.25f + 0.75f * t
+            }
+            AnimationType.SLIDE_DOWN -> {
+                val t = (progress / 0.28f).coerceIn(0f, 1f)
+                translationY = -(1f - t) * 28f
+                alpha = 0.25f + 0.75f * t
+            }
+            AnimationType.SLIDE_LEFT -> {
+                val t = (progress / 0.28f).coerceIn(0f, 1f)
+                translationX = (1f - t) * 40f
+                alpha = 0.25f + 0.75f * t
+            }
+            AnimationType.SLIDE_RIGHT -> {
+                val t = (progress / 0.28f).coerceIn(0f, 1f)
+                translationX = -(1f - t) * 40f
+                alpha = 0.25f + 0.75f * t
+            }
+            AnimationType.WIPE_RIGHT -> {
+                val t = (progress / 0.35f).coerceIn(0f, 1f)
+                scaleX = 0.2f + 0.8f * t
+                alpha = 0.3f + 0.7f * t
+            }
+            AnimationType.DIAGONAL_SLIDE -> {
+                val t = (progress / 0.30f).coerceIn(0f, 1f)
+                translationX = -(1f - t) * 32f
+                translationY = (1f - t) * 20f
+                alpha = 0.25f + 0.75f * t
+            }
+            AnimationType.SWAP_TRACK -> {
+                translationX = sin(progress * 2f * PI.toFloat()) * 18f
+            }
+            AnimationType.SPLIT_OPEN -> {
+                val t = (progress / 0.35f).coerceIn(0f, 1f)
+                scaleX = 0.65f + 0.35f * t
+                alpha = 0.3f + 0.7f * t
+            }
+            AnimationType.ROLL_IN -> {
+                val t = (progress / 0.35f).coerceIn(0f, 1f)
+                rotationZ = (1f - t) * -90f
+                translationX = (1f - t) * -36f
+                alpha = 0.25f + 0.75f * t
+            }
+            AnimationType.DRIFT_CINEMATIC -> {
+                translationX = (progress - 0.5f) * 20f
+            }
+
+            // GLOW & FADE
+            AnimationType.FADE_IN, AnimationType.SMOKE_DISSOLVE -> {
+                alpha = 0.25f + 0.75f * (progress / 0.30f).coerceIn(0f, 1f)
+            }
+            AnimationType.FADE_SCALE -> {
+                val t = (progress / 0.35f).coerceIn(0f, 1f)
+                alpha = 0.25f + 0.75f * t
+                val s = 0.85f + 0.15f * t
+                scaleX = s; scaleY = s
+            }
+            AnimationType.FLASH_STROBE -> {
+                alpha = if ((progress * 10f).toInt() % 2 == 0) 1f else 0.35f
+            }
+            AnimationType.BREATHE -> {
+                alpha = 0.55f + 0.45f * abs(sin(progress * 2f * PI.toFloat()))
+                val s = 0.96f + 0.06f * abs(sin(progress * 2f * PI.toFloat()))
+                scaleX = s; scaleY = s
+            }
+
+            // GLITCH, TECH & 3D
+            AnimationType.RGB_GLITCH, AnimationType.SHAKE_EARTHQUAKE -> {
+                if ((progress * 14f).toInt() % 3 == 0) {
+                    translationX = sin(progress * 35f * PI.toFloat()) * 7f
+                    translationY = cos(progress * 25f * PI.toFloat()) * 3f
+                }
+            }
+            AnimationType.FLIP_3D_X -> {
+                rotationX = sin(progress * 2f * PI.toFloat()) * 45f
+            }
+            AnimationType.FLIP_3D_Y -> {
+                rotationY = sin(progress * 2f * PI.toFloat()) * 45f
+            }
+            AnimationType.SWING_3D -> {
+                rotationY = sin(progress * 2f * PI.toFloat()) * 35f
+                rotationZ = cos(progress * 2f * PI.toFloat()) * 4f
+            }
+            else -> {}
+        }
+    }
+}
+
+private fun animatedPhraseColor(animType: AnimationType, progress: Float, baseColor: Color): Color {
+    return when (animType) {
+        AnimationType.NEON_PULSE -> if ((progress * 4f).toInt() % 2 == 0) PrimaryButtonColor else Color(0xFFFF007F)
+        AnimationType.COLOR_CYCLE -> Color(android.graphics.Color.HSVToColor(floatArrayOf((progress * 360f) % 360f, 0.85f, 1f)))
+        AnimationType.SHIMMER_SWEEP -> if ((progress * 5f).toInt() % 2 == 0) Color(0xFFFFD700) else baseColor
+        AnimationType.FIRE_GLOW -> if ((progress * 6f).toInt() % 2 == 0) Color(0xFFFF6D00) else Color(0xFFFFAB00)
+        AnimationType.CYAN_ELECTRIC -> if ((progress * 6f).toInt() % 2 == 0) Color(0xFF00E5FF) else Color.White
+        AnimationType.CYBER_CURSOR -> Color(0xFF00FF66)
+        AnimationType.TADA_POP -> Color(0xFFFFD700)
+        AnimationType.RGB_GLITCH -> if ((progress * 14f).toInt() % 3 == 0) Color(0xFFFF0055) else baseColor
+        else -> baseColor
+    }
+}
+
+private fun animatedPhraseLetterSpacing(animType: AnimationType, progress: Float): TextUnit {
+    return when (animType) {
+        AnimationType.LETTER_EXPAND -> (0.5f + 3.5f * abs(sin(progress * PI.toFloat()))).sp
+        AnimationType.SPLIT_OPEN -> (0.5f + 2.5f * (progress / 0.35f).coerceIn(0f, 1f)).sp
+        else -> TextUnit.Unspecified
+    }
+}
+
+private fun animatedPhraseText(animType: AnimationType, progress: Float, baseText: String): String {
+    if (baseText.isEmpty()) return baseText
+    return when (animType) {
+        AnimationType.TYPEWRITER -> {
+            val len = (progress * (baseText.length + 2)).toInt().coerceIn(1, baseText.length)
+            val cursor = if ((progress * 8f).toInt() % 2 == 0) "_" else ""
+            baseText.take(len) + cursor
+        }
+        AnimationType.CYBER_CURSOR -> {
+            val len = (progress * (baseText.length + 2)).toInt().coerceIn(1, baseText.length)
+            val cursor = if ((progress * 8f).toInt() % 2 == 0) "█" else ""
+            baseText.take(len) + cursor
+        }
+        AnimationType.MATRIX_REVEAL -> {
+            val revealed = (progress * (baseText.length + 2)).toInt().coerceIn(1, baseText.length)
+            if (revealed >= baseText.length) baseText
+            else baseText.take(revealed) + "#".repeat((baseText.length - revealed).coerceAtMost(3))
+        }
+        else -> baseText
     }
 }
 

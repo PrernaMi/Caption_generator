@@ -1,16 +1,24 @@
 package com.example.offlinecaption.features.recognition
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -54,11 +62,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.LottieConstants
+import com.airbnb.lottie.compose.rememberLottieComposition
+import com.example.offlinecaption.R
 import com.example.offlinecaption.core.theme.GlobalBackground
 import com.example.offlinecaption.core.theme.PrimaryButtonColor
 import com.example.offlinecaption.core.theme.SurfaceCardBackground
@@ -149,10 +165,7 @@ fun GenerationProgressScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Box(
-                                modifier = Modifier
-                                    .size(72.dp)
-                                    .clip(CircleShape)
-                                    .background(PrimaryButtonColor.copy(alpha = 0.15f)),
+                                modifier = Modifier.size(72.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 when {
@@ -168,11 +181,16 @@ fun GenerationProgressScreen(
                                         tint = Color(0xFFE57373),
                                         modifier = Modifier.size(44.dp)
                                     )
-                                    else -> CircularProgressIndicator(
-                                        color = PrimaryButtonColor,
-                                        strokeWidth = 3.dp,
-                                        modifier = Modifier.size(44.dp)
-                                    )
+                                    else -> {
+                                        val composition by rememberLottieComposition(
+                                            LottieCompositionSpec.RawRes(R.raw.loading)
+                                        )
+                                        LottieAnimation(
+                                            composition = composition,
+                                            iterations = LottieConstants.IterateForever,
+                                            modifier = Modifier.size(72.dp)
+                                        )
+                                    }
                                 }
                             }
 
@@ -206,22 +224,78 @@ fun GenerationProgressScreen(
                             )
 
                             if (!uiState.isError) {
-                                Spacer(modifier = Modifier.height(16.dp))
-                                LinearProgressIndicator(
-                                    progress = { animatedProgress },
+                                Spacer(modifier = Modifier.height(18.dp))
+                                val percentInt = (animatedProgress * 100).toInt().coerceIn(0, 100)
+                                val shimmerTransition = rememberInfiniteTransition(label = "progressShimmer")
+                                val shimmerAlpha by shimmerTransition.animateFloat(
+                                    initialValue = 0.78f,
+                                    targetValue = 1.0f,
+                                    animationSpec = infiniteRepeatable(
+                                        animation = tween(durationMillis = 900, easing = LinearEasing),
+                                        repeatMode = RepeatMode.Reverse
+                                    ),
+                                    label = "shimmerAlpha"
+                                )
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = if (uiState.isComplete) "Completed" else "Overall Progress",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                                        color = TextAndIconWhite.copy(alpha = 0.65f)
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(PrimaryButtonColor.copy(alpha = 0.18f))
+                                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            text = "$percentInt%",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = Color(0xFF7FB2FF)
+                                        )
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(6.dp)
-                                        .clip(RoundedCornerShape(3.dp)),
-                                    color = PrimaryButtonColor,
-                                    trackColor = GlobalBackground
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = "${(animatedProgress * 100).toInt()}%",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = TextAndIconWhite.copy(alpha = 0.5f)
-                                )
+                                        .height(10.dp)
+                                        .clip(RoundedCornerShape(5.dp))
+                                        .background(GlobalBackground)
+                                        .border(
+                                            width = 0.5.dp,
+                                            color = TextAndIconWhite.copy(alpha = 0.08f),
+                                            shape = RoundedCornerShape(5.dp)
+                                        )
+                                ) {
+                                    val fraction = animatedProgress.coerceIn(0.02f, 1f)
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth(fraction)
+                                            .fillMaxHeight()
+                                            .clip(RoundedCornerShape(5.dp))
+                                            .background(
+                                                brush = Brush.horizontalGradient(
+                                                    colors = if (uiState.isComplete) {
+                                                        listOf(PrimaryButtonColor, Color(0xFF00E676))
+                                                    } else {
+                                                        listOf(
+                                                            PrimaryButtonColor.copy(alpha = shimmerAlpha),
+                                                            Color(0xFF4F8BFF),
+                                                            Color(0xFF00E5FF)
+                                                        )
+                                                    }
+                                                )
+                                            )
+                                    )
+                                }
                             }
                         }
                     }
@@ -409,28 +483,29 @@ private fun PipelineStageRow(
                 .clip(CircleShape)
                 .background(
                     when {
-                        isComplete -> PrimaryButtonColor.copy(alpha = 0.2f)
+                        isComplete -> Color.Transparent
                         isInProgress -> PrimaryButtonColor.copy(alpha = 0.12f)
                         else -> SurfaceCardBackground
                     }
                 ),
             contentAlignment = Alignment.Center
         ) {
-            if (isInProgress) {
-                CircularProgressIndicator(
+            when {
+                isInProgress -> CircularProgressIndicator(
                     color = PrimaryButtonColor,
                     strokeWidth = 2.dp,
                     modifier = Modifier.size(20.dp)
                 )
-            } else {
-                Icon(
-                    imageVector = if (isComplete) Icons.Outlined.Check else icon,
+                isComplete -> Image(
+                    painter = painterResource(id = R.drawable.check_mark),
                     contentDescription = null,
-                    tint = when {
-                        isComplete -> PrimaryButtonColor
-                        isInProgress -> PrimaryButtonColor
-                        else -> TextAndIconWhite.copy(alpha = 0.35f)
-                    },
+                    modifier = Modifier.size(26.dp),
+                    contentScale = ContentScale.Fit
+                )
+                else -> Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = TextAndIconWhite.copy(alpha = 0.35f),
                     modifier = Modifier.size(18.dp)
                 )
             }

@@ -22,14 +22,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -49,8 +45,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.offlinecaption.R
 import com.example.offlinecaption.core.theme.VnBackground
-import com.example.offlinecaption.core.theme.VnCyanAccent
-import com.example.offlinecaption.core.theme.VnError
 import com.example.offlinecaption.core.theme.VnSurface
 import com.example.offlinecaption.core.theme.VnSurfaceElevated
 import com.example.offlinecaption.core.theme.VnSurfaceVariant
@@ -206,11 +200,11 @@ fun VideoPickerScreen(
                                         .background(VnSurfaceElevated),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Movie,
+                                    Image(
+                                        painter = painterResource(id = R.drawable.footage),
                                         contentDescription = null,
-                                        tint = VnCyanAccent,
-                                        modifier = Modifier.size(24.dp)
+                                        modifier = Modifier.size(28.dp),
+                                        contentScale = ContentScale.Fit
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(12.dp))
@@ -234,10 +228,11 @@ fun VideoPickerScreen(
                                 onClick = { onDeleteProject(project.id) },
                                 modifier = Modifier.size(48.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.DeleteOutline,
+                                Image(
+                                    painter = painterResource(id = R.drawable.delete),
                                     contentDescription = "Delete",
-                                    tint = VnError.copy(alpha = 0.8f)
+                                    modifier = Modifier.size(22.dp),
+                                    contentScale = ContentScale.Fit
                                 )
                             }
                         }

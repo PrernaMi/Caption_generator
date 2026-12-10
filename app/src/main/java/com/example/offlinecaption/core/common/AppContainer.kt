@@ -54,7 +54,7 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
     }
 
     override val projectRepository: ProjectRepository by lazy {
-        LocalProjectRepository(projectDao)
+        LocalProjectRepository(projectDao, com.example.offlinecaption.core.files.ProjectVideoStore(context))
     }
 
     override val modelRepository: ModelRepository by lazy {
@@ -94,6 +94,6 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
     }
 
     override val videoExporter: com.example.offlinecaption.media.rendering.VideoExporter by lazy {
-        com.example.offlinecaption.media.rendering.FfmpegVideoExporter(context)
+        com.example.offlinecaption.media.rendering.TransformerVideoExporter(context)
     }
 }

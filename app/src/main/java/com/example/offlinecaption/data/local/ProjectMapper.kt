@@ -132,6 +132,7 @@ object ProjectMapper {
             put("cornerRadiusDp", style.cornerRadiusDp.toDouble())
             put("boxBorderColorHex", style.boxBorderColorHex)
             put("verticalPositionBias", style.verticalPositionBias.toDouble())
+            put("horizontalOffsetFraction", style.horizontalOffsetFraction.toDouble())
             put("isUppercase", style.isUppercase)
             put("maxLines", style.maxLines)
             put("textAlign", style.textAlign)
@@ -155,6 +156,7 @@ object ProjectMapper {
                 cornerRadiusDp = obj.optDouble("cornerRadiusDp", 8.0).toFloat(),
                 boxBorderColorHex = obj.optLong("boxBorderColorHex", 0L),
                 verticalPositionBias = obj.optDouble("verticalPositionBias", 0.85).toFloat(),
+                horizontalOffsetFraction = obj.optDouble("horizontalOffsetFraction", 0.0).toFloat(),
                 isUppercase = obj.optBoolean("isUppercase", false),
                 maxLines = obj.optInt("maxLines", 2),
                 textAlign = obj.optString("textAlign", "center")

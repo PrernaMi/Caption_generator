@@ -175,6 +175,10 @@ class SubtitleEngine(
         private const val DEFAULT_SAMPLE_RATE = 16000
         private const val DEFAULT_FEATURE_DIM = 80
         private const val DEFAULT_TOKEN_DURATION_MS = 250L
+        private const val TARGET_CHUNK_SECONDS = 10
+        private const val MIN_CUT_SECONDS = 8
+        private const val MAX_CUT_SECONDS = 12
+        private const val MAX_CHUNK_SECONDS = 13
 
         val SUPPORTED_WHISPER_LANGUAGES = setOf(
             "en", "hi", "zh", "de", "es", "ru", "ko", "fr", "ja", "pt", "tr", "pl",
@@ -465,8 +469,8 @@ class SubtitleEngine(
         val sampleRate = wavData.sampleRate
         val durationMs = wavData.durationMs
 
-        // If audio is 25 seconds or less, run in a single pass directly
-        if (durationMs <= 25000L) {
+        // Short audio runs in a single pass
+        if (durationMs <= MAX_CHUNK_SECONDS * 1000L) {
             return@withContext mutex.withLock {
                 val currentBackend = synchronized(releaseLock) {
                     check(!isReleased) { "SubtitleEngine was released while waiting for execution." }
@@ -509,24 +513,24 @@ class SubtitleEngine(
             }
         }
 
-        // For long audio (> 25s, e.g. 1 min, 3 min, 10 min+):
-        // Intelligent Chunked Inference to prevent high quadratic memory allocation and native crashes.
+        // Longer audio is cut at pauses into chunks of about 10 seconds. With 20 second chunks the
+        // model silently dropped several seconds of speech at the start of a chunk.
         val allWords = mutableListOf<WordTimestamp>()
         val allTokens = mutableListOf<WordTimestamp>()
         val fullTextBuilder = StringBuilder()
 
         var currentSampleOffset = 0
-        val targetChunkSamples = 20 * sampleRate // 20 seconds per chunk
+        val targetChunkSamples = TARGET_CHUNK_SECONDS * sampleRate
 
         while (currentSampleOffset < totalSamples) {
             ensureActive()
             val remainingSamples = totalSamples - currentSampleOffset
             var thisChunkSize = minOf(targetChunkSamples, remainingSamples)
 
-            // If remaining audio is longer than 25 seconds, cut at a natural silence point
-            if (remainingSamples > (25 * sampleRate)) {
-                val searchStart = currentSampleOffset + (17 * sampleRate)
-                val searchEnd = minOf(currentSampleOffset + (23 * sampleRate), totalSamples)
+            // If more than one chunk remains, cut at a natural silence point
+            if (remainingSamples > (MAX_CHUNK_SECONDS * sampleRate)) {
+                val searchStart = currentSampleOffset + (MIN_CUT_SECONDS * sampleRate)
+                val searchEnd = minOf(currentSampleOffset + (MAX_CUT_SECONDS * sampleRate), totalSamples)
                 val silenceCutPoint = findSilencePoint(wavData.samples, searchStart, searchEnd, sampleRate)
                 thisChunkSize = silenceCutPoint - currentSampleOffset
             }

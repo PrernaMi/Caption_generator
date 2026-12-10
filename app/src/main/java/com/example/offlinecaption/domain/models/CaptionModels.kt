@@ -30,6 +30,8 @@ data class CaptionStyle(
     val cornerRadiusDp: Float = 8f,
     val boxBorderColorHex: Long = 0L,
     val verticalPositionBias: Float = 0.85f,
+    /** Sideways drag from the aligned position, as a fraction of the video width. */
+    val horizontalOffsetFraction: Float = 0f,
     val isUppercase: Boolean = false,
     val maxLines: Int = 2,
     val textAlign: String = "center"

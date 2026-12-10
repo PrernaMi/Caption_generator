@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.offlinecaption.domain.models.CaptionAnimation
 import com.example.offlinecaption.domain.models.CaptionSegment
 import com.example.offlinecaption.domain.models.CaptionStyle
+import com.example.offlinecaption.domain.models.RecognizedWord
 import com.example.offlinecaption.domain.models.VideoProject
 import com.example.offlinecaption.domain.repositories.ProjectRepository
 import kotlinx.coroutines.Job
@@ -61,12 +62,27 @@ class EditorViewModel(
         val current = _uiState.value.project ?: return
         val updatedSegments = current.segments.map { segment ->
             if (segment.id == segmentId) {
-                segment.copy(text = newText)
+                segment.copy(text = newText, words = retimedWords(segment, newText))
             } else {
                 segment
             }
         }
         persistProjectUpdate(current.copy(segments = updatedSegments, modifiedAtEpochMs = System.currentTimeMillis()))
+    }
+
+    /** Keeps each word's timing when the word count is unchanged, otherwise shares out the time. */
+    private fun retimedWords(segment: CaptionSegment, newText: String): List<RecognizedWord> {
+        val texts = newText.split(Regex("\\s+")).filter { it.isNotBlank() }
+        if (texts.size == segment.words.size) {
+            return segment.words.zip(texts) { word, text -> word.copy(text = text) }
+        }
+        if (texts.isEmpty()) return emptyList()
+        val perWord = (segment.endMs - segment.startMs).coerceAtLeast(1) / texts.size
+        return texts.mapIndexed { index, text ->
+            val start = segment.startMs + index * perWord
+            val end = if (index == texts.lastIndex) segment.endMs else start + perWord
+            RecognizedWord(id = "${segment.id}_$index", text = text, startMs = start, endMs = end)
+        }
     }
 
     fun updateProjectName(newName: String) {

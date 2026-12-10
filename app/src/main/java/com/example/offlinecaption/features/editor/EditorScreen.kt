@@ -19,6 +19,7 @@ import kotlin.math.cos
 import kotlin.math.abs
 import kotlin.math.PI
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -108,10 +109,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
@@ -144,6 +147,7 @@ import kotlin.math.roundToInt
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
@@ -159,7 +163,8 @@ import com.example.offlinecaption.domain.models.CaptionSegment
 import com.example.offlinecaption.domain.models.ExportConfiguration
 import com.example.offlinecaption.domain.models.ExportResolution
 import com.example.offlinecaption.domain.models.RecognizedWord
-import com.example.offlinecaption.media.rendering.FfmpegVideoExporter
+import com.example.offlinecaption.media.rendering.CaptionRenderer
+import com.example.offlinecaption.media.rendering.TransformerVideoExporter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -767,8 +772,8 @@ fun EditorScreen(
     var selectedStyleSubTab by remember { mutableIntStateOf(0) }
 
     // Finger draggable caption position offset state
-    var captionOffsetX by remember { mutableFloatStateOf(0f) }
-    var captionOffsetY by remember { mutableFloatStateOf(0f) }
+    val captionRenderer = remember { CaptionRenderer(context.applicationContext) }
+    var draggedStyle by remember { mutableStateOf<CaptionStyle?>(null) }
     var isDraggingCaption by remember { mutableStateOf(false) }
 
     // Caption editing dialog state
@@ -811,6 +816,7 @@ fun EditorScreen(
     }
 
     var isPlaying by remember { mutableStateOf(false) }
+    var videoAspect by remember { mutableFloatStateOf(9f / 16f) }
     var currentPositionMs by remember { mutableLongStateOf(0L) }
     var videoDurationMs by remember { mutableLongStateOf(10000L) }
     var playbackProgress by remember { mutableFloatStateOf(0f) }
@@ -831,6 +837,12 @@ fun EditorScreen(
     // Player state listener
     DisposableEffect(exoPlayer) {
         val listener = object : Player.Listener {
+            override fun onVideoSizeChanged(videoSize: VideoSize) {
+                if (videoSize.width > 0 && videoSize.height > 0) {
+                    videoAspect = videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height
+                }
+            }
+
             override fun onIsPlayingChanged(playing: Boolean) {
                 isPlaying = playing
             }
@@ -970,7 +982,7 @@ fun EditorScreen(
                                 isExporting = true
                                 exportErrorMessage = null
                                 coroutineScope.launch {
-                                    val exporter = FfmpegVideoExporter(context)
+                                    val exporter = TransformerVideoExporter(context)
                                     val result = exporter.exportVideoWithSubtitles(
                                         config = ExportConfiguration(
                                             projectId = project.id,
@@ -1040,8 +1052,7 @@ fun EditorScreen(
             ) {
                 Card(
                     modifier = Modifier
-                        .fillMaxHeight()
-                        .aspectRatio(9f / 16f, matchHeightConstraintsFirst = true)
+                        .aspectRatio(videoAspect, matchHeightConstraintsFirst = videoAspect < 1f)
                         .clip(RoundedCornerShape(16.dp)),
                     colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -1075,211 +1086,65 @@ fun EditorScreen(
                             modifier = Modifier.fillMaxSize()
                         )
 
-                        // Live Rendered Captions Overlay (Draggable anywhere on the video)
-                        val activeSegment = project?.segments?.firstOrNull { seg ->
-                            currentPositionMs in seg.startMs..seg.endMs
-                        } ?: project?.segments?.lastOrNull { it.startMs <= currentPositionMs }
-                            ?: project?.segments?.firstOrNull()
-
-                        val style = project?.style
-                        val anim = project?.animation
-                        val currentFontItem = fontsList.firstOrNull { it.key.equals(style?.fontName, ignoreCase = true) } ?: fontsList.first()
-                        val fontFam = currentFontItem.family
-                        val fontStyleWeight = currentFontItem.weight
-                        val fontStyleAngle = currentFontItem.style
-                        val fontColor = Color(style?.primaryColorHex ?: 0xFFFFFFFF)
-                        val highlightColor = Color(style?.highlightColorHex ?: 0xFF00E5FF)
-                        val rawBgColor = style?.backgroundColorHex ?: 0x9917191DL
-                        val isBgTransparent = rawBgColor == 0L || (rawBgColor and 0xFF000000L) == 0L
-                        val bgPillColor = if (isBgTransparent) Color.Transparent else Color(rawBgColor)
-                        val cornerRadius = (style?.cornerRadiusDp ?: 8f).dp
-                        val boxBorderHex = style?.boxBorderColorHex ?: 0L
-                        val hasBoxBorder = boxBorderHex != 0L && ((boxBorderHex ushr 24) and 0xFFL) > 0L
-                        val isUppercase = style?.isUppercase ?: false
-                        val textAlignMode = style?.textAlign ?: "center"
-
-                        val captionTextAlign = when (textAlignMode.lowercase()) {
-                            "left" -> TextAlign.Left
-                            "right" -> TextAlign.Right
-                            else -> TextAlign.Center
-                        }
-
-                        val captionBoxAlignment = when (textAlignMode.lowercase()) {
-                            "left" -> Alignment.BottomStart
-                            "right" -> Alignment.BottomEnd
-                            else -> Alignment.BottomCenter
-                        }
-
-                        val fontSize = (style?.fontSizeSp ?: 20f).sp
-
-                        if (activeSegment != null) {
-                            val isKaraokeAnim = anim?.type?.name?.startsWith("KARAOKE") == true
-                            val segDuration = (activeSegment.endMs - activeSegment.startMs).coerceAtLeast(1)
-                            val segProgress = ((currentPositionMs - activeSegment.startMs).toFloat() / segDuration).coerceIn(0f, 1f)
-                            val animType = anim?.type ?: AnimationType.NONE
-                            val effectiveWords = remember(activeSegment.id, activeSegment.text, activeSegment.words) {
-                                if (activeSegment.words.isNotEmpty()) {
-                                    activeSegment.words
-                                } else {
-                                    val split = activeSegment.text.split("\\s+".toRegex()).filter { it.isNotBlank() }
-                                    if (split.isEmpty()) emptyList()
-                                    else {
-                                        val perWord = segDuration / split.size
-                                        split.mapIndexed { idx, w ->
-                                            val s = activeSegment.startMs + idx * perWord
-                                            val e = if (idx == split.lastIndex) activeSegment.endMs else (s + perWord)
-                                            RecognizedWord(id = "${activeSegment.id}_$idx", text = w, startMs = s, endMs = e)
-                                        }
-                                    }
-                                }
-                            }
-                            val outerAnimModifier = if (!isKaraokeAnim || effectiveWords.isEmpty()) {
-                                animatedPhraseGraphicsModifier(animType, segProgress)
-                            } else {
-                                Modifier
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .align(captionBoxAlignment)
-                                    .offset { IntOffset(captionOffsetX.roundToInt(), captionOffsetY.roundToInt()) }
-                                    .padding(bottom = 36.dp, start = 16.dp, end = 16.dp)
-                                    .then(outerAnimModifier)
-                                    .clip(RoundedCornerShape(cornerRadius))
-                                    .background(bgPillColor)
-                                    .border(
-                                        width = when {
-                                            isDraggingCaption -> 1.5.dp
-                                            hasBoxBorder -> 1.5.dp
-                                            else -> 0.dp
+                        // Captions, drawn by the same renderer the export uses (draggable)
+                        val shownProject by rememberUpdatedState(project)
+                        val shownPositionMs by rememberUpdatedState(currentPositionMs)
+                        Canvas(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .pointerInput(Unit) {
+                                    var grabbed = false
+                                    detectDragGestures(
+                                        onDragStart = { touch ->
+                                            val current = shownProject
+                                            grabbed = current != null && captionRenderer
+                                                .bounds(current, shownPositionMs, size.width.toFloat(), size.height.toFloat())
+                                                ?.contains(touch.x, touch.y) == true
+                                            if (grabbed && current != null) {
+                                                draggedStyle = current.style
+                                                isDraggingCaption = true
+                                            }
                                         },
-                                        color = when {
-                                            isDraggingCaption -> PrimaryButtonColor
-                                            hasBoxBorder -> Color(boxBorderHex)
-                                            else -> Color.Transparent
-                                        },
-                                        shape = RoundedCornerShape(cornerRadius)
-                                    )
-                                    .pointerInput(Unit) {
-                                        detectDragGestures(
-                                            onDragStart = { isDraggingCaption = true },
-                                            onDragEnd = {
-                                                isDraggingCaption = false
-                                                // Map vertical drag offset to verticalPositionBias (0.12f top to 0.92f bottom)
-                                                val bias = (0.85f + (captionOffsetY / containerHeightPx)).coerceIn(0.12f, 0.92f)
-                                                viewModel.updateStyle { it.copy(verticalPositionBias = bias) }
-                                            },
-                                            onDragCancel = { isDraggingCaption = false }
-                                        ) { change, dragAmount ->
-                                            change.consume()
-                                            captionOffsetX = (captionOffsetX + dragAmount.x).coerceIn(-maxDragX, maxDragX)
-                                            captionOffsetY = (captionOffsetY + dragAmount.y).coerceIn(-maxDragUpY, maxDragDownY)
-                                        }
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 6.dp)
-                            ) {
-                                if (isKaraokeAnim && effectiveWords.isNotEmpty()) {
-                                    // Karaoke Word-by-Word Highlight using unified AnnotatedString
-                                    val annotatedString = buildAnnotatedString {
-                                        effectiveWords.forEachIndexed { index, word ->
-                                            val isWordActive = currentPositionMs in word.startMs..word.endMs
-                                            val animType = anim?.type
-                                            val wordColor = when {
-                                                !isWordActive -> fontColor
-                                                animType == AnimationType.KARAOKE_COLOR_SHIFT ->
-                                                    Color(android.graphics.Color.HSVToColor(floatArrayOf(((currentPositionMs / 5L) % 360f), 1f, 1f)))
-                                                animType == AnimationType.KARAOKE_FLASH -> Color.White
-                                                animType == AnimationType.KARAOKE_GLOW -> Color(0xFFFFE600)
-                                                else -> highlightColor
-                                            }
-
-                                            val wordScale = when {
-                                                !isWordActive -> 1.0f
-                                                animType == AnimationType.KARAOKE_POP -> 1.18f
-                                                animType == AnimationType.KARAOKE_ZOOM_IN -> 1.24f
-                                                animType == AnimationType.KARAOKE_GLOW -> 1.10f
-                                                else -> 1.05f
-                                            }
-
-                                            val wordBg = if (isWordActive && animType == AnimationType.KARAOKE_BOX) {
-                                                highlightColor.copy(alpha = 0.35f)
-                                            } else {
-                                                Color.Unspecified
-                                            }
-
-                                            val wordDeco = if (isWordActive && animType == AnimationType.KARAOKE_UNDERLINE) {
-                                                TextDecoration.Underline
-                                            } else {
-                                                TextDecoration.None
-                                            }
-
-                                            val wordShift = when {
-                                                isWordActive && animType == AnimationType.KARAOKE_BOUNCE -> BaselineShift(0.22f)
-                                                animType == AnimationType.KARAOKE_WAVE -> {
-                                                    val phase = ((currentPositionMs / 180f) + index * 0.9f)
-                                                    BaselineShift(sin(phase) * 0.16f)
+                                        onDragEnd = {
+                                            draggedStyle?.let { moved ->
+                                                viewModel.updateStyle {
+                                                    it.copy(
+                                                        verticalPositionBias = moved.verticalPositionBias,
+                                                        horizontalOffsetFraction = moved.horizontalOffsetFraction
+                                                    )
                                                 }
-                                                else -> BaselineShift.None
                                             }
-
-                                            val wordShadow = when {
-                                                isWordActive && animType == AnimationType.KARAOKE_GLOW ->
-                                                    Shadow(color = Color(0xFFFFE600), offset = Offset.Zero, blurRadius = 18f)
-                                                isWordActive && animType == AnimationType.KARAOKE_FLASH ->
-                                                    Shadow(color = Color.White, offset = Offset.Zero, blurRadius = 20f)
-                                                else -> null
-                                            }
-
-                                            withStyle(
-                                                style = SpanStyle(
-                                                    color = wordColor,
-                                                    background = wordBg,
-                                                    textDecoration = wordDeco,
-                                                    baselineShift = wordShift,
-                                                    shadow = wordShadow,
-                                                    fontWeight = if (isWordActive) FontWeight.Black else fontStyleWeight,
-                                                    fontSize = (fontSize.value * wordScale).sp,
-                                                    fontFamily = fontFam,
-                                                    fontStyle = fontStyleAngle
-                                                )
-                                            ) {
-                                                append(if (isUppercase) word.text.uppercase() else word.text)
-                                            }
-                                            if (index < effectiveWords.size - 1) {
-                                                append(" ")
-                                            }
+                                            draggedStyle = null
+                                            isDraggingCaption = false
+                                        },
+                                        onDragCancel = {
+                                            draggedStyle = null
+                                            isDraggingCaption = false
+                                        }
+                                    ) { change, dragAmount ->
+                                        val moving = draggedStyle
+                                        if (grabbed && moving != null) {
+                                            change.consume()
+                                            draggedStyle = moving.copy(
+                                                horizontalOffsetFraction = (moving.horizontalOffsetFraction + dragAmount.x / size.width)
+                                                    .coerceIn(-0.4f, 0.4f),
+                                                verticalPositionBias = (moving.verticalPositionBias + dragAmount.y / size.height)
+                                                    .coerceIn(0.12f, 0.92f)
+                                            )
                                         }
                                     }
-
-                                    Text(
-                                        text = annotatedString,
-                                        fontSize = fontSize,
-                                        fontFamily = fontFam,
-                                        textAlign = captionTextAlign,
-                                        softWrap = true,
-                                        lineHeight = (fontSize.value * 1.35f).sp
-                                    )
-                                } else {
-                                    // Motion / Pop / Bounce / Fade / 3D / Glitch animation on Phrase Segment
-                                    val animatedColor = animatedPhraseColor(animType, segProgress, fontColor)
-                                    val animatedLetterSpacing = animatedPhraseLetterSpacing(animType, segProgress)
-                                    val baseSegText = if (isUppercase) activeSegment.text.uppercase() else activeSegment.text
-                                    val displayText = animatedPhraseText(animType, segProgress, baseSegText)
-
-                                    Text(
-                                        text = displayText,
-                                        color = animatedColor,
-                                        fontSize = fontSize,
-                                        fontFamily = fontFam,
-                                        fontWeight = fontStyleWeight,
-                                        fontStyle = fontStyleAngle,
-                                        letterSpacing = animatedLetterSpacing,
-                                        textAlign = captionTextAlign,
-                                        softWrap = true,
-                                        lineHeight = (fontSize.value * 1.35f).sp
-                                    )
                                 }
-                            }
+                        ) {
+                            val current = project ?: return@Canvas
+                            val shown = draggedStyle?.let { current.copy(style = it) } ?: current
+                            captionRenderer.draw(
+                                canvas = drawContext.canvas.nativeCanvas,
+                                width = size.width,
+                                height = size.height,
+                                project = shown,
+                                positionMs = currentPositionMs,
+                                dragging = isDraggingCaption
+                            )
                         }
 
                         // Play/Pause Center Button

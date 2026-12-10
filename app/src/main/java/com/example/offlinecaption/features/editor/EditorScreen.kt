@@ -4,6 +4,7 @@ import android.content.Intent
 import android.graphics.Typeface
 import android.net.Uri
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloat
@@ -163,6 +164,7 @@ import com.example.offlinecaption.domain.models.CaptionSegment
 import com.example.offlinecaption.domain.models.ExportConfiguration
 import com.example.offlinecaption.domain.models.ExportResolution
 import com.example.offlinecaption.domain.models.RecognizedWord
+import com.example.offlinecaption.media.rendering.CaptionFileSaver
 import com.example.offlinecaption.media.rendering.CaptionRenderer
 import com.example.offlinecaption.media.rendering.TransformerVideoExporter
 import kotlinx.coroutines.delay
@@ -1551,6 +1553,29 @@ fun EditorScreen(
                                             .padding(horizontal = 16.dp, vertical = 8.dp),
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
+                                        item {
+                                            Button(
+                                                onClick = {
+                                                    coroutineScope.launch {
+                                                        val message = CaptionFileSaver
+                                                            .save(context, project?.name.orEmpty(), segments)
+                                                            .fold(
+                                                                onSuccess = { "Captions saved to $it" },
+                                                                onFailure = { "Could not save captions. Please try again." }
+                                                            )
+                                                        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                                                    }
+                                                },
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = PrimaryButtonColor,
+                                                    contentColor = TextAndIconWhite
+                                                ),
+                                                shape = RoundedCornerShape(10.dp),
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) {
+                                                Text("Download Captions (.srt)", fontWeight = FontWeight.Bold)
+                                            }
+                                        }
                                         items(segments, key = { it.id }) { segment ->
                                             val isPlayingSegment = currentPositionMs in segment.startMs..segment.endMs
                                             Card(

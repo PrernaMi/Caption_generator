@@ -41,10 +41,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.offlinecaption.R
 
-private val TileTop = Color(0xFF3A3D45)
-private val TileBottom = Color(0xFF23252B)
-private val ChipBackground = Color(0xFF313339)
-private val Accent = Color(0xFF2A5ED0)
+internal val TileTop = Color(0xFF3A3D45)
+internal val TileBottom = Color(0xFF23252B)
+internal val ChipBackground = Color(0xFF313339)
+internal val Accent = Color(0xFF2A5ED0)
 
 private const val PREVIEW_TEXT = "Auto Captions"
 

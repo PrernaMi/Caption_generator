@@ -79,7 +79,7 @@ object ModelManager {
     val MODELS: List<AIModelInfo> = listOf(
         AIModelInfo(
             id = MODEL_INDIC_CONFORMER,
-            name = "AI4Bharat IndicConformer (int8)",
+            name = "Indian Languages Pack",
             category = "Indian",
             sizeBytes = 197_595_593L,
             sizeDisplay = "190 MB",
@@ -89,17 +89,17 @@ object ModelManager {
         ),
         AIModelInfo(
             id = MODEL_HINGLISH_WHISPER,
-            name = "Oriserve Whisper (Hinglish)",
+            name = "Hinglish Language Pack",
             category = "Hinglish",
             sizeBytes = 75_000_000L,
             sizeDisplay = "75 MB",
             downloadUrl = URL_HINGLISH_WHISPER,
-            description = "Fine-tuned for natural conversational Hindi + English mix, ideal for reels and creators.",
+            description = "Made for natural conversational Hindi + English mix, ideal for reels and creators.",
             supportedLanguageCodes = listOf("hinglish", "hi-en")
         ),
         AIModelInfo(
             id = MODEL_WHISPER_GLOBAL,
-            name = "OpenAI Whisper Multilingual (int8)",
+            name = "Global Languages Pack",
             category = "Global",
             sizeBytes = 75_000_000L,
             sizeDisplay = "75 MB",
@@ -132,24 +132,24 @@ object ModelManager {
             normalized == "hinglish" || normalized == "hi-en" -> {
                 AIModelInfo(
                     id = "hi-hinglish-swift",
-                    name = "Oriserve Whisper (Hinglish)",
+                    name = "Hinglish Language Pack",
                     category = "Hinglish",
                     sizeBytes = 451_151_475L,
                     sizeDisplay = "430 MB",
                     downloadUrl = "$HF_INDIC_REPO/hi-hinglish-swift/encoder.int8.onnx",
-                    description = "Fine-tuned for natural conversational Hindi + English mix.",
+                    description = "Made for natural conversational Hindi + English mix.",
                     supportedLanguageCodes = listOf("hinglish", "hi-en")
                 )
             }
             normalized == "en" -> {
                 AIModelInfo(
                     id = "en",
-                    name = "English NeMo Fast-Conformer",
+                    name = "English Language Pack",
                     category = "Global",
                     sizeBytes = 174_621_490L,
                     sizeDisplay = "166.5 MB",
                     downloadUrl = "$HF_INDIC_REPO/en/model.int8.onnx",
-                    description = "High accuracy CTC model for English speech recognition.",
+                    description = "High accuracy English speech recognition.",
                     supportedLanguageCodes = listOf("en")
                 )
             }
@@ -181,12 +181,12 @@ object ModelManager {
                 }
                 AIModelInfo(
                     id = normalized,
-                    name = "$displayName IndicConformer (int8)",
+                    name = "$displayName Language Pack",
                     category = "Indian",
                     sizeBytes = 197_595_593L,
                     sizeDisplay = "188.4 MB",
                     downloadUrl = "$HF_INDIC_REPO/$normalized/model.int8.onnx",
-                    description = "AI4Bharat 100% offline int8 speech-to-text model for $displayName.",
+                    description = "100% offline speech-to-text for $displayName.",
                     supportedLanguageCodes = listOf(normalized)
                 )
             }
@@ -194,12 +194,12 @@ object ModelManager {
                 val displayName = normalized.replaceFirstChar { it.uppercase() }
                 AIModelInfo(
                     id = "whisper-multilingual-swift",
-                    name = "OpenAI Whisper ($displayName)",
+                    name = "$displayName Language Pack",
                     category = "Global",
                     sizeBytes = 375_775_317L,
                     sizeDisplay = "358 MB",
                     downloadUrl = "$HF_INDIC_REPO/whisper-multilingual-swift/encoder.int8.onnx",
-                    description = "Multilingual Whisper model covering global languages ($displayName).",
+                    description = "Offline speech-to-text for $displayName.",
                     supportedLanguageCodes = listOf(normalized)
                 )
             }
@@ -261,7 +261,7 @@ object ModelManager {
 
         var tempZipFile: File? = null
         try {
-            progressCallback(0.02f, "Connecting to Hugging Face...")
+            progressCallback(0.02f, "Connecting...")
 
             // Direct Hugging Face download from parismitaglobalsolutions/indicconformer-sherpa-onnx
             if (modelName == MODEL_INDIC_CONFORMER || INDIC_LANGUAGES.contains(modelName)) {
@@ -273,15 +273,15 @@ object ModelManager {
 
                 for ((fileName, fileUrl) in files) {
                     val destFile = File(destinationDir, fileName)
-                    progressCallback(0.05f, "Connecting to $fileName...")
+                    progressCallback(0.05f, "Connecting...")
 
                     val req = Request.Builder().url(fileUrl).build()
                     val resp = okHttpClient.newCall(req).execute()
                     if (!resp.isSuccessful) {
-                        return@withContext Result.failure(IOException("Failed to download $fileName: HTTP ${resp.code}"))
+                        return@withContext Result.failure(IOException("Download failed: HTTP ${resp.code}"))
                     }
 
-                    val b = resp.body ?: return@withContext Result.failure(IOException("Empty body for $fileName"))
+                    val b = resp.body ?: return@withContext Result.failure(IOException("Download failed: empty response"))
                     val total = b.contentLength()
                     var dl = 0L
 
@@ -299,7 +299,7 @@ object ModelManager {
                                     val mbTot = if (total > 0) total / (1024 * 1024) else 190
                                     progressCallback(
                                         0.10f + (pct * 0.88f),
-                                        "Downloading ($lang): $mbDl MB / $mbTot MB (${(pct * 100).toInt()}%)"
+                                        "Downloading: $mbDl MB / $mbTot MB (${(pct * 100).toInt()}%)"
                                     )
                                 }
                             }
@@ -308,7 +308,7 @@ object ModelManager {
                     }
                 }
 
-                progressCallback(1.0f, "IndicConformer ($lang) ready")
+                progressCallback(1.0f, "Language pack ready")
                 return@withContext Result.success(destinationDir)
             }
 
@@ -363,10 +363,10 @@ object ModelManager {
                 }
             }
 
-            progressCallback(0.88f, "Extracting AI model files...")
+            progressCallback(0.88f, "Extracting files...")
             unzipFile(tempZipFile, destinationDir)
 
-            progressCallback(1.0f, "Model ready for offline AI recognition")
+            progressCallback(1.0f, "Ready for offline captions")
             Log.i(TAG, "Successfully downloaded and extracted $modelName to ${destinationDir.absolutePath}")
             Result.success(destinationDir)
         } catch (e: Exception) {

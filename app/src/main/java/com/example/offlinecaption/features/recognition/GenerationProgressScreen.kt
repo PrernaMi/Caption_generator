@@ -216,7 +216,7 @@ fun GenerationProgressScreen(
                                 text = when {
                                     uiState.isError -> uiState.errorMessage ?: "Please try again."
                                     uiState.isComplete -> "${uiState.wordsFound} words • ${uiState.audioDurationMs / 1000}s audio • Offline"
-                                    else -> "Running on-device neural transcription • Zero data leaves your phone"
+                                    else -> "Transcribing on your device • Zero data leaves your phone"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextAndIconWhite.copy(alpha = 0.7f),
@@ -327,8 +327,8 @@ fun GenerationProgressScreen(
                                 isInProgress = uiState.stage == PipelineStage.EXTRACTING_AUDIO
                             )
                             PipelineStageRow(
-                                title = "2. Model Initialization",
-                                subtitle = "Sherpa-ONNX loaded from internal storage",
+                                title = "2. Language Setup",
+                                subtitle = "Language pack loaded from your device",
                                 icon = Icons.Outlined.Memory,
                                 isComplete = uiState.isModelLoaded,
                                 isInProgress = uiState.stage == PipelineStage.LOADING_MODEL

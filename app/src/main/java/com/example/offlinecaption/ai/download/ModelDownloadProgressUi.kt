@@ -2,6 +2,7 @@ package com.example.offlinecaption.ai.download
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,10 +17,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -36,11 +35,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.offlinecaption.R
+import com.example.offlinecaption.core.theme.PercentProgressBar
 import java.util.Locale
 
 // STRICT 4-COLOR PALETTE ENFORCEMENT
@@ -67,7 +69,6 @@ private val TextAndIconWhite = Color(0xFFFFFFFF)
 @Composable
 fun ModelDownloadConfirmDialog(
     languageDisplayName: String,
-    modelName: String,
     modelSizeDisplay: String,
     onConfirmDownload: () -> Unit,
     onDismiss: () -> Unit
@@ -130,7 +131,7 @@ fun ModelDownloadConfirmDialog(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Outlined.Storage,
+                            painter = painterResource(id = R.drawable.size_icon),
                             contentDescription = null,
                             tint = PrimaryButtonColor,
                             modifier = Modifier.size(16.dp)
@@ -143,26 +144,6 @@ fun ModelDownloadConfirmDialog(
                         )
                     }
                 }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Model name
-                Text(
-                    text = modelName,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                    color = TextAndIconWhite.copy(alpha = 0.9f),
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                // Explanation
-                Text(
-                    text = "This model will be stored on your device. After the download finishes, transcription can run offline without downloading the model again.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextAndIconWhite.copy(alpha = 0.7f),
-                    textAlign = TextAlign.Center
-                )
 
                 Spacer(modifier = Modifier.height(24.dp))
 
@@ -248,21 +229,22 @@ fun ModelDownloadProgressDialog(
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Header Icon
+                // Header Icon (the success tick has its own ring, so it gets no backdrop)
                 Box(
                     modifier = Modifier
                         .size(54.dp)
                         .clip(CircleShape)
-                        .background(GlobalBackground),
+                        .background(
+                            if (state is ModelDownloadState.Completed) Color.Transparent else GlobalBackground
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     when (state) {
                         is ModelDownloadState.Completed -> {
-                            Icon(
-                                imageVector = Icons.Outlined.CheckCircle,
+                            Image(
+                                painter = painterResource(id = R.drawable.check_mark),
                                 contentDescription = null,
-                                tint = Color(0xFF00E676),
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier.size(54.dp)
                             )
                         }
                         is ModelDownloadState.Error -> {
@@ -289,9 +271,9 @@ fun ModelDownloadProgressDialog(
                 // Title
                 Text(
                     text = when (state) {
-                        is ModelDownloadState.Completed -> "Model Downloaded!"
+                        is ModelDownloadState.Completed -> "Download Complete!"
                         is ModelDownloadState.Error -> "Download Failed"
-                        else -> "Downloading $languageDisplayName AI Model"
+                        else -> "Downloading $languageDisplayName"
                     },
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = TextAndIconWhite
@@ -303,8 +285,8 @@ fun ModelDownloadProgressDialog(
                 Text(
                     text = when (state) {
                         is ModelDownloadState.Connecting -> state.message
-                        is ModelDownloadState.Downloading -> "Step ${state.currentStep} of ${state.totalSteps}: ${state.currentFileName}"
-                        is ModelDownloadState.Completed -> "AI Speech Model ($languageDisplayName) is ready for 100% offline transcription."
+                        is ModelDownloadState.Downloading -> "Step ${state.currentStep} of ${state.totalSteps}"
+                        is ModelDownloadState.Completed -> "$languageDisplayName is ready for 100% offline captions."
                         is ModelDownloadState.Error -> state.message
                         else -> "Preparing download…"
                     },
@@ -335,30 +317,16 @@ fun ModelDownloadProgressDialog(
                             label = "DownloadProgress"
                         )
 
-                        LinearProgressIndicator(
-                            progress = { animatedProgress },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp)
-                                .clip(RoundedCornerShape(4.dp)),
-                            color = PrimaryButtonColor,
-                            trackColor = GlobalBackground
-                        )
+                        PercentProgressBar(progress = animatedProgress, activeColor = PrimaryButtonColor)
 
                         Spacer(modifier = Modifier.height(10.dp))
 
-                        // Stats Row: Percentage and Downloaded MB
+                        // Downloaded MB (the percentage is shown on the bar itself)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.End,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = "${(state.progress * 100).toInt()}%",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = PrimaryButtonColor
-                            )
-
                             val mbDownloaded = state.bytesDownloaded / (1024f * 1024f)
                             val mbTotal = state.totalBytes / (1024f * 1024f)
                             val sizeText = if (state.totalBytes > 0) {
@@ -392,15 +360,7 @@ fun ModelDownloadProgressDialog(
                     }
 
                     is ModelDownloadState.Completed -> {
-                        LinearProgressIndicator(
-                            progress = { 1.0f },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(6.dp)
-                                .clip(RoundedCornerShape(3.dp)),
-                            color = Color(0xFF00E676),
-                            trackColor = GlobalBackground
-                        )
+                        PercentProgressBar(progress = 1f, activeColor = PrimaryButtonColor)
                     }
 
                     is ModelDownloadState.Error -> {

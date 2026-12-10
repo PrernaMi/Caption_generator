@@ -83,7 +83,7 @@ class OfflineModelRepository(
     private val availableModels = listOf(
         SpeechModelMetadata(
             id = "indic_conformer_int8",
-            name = "AI4Bharat IndicConformer (int8)",
+            name = "Indian Languages Pack",
             description = "High accuracy on-device ASR for 22 Indian languages including Hindi, Marathi, Bengali, Tamil (~190 MB).",
             languageCode = "hi",
             sizeBytes = 190_000_000L,
@@ -96,8 +96,8 @@ class OfflineModelRepository(
         ),
         SpeechModelMetadata(
             id = "oriserve_whisper_hinglish",
-            name = "Oriserve Whisper (Hinglish)",
-            description = "Fine-tuned Whisper model for natural mixed Hindi-English speech for reels & shorts (~75 MB).",
+            name = "Hinglish Language Pack",
+            description = "For natural mixed Hindi-English speech for reels & shorts (~75 MB).",
             languageCode = "hinglish",
             sizeBytes = 75_000_000L,
             downloadUrl = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-tiny.en.zip",
@@ -109,8 +109,8 @@ class OfflineModelRepository(
         ),
         SpeechModelMetadata(
             id = "whisper_multilingual_int8",
-            name = "OpenAI Whisper Multilingual (int8)",
-            description = "Multilingual Whisper model supporting English and 13+ global languages (~75 MB).",
+            name = "Global Languages Pack",
+            description = "Supports English and 13+ global languages (~75 MB).",
             languageCode = "multi",
             sizeBytes = 75_000_000L,
             downloadUrl = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-tiny.zip",

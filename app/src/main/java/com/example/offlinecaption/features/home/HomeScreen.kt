@@ -290,7 +290,7 @@ fun HomeScreen(
                                     color = VnTextPrimary
                                 )
                                 Text(
-                                    text = "Whisper Tiny & Multilingual models ready for setup",
+                                    text = "Offline languages ready for setup",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = VnTextSecondary
                                 )

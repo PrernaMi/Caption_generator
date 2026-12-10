@@ -173,7 +173,7 @@ fun PremiumPaywallScreen(
                         ) {
                             ProPerkRow("4K Ultra HD 60fps Video Exporting")
                             ProPerkRow("100% Watermark Removal on Burned Subtitles")
-                            ProPerkRow("Unlimited On-Device Whisper Inference")
+                            ProPerkRow("Unlimited On-Device Captions")
                             ProPerkRow("Custom TTF/OTF Font Uploads")
                             ProPerkRow("SRT & WebVTT Subtitle File Export")
                         }

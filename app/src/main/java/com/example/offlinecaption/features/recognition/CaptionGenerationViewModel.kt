@@ -129,10 +129,16 @@ class CaptionGenerationViewModel(
                     return@launch
                 }
                 Log.e(TAG, "Caption generation failed: ${throwable.message}", throwable)
+                // Exception text names files and engines, so the user gets a per-stage message
+                val userMessage = when (_uiState.value.stage) {
+                    PipelineStage.EXTRACTING_AUDIO -> "Could not read audio from this video."
+                    PipelineStage.LOADING_MODEL -> "Could not set up the language. Check your internet and try again."
+                    else -> "Caption generation failed. Please try again."
+                }
                 _uiState.value = _uiState.value.copy(
                     stage = PipelineStage.ERROR,
                     overallProgress = 0f,
-                    errorMessage = throwable.message ?: "An unexpected error occurred."
+                    errorMessage = userMessage
                 )
                 // Mark project as error state in DB
                 runCatching {
@@ -184,7 +190,7 @@ class CaptionGenerationViewModel(
         Log.i(TAG, "Stage 1 complete: WAV at ${wavFile.absolutePath} (${wavFile.length()} bytes)")
 
         // ── Stage 2: Initialize the Sherpa-ONNX model ───────────────────────
-        updateStage(PipelineStage.LOADING_MODEL, 0.30f, "Preparing offline AI model…")
+        updateStage(PipelineStage.LOADING_MODEL, 0.30f, "Preparing language…")
         Log.i(TAG, "Stage 2: Initializing SubtitleEngine from internal storage")
 
         // 1. Resolve model by specific language code
@@ -195,7 +201,7 @@ class CaptionGenerationViewModel(
         val isDownloaded = downloader.isModelDownloaded(selectedLang)
 
         if (!isDownloaded) {
-            updateStage(PipelineStage.LOADING_MODEL, 0.32f, "Downloading ${modelInfo.name} (${modelInfo.sizeDisplay})…")
+            updateStage(PipelineStage.LOADING_MODEL, 0.32f, "Downloading language pack (${modelInfo.sizeDisplay})…")
             val dlResult = downloader.downloadLanguageModel(selectedLang) { state ->
                 if (state is com.example.offlinecaption.ai.download.ModelDownloadState.Downloading) {
                     val overall = 0.30f + (state.progress * 0.12f)
@@ -231,7 +237,7 @@ class CaptionGenerationViewModel(
         }
         subtitleEngine = engine
 
-        updateStage(PipelineStage.LOADING_MODEL, 0.44f, "Model loaded (${modelInfo.name})")
+        updateStage(PipelineStage.LOADING_MODEL, 0.44f, "Language ready")
         Log.i(TAG, "Stage 2 complete: SubtitleEngine ready with model from ${modelDir.absolutePath}")
 
         // ── Stage 3: Run offline AI inference ───────────────────────────────

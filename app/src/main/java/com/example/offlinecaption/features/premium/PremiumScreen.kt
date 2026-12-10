@@ -135,7 +135,7 @@ fun PremiumScreen(
                 ) {
                     ProPerkItem("4K Ultra HD Video Exporting")
                     ProPerkItem("Zero Watermark on Burned Subtitles")
-                    ProPerkItem("Unlimited Offline Whisper Model Inference")
+                    ProPerkItem("Unlimited Offline Captions")
                     ProPerkItem("Custom TTF/OTF Font Import")
                     ProPerkItem("SRT & VTT Subtitle File Export")
                 }

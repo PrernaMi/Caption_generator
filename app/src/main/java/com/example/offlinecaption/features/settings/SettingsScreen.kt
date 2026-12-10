@@ -120,7 +120,7 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Default Model: ${settings.defaultModelId}\nTarget SDK: Android 35\nArchitecture: Clean (Compose + Room + ONNX)",
+                            text = "Target SDK: Android 35\nArchitecture: Clean (Compose + Room)",
                             style = MaterialTheme.typography.bodySmall,
                             color = VnTextSecondary
                         )

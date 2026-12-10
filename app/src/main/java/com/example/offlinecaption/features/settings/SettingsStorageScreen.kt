@@ -241,7 +241,7 @@ fun SettingsStorageScreen(
                             )
                         }
                         Text(
-                            text = "Engine: ONNX Runtime / Sherpa-ONNX\nStorage: Room SQLite + DataStore\nHardware Accel: NNAPI / CPU INT8\nTarget SDK: Android 35 (minSdk 24)",
+                            text = "Storage: Room SQLite + DataStore\nTarget SDK: Android 35 (minSdk 24)",
                             style = MaterialTheme.typography.bodySmall,
                             color = VnTextSecondary
                         )

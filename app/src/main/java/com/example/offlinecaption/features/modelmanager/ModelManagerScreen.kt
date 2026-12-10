@@ -189,7 +189,7 @@ fun ModelManagerScreen(
                         ) {
                             ChipInfo(label = "Size", value = "${meta.sizeBytes / (1024 * 1024)} MB")
                             ChipInfo(label = "RAM", value = "~${meta.memoryRequirementMb} MB")
-                            ChipInfo(label = "Arch", value = meta.architecture)
+                            
                         }
                         Spacer(modifier = Modifier.height(14.dp))
                         Row(

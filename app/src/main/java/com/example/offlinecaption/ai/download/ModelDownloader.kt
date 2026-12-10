@@ -22,7 +22,7 @@ sealed class ModelDownloadState {
     object Idle : ModelDownloadState()
 
     data class Connecting(
-        val message: String = "Connecting to Hugging Face repository..."
+        val message: String = "Connecting..."
     ) : ModelDownloadState()
 
     data class Downloading(
@@ -199,7 +199,7 @@ class DefaultModelDownloader(
         val sharedDir = File(modelsBaseDir, "shared").apply { if (!exists()) mkdirs() }
 
         try {
-            onProgress(ModelDownloadState.Connecting("Connecting to Hugging Face repository..."))
+            onProgress(ModelDownloadState.Connecting("Connecting..."))
 
             val filesToDownload = resolveFilesForLanguage(normalized, targetDir, sharedDir)
             val totalSteps = filesToDownload.size
@@ -236,7 +236,8 @@ class DefaultModelDownloader(
             } else {
                 Log.e(TAG, "Error downloading model for $normalized", e)
                 val errorState = ModelDownloadState.Error(
-                    message = e.message ?: "Failed to download model files from Hugging Face.",
+                    // Details stay in the log: they name the files and server
+                    message = "Download failed. Check your internet connection and try again.",
                     cause = e
                 )
                 onProgress(errorState)

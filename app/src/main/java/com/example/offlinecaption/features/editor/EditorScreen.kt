@@ -310,21 +310,16 @@ fun LiveAnimationCardPreview(
     modifier: Modifier = Modifier
 ) {
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(44.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(Color.Black.copy(alpha = 0.55f))
-            .padding(horizontal = 10.dp),
+        modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
         val isKaraoke = animType.name.startsWith("KARAOKE")
         if (isKaraoke) {
-            // Three words karaoke demonstration
-            val words = listOf("सुपरहिट", "वायरल", "कैप्शन")
-            val activeIndex = (progress * 3f).toInt().coerceIn(0, 2)
+            // Word-by-word karaoke demonstration
+            val words = sampleText.split(" ")
+            val activeIndex = (progress * words.size).toInt().coerceIn(0, words.lastIndex)
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 words.forEachIndexed { idx, w ->
@@ -2507,143 +2502,10 @@ fun EditorScreen(
                             }
 
                             EditorBottomTool.ANIMATION -> {
-                                var selectedAnimCategory by remember { mutableStateOf(AnimationCategory.ALL) }
-                                val filteredAnimations = remember(selectedAnimCategory) {
-                                    if (selectedAnimCategory == AnimationCategory.ALL) animationStylesList
-                                    else animationStylesList.filter { it.category == selectedAnimCategory }
-                                }
-
-                                // High performance continuous 60fps clock for live card animations
-                                val animClockTransition = rememberInfiniteTransition(label = "animationClock")
-                                val animLoopProgress by animClockTransition.animateFloat(
-                                    initialValue = 0f,
-                                    targetValue = 1f,
-                                    animationSpec = infiniteRepeatable(
-                                        animation = tween(durationMillis = 2000, easing = LinearEasing),
-                                        repeatMode = RepeatMode.Restart
-                                    ),
-                                    label = "animLoop"
+                                AnimationPickerGrid(
+                                    selected = project?.animation?.type,
+                                    onSelect = { type -> viewModel.updateAnimation { it.copy(type = type) } }
                                 )
-
-                                LazyColumn(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    item {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Text(
-                                                text = "Animation Styles",
-                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                                color = TextAndIconWhite
-                                            )
-                                            Box(
-                                                modifier = Modifier
-                                                    .clip(RoundedCornerShape(6.dp))
-                                                    .background(PrimaryButtonColor.copy(alpha = 0.2f))
-                                                    .padding(horizontal = 8.dp, vertical = 2.dp)
-                                            ) {
-                                                Text(
-                                                    text = "${filteredAnimations.size} Animations",
-                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                    color = PrimaryButtonColor
-                                                )
-                                            }
-                                        }
-                                        Spacer(modifier = Modifier.height(6.dp))
-
-                                        // Category filter chips
-                                        LazyRow(
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(bottom = 6.dp)
-                                        ) {
-                                            items(AnimationCategory.entries) { cat ->
-                                                val isCatSelected = selectedAnimCategory == cat
-                                                Box(
-                                                    modifier = Modifier
-                                                        .clip(RoundedCornerShape(16.dp))
-                                                        .background(if (isCatSelected) PrimaryButtonColor else SurfaceCardBackground)
-                                                        .clickable { selectedAnimCategory = cat }
-                                                        .padding(horizontal = 12.dp, vertical = 5.dp)
-                                                ) {
-                                                    Text(
-                                                        text = cat.label,
-                                                        style = MaterialTheme.typography.labelSmall.copy(
-                                                            fontWeight = if (isCatSelected) FontWeight.Bold else FontWeight.Medium
-                                                        ),
-                                                        color = if (isCatSelected) Color.White else TextAndIconWhite.copy(alpha = 0.8f)
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    items(filteredAnimations, key = { it.type.name }) { item ->
-                                        val isSel = project?.animation?.type == item.type
-                                        Card(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clickable {
-                                                    viewModel.updateAnimation { it.copy(type = item.type) }
-                                                },
-                                            colors = CardDefaults.cardColors(
-                                                containerColor = if (isSel) PrimaryButtonColor.copy(alpha = 0.22f) else SurfaceCardBackground
-                                            ),
-                                            border = if (isSel) androidx.compose.foundation.BorderStroke(1.5.dp, PrimaryButtonColor) else null,
-                                            shape = RoundedCornerShape(10.dp)
-                                        ) {
-                                            Column(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(horizontal = 14.dp, vertical = 8.dp)
-                                            ) {
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.SpaceBetween
-                                                ) {
-                                                    Column(modifier = Modifier.weight(1f)) {
-                                                        Text(
-                                                            text = item.title,
-                                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                                            color = TextAndIconWhite
-                                                        )
-                                                        Text(
-                                                            text = item.description,
-                                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                                            color = TextAndIconWhite.copy(alpha = 0.65f)
-                                                        )
-                                                    }
-                                                    if (isSel) {
-                                                        Spacer(modifier = Modifier.width(8.dp))
-                                                        Icon(
-                                                            imageVector = Icons.Outlined.CheckCircle,
-                                                            contentDescription = "Selected",
-                                                            tint = PrimaryButtonColor,
-                                                            modifier = Modifier.size(20.dp)
-                                                        )
-                                                    }
-                                                }
-
-                                                Spacer(modifier = Modifier.height(6.dp))
-
-                                                // LIVE RUNNING ANIMATION PREVIEW IN EVERY CARD
-                                                LiveAnimationCardPreview(
-                                                    animType = item.type,
-                                                    progress = animLoopProgress,
-                                                    sampleText = item.sampleText
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
                             }
 
                             else -> {}

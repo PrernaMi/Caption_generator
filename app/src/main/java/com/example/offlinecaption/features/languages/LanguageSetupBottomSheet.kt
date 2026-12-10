@@ -385,7 +385,7 @@ fun LanguageSetupBottomSheet(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = selectedModelInfo.name,
+                                text = "${allLanguages.find { it.code == selectedLangCode }?.displayName ?: selectedLangCode} Language Pack",
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                 color = TextAndIconWhite
                             )
@@ -494,7 +494,7 @@ fun LanguageSetupBottomSheet(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = if (isDownloading) "Downloading Model..." else "Download Model (${selectedModelInfo.sizeDisplay})",
+                        text = if (isDownloading) "Downloading..." else "Download (${selectedModelInfo.sizeDisplay})",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         color = TextAndIconWhite
                     )
@@ -539,7 +539,6 @@ fun LanguageSetupBottomSheet(
         val selectedLang = allLanguages.find { it.code == selectedLangCode }
         com.example.offlinecaption.ai.download.ModelDownloadConfirmDialog(
             languageDisplayName = selectedLang?.displayName ?: selectedLangCode,
-            modelName = selectedModelInfo.name,
             modelSizeDisplay = selectedModelInfo.sizeDisplay,
             onConfirmDownload = {
                 showConfirmDialog = false

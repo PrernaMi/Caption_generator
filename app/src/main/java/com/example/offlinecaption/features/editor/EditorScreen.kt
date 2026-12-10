@@ -1203,6 +1203,15 @@ fun EditorScreen(
                     color = PrimaryButtonColor,
                     trackColor = GlobalBackground
                 )
+                Text(
+                    text = "The longer the video, the longer it takes. Please wait…",
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = TextAndIconWhite,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                )
             }
 
             // ====================================================

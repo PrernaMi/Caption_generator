@@ -223,6 +223,16 @@ fun GenerationProgressScreen(
                                 textAlign = TextAlign.Center
                             )
 
+                            if (!uiState.isError && !uiState.isComplete) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = "The longer the video, the longer it takes. Please wait…",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = TextAndIconWhite,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+
                             if (!uiState.isError) {
                                 Spacer(modifier = Modifier.height(18.dp))
                                 val percentInt = (animatedProgress * 100).toInt().coerceIn(0, 100)

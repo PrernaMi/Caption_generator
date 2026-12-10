@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -30,6 +31,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -68,6 +70,7 @@ fun VideoPickerScreen(
     var selectedVideoUri by remember { mutableStateOf<String?>(null) }
     var selectedVideoName by remember { mutableStateOf<String?>(null) }
     var showLanguageBottomSheet by remember { mutableStateOf(false) }
+    var projectPendingDelete by remember { mutableStateOf<VideoProject?>(null) }
 
     // Android Photo Picker Launcher for Video
     val pickerLauncher = rememberLauncherForActivityResult(
@@ -89,6 +92,41 @@ fun VideoPickerScreen(
                 val vUri = selectedVideoUri ?: return@LanguageSetupBottomSheet
                 val vName = selectedVideoName ?: "Video.mp4"
                 onVideoAndLanguageSelected(vUri, vName, langCode, modelId)
+            }
+        )
+    }
+
+    projectPendingDelete?.let { project ->
+        AlertDialog(
+            onDismissRequest = { projectPendingDelete = null },
+            containerColor = VnSurface,
+            title = {
+                Text(
+                    text = "Delete project?",
+                    color = VnTextPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = "Do you really want to delete \"${project.name}\"? Its captions will be permanently removed.",
+                    color = VnTextSecondary
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        projectPendingDelete = null
+                        onDeleteProject(project.id)
+                    }
+                ) {
+                    Text(text = "Delete", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { projectPendingDelete = null }) {
+                    Text(text = "Cancel", color = VnTextPrimary)
+                }
             }
         )
     }
@@ -225,7 +263,7 @@ fun VideoPickerScreen(
                             }
 
                             IconButton(
-                                onClick = { onDeleteProject(project.id) },
+                                onClick = { projectPendingDelete = project },
                                 modifier = Modifier.size(48.dp)
                             ) {
                                 Image(

@@ -1403,11 +1403,11 @@ fun EditorScreen(
                                     exoPlayer.seekTo(targetMs)
                                 },
                                 activeColor = PrimaryButtonColor,
-                                inactiveColor = SurfaceCardBackground,
+                                inactiveColor = TextAndIconWhite.copy(alpha = 0.35f),
                                 thumbColor = TextAndIconWhite,
-                                trackHeight = 3.dp,
-                                thumbSize = 12.dp,
-                                modifier = Modifier.height(20.dp)
+                                trackHeight = 6.dp,
+                                thumbLabel = "${(playbackProgress * 100).toInt()}%",
+                                modifier = Modifier.height(28.dp)
                             )
                         }
                     }

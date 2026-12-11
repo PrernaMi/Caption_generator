@@ -21,12 +21,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -37,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,9 +54,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.offlinecaption.R
 import com.example.offlinecaption.core.theme.VnBackground
+import com.example.offlinecaption.core.theme.VnPrimaryViolet
 import com.example.offlinecaption.core.theme.VnSurface
 import com.example.offlinecaption.core.theme.VnSurfaceElevated
 import com.example.offlinecaption.core.theme.VnSurfaceVariant
@@ -65,12 +78,21 @@ fun VideoPickerScreen(
     onVideoAndLanguageSelected: (uri: String, name: String, languageCode: String, modelId: String) -> Unit = { u, n, _, _ -> onVideoSelected(u, n) },
     historyProjects: List<VideoProject> = emptyList(),
     onOpenProject: (projectId: String) -> Unit = {},
-    onDeleteProject: (projectId: String) -> Unit = {}
+    onDeleteProject: (projectId: String) -> Unit = {},
+    onRenameProject: (projectId: String, newName: String) -> Unit = { _, _ -> }
 ) {
     var selectedVideoUri by remember { mutableStateOf<String?>(null) }
     var selectedVideoName by remember { mutableStateOf<String?>(null) }
     var showLanguageBottomSheet by remember { mutableStateOf(false) }
     var projectPendingDelete by remember { mutableStateOf<VideoProject?>(null) }
+    var projectPendingRename by remember { mutableStateOf<VideoProject?>(null) }
+    var renameText by remember { mutableStateOf("") }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val shownProjects = remember(historyProjects, searchQuery) {
+        val query = searchQuery.trim()
+        if (query.isEmpty()) historyProjects
+        else historyProjects.filter { it.name.contains(query, ignoreCase = true) }
+    }
 
     // Android Photo Picker Launcher for Video
     val pickerLauncher = rememberLauncherForActivityResult(
@@ -125,6 +147,45 @@ fun VideoPickerScreen(
             },
             dismissButton = {
                 TextButton(onClick = { projectPendingDelete = null }) {
+                    Text(text = "Cancel", color = VnTextPrimary)
+                }
+            }
+        )
+    }
+
+    projectPendingRename?.let { project ->
+        val confirm = {
+            onRenameProject(project.id, renameText)
+            projectPendingRename = null
+        }
+        AlertDialog(
+            onDismissRequest = { projectPendingRename = null },
+            containerColor = VnSurface,
+            title = {
+                Text(text = "Rename video", color = VnTextPrimary, fontWeight = FontWeight.Bold)
+            },
+            text = {
+                OutlinedTextField(
+                    value = renameText,
+                    onValueChange = { renameText = it },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { if (renameText.isNotBlank()) confirm() }),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = VnTextPrimary,
+                        unfocusedTextColor = VnTextPrimary,
+                        focusedBorderColor = VnPrimaryViolet,
+                        cursorColor = VnPrimaryViolet
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { confirm() }, enabled = renameText.isNotBlank()) {
+                    Text(text = "Save", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { projectPendingRename = null }) {
                     Text(text = "Cancel", color = VnTextPrimary)
                 }
             }
@@ -206,7 +267,47 @@ fun VideoPickerScreen(
                     )
                 }
 
-                items(historyProjects, key = { it.id }) { project ->
+                item {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        singleLine = true,
+                        placeholder = { Text("Search videos", color = VnTextSecondary) },
+                        leadingIcon = {
+                            Icon(Icons.Outlined.Search, contentDescription = null, tint = VnTextSecondary)
+                        },
+                        trailingIcon = {
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { searchQuery = "" }) {
+                                    Icon(Icons.Outlined.Close, contentDescription = "Clear search", tint = VnTextSecondary)
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = VnTextPrimary,
+                            unfocusedTextColor = VnTextPrimary,
+                            focusedContainerColor = VnSurface,
+                            unfocusedContainerColor = VnSurface,
+                            focusedBorderColor = VnPrimaryViolet,
+                            unfocusedBorderColor = VnSurface,
+                            cursorColor = VnPrimaryViolet
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                if (shownProjects.isEmpty()) {
+                    item {
+                        Text(
+                            text = "No video matches \"${searchQuery.trim()}\"",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = VnTextSecondary
+                        )
+                    }
+                }
+
+                items(shownProjects, key = { it.id }) { project ->
                     val dateString = remember(project.modifiedAtEpochMs) {
                         val sdf = SimpleDateFormat("MMM dd, yyyy • HH:mm", Locale.getDefault())
                         sdf.format(Date(project.modifiedAtEpochMs))
@@ -233,17 +334,12 @@ fun VideoPickerScreen(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(44.dp)
+                                        .size(56.dp)
                                         .clip(RoundedCornerShape(8.dp))
                                         .background(VnSurfaceElevated),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Image(
-                                        painter = painterResource(id = R.drawable.footage),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(28.dp),
-                                        contentScale = ContentScale.Fit
-                                    )
+                                    VideoThumbnail(videoUri = project.sourceVideoUri)
                                 }
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column {
@@ -251,7 +347,8 @@ fun VideoPickerScreen(
                                         text = project.name,
                                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                         color = VnTextPrimary,
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
@@ -263,8 +360,23 @@ fun VideoPickerScreen(
                             }
 
                             IconButton(
+                                onClick = {
+                                    renameText = project.name
+                                    projectPendingRename = project
+                                },
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Edit,
+                                    contentDescription = "Rename",
+                                    tint = VnTextSecondary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+
+                            IconButton(
                                 onClick = { projectPendingDelete = project },
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier.size(40.dp)
                             ) {
                                 Image(
                                     painter = painterResource(id = R.drawable.delete),

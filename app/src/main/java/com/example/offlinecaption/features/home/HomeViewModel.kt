@@ -75,6 +75,21 @@ class HomeViewModel(
         return newProject.id
     }
 
+    fun renameProject(projectId: String, newName: String) {
+        val name = newName.trim()
+        if (name.isEmpty()) return
+        viewModelScope.launch {
+            try {
+                // modifiedAt stays as it is, so renaming does not reorder the history
+                projectRepository.getProjectById(projectId)?.let {
+                    projectRepository.saveProject(it.copy(name = name))
+                }
+            } catch (e: Exception) {
+                _userMessage.value = "Rename failed: ${e.message}"
+            }
+        }
+    }
+
     fun deleteProject(projectId: String) {
         viewModelScope.launch {
             try {

@@ -78,7 +78,8 @@ fun AppNavHost(
                 },
                 onDeleteProject = { id ->
                     homeViewModel.deleteProject(id)
-                }
+                },
+                onRenameProject = homeViewModel::renameProject
             )
         }
 
@@ -113,7 +114,8 @@ fun AppNavHost(
                 },
                 onDeleteProject = { id ->
                     homeViewModel.deleteProject(id)
-                }
+                },
+                onRenameProject = homeViewModel::renameProject
             )
         }
 

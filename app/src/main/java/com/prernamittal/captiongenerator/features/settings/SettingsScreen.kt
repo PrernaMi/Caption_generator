@@ -1,4 +1,4 @@
-package com.example.offlinecaption.features.settings
+package com.prernamittal.captiongenerator.features.settings
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -32,13 +32,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.offlinecaption.core.theme.VnBackground
-import com.example.offlinecaption.core.theme.VnCyanAccent
-import com.example.offlinecaption.core.theme.VnOutline
-import com.example.offlinecaption.core.theme.VnPrimaryViolet
-import com.example.offlinecaption.core.theme.VnSurface
-import com.example.offlinecaption.core.theme.VnTextPrimary
-import com.example.offlinecaption.core.theme.VnTextSecondary
+import com.prernamittal.captiongenerator.core.theme.VnBackground
+import com.prernamittal.captiongenerator.core.theme.VnCyanAccent
+import com.prernamittal.captiongenerator.core.theme.VnOutline
+import com.prernamittal.captiongenerator.core.theme.VnPrimaryViolet
+import com.prernamittal.captiongenerator.core.theme.VnSurface
+import com.prernamittal.captiongenerator.core.theme.VnTextPrimary
+import com.prernamittal.captiongenerator.core.theme.VnTextSecondary
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

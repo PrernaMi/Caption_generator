@@ -1,10 +1,10 @@
-package com.example.offlinecaption.features.languages
+package com.prernamittal.captiongenerator.features.languages
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.offlinecaption.domain.models.LanguageOption
-import com.example.offlinecaption.domain.repositories.LanguageRepository
+import com.prernamittal.captiongenerator.domain.models.LanguageOption
+import com.prernamittal.captiongenerator.domain.repositories.LanguageRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map

@@ -27,13 +27,13 @@ The application is engineered using **Clean Architecture** combined with the uni
 ```
 
 ### Layer Separation
-1. **`app/`**: Application entry point ([OfflineCaptionApp](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/app/OfflineCaptionApp.kt)) and container bootstrapping.
+1. **`app/`**: Application entry point ([OfflineCaptionApp](file:///d:/temp/cg/app/src/main/java/com/prernamittal/captiongenerator/app/OfflineCaptionApp.kt)) and container bootstrapping.
 2. **`core/`**:
-   - `common/`: Dependency container ([AppContainer](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/core/common/AppContainer.kt)).
-   - `database/`: Room database setup ([AppDatabase](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/core/database/AppDatabase.kt)).
-   - `files/`: On-device storage and cache manager ([StorageManager](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/core/files/StorageManager.kt)).
-   - `navigation/`: Type-safe navigation routes and host ([AppNavHost](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/core/navigation/AppNavHost.kt)).
-   - `theme/`: Visual Novel cyber-dark theme ([Color](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/core/theme/Color.kt), [Type](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/core/theme/Type.kt), [Theme](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/core/theme/Theme.kt)).
+   - `common/`: Dependency container ([AppContainer](file:///d:/temp/cg/app/src/main/java/com/prernamittal/captiongenerator/core/common/AppContainer.kt)).
+   - `database/`: Room database setup ([AppDatabase](file:///d:/temp/cg/app/src/main/java/com/prernamittal/captiongenerator/core/database/AppDatabase.kt)).
+   - `files/`: On-device storage and cache manager ([StorageManager](file:///d:/temp/cg/app/src/main/java/com/prernamittal/captiongenerator/core/files/StorageManager.kt)).
+   - `navigation/`: Type-safe navigation routes and host ([AppNavHost](file:///d:/temp/cg/app/src/main/java/com/prernamittal/captiongenerator/core/navigation/AppNavHost.kt)).
+   - `theme/`: Visual Novel cyber-dark theme ([Color](file:///d:/temp/cg/app/src/main/java/com/prernamittal/captiongenerator/core/theme/Color.kt), [Type](file:///d:/temp/cg/app/src/main/java/com/prernamittal/captiongenerator/core/theme/Type.kt), [Theme](file:///d:/temp/cg/app/src/main/java/com/prernamittal/captiongenerator/core/theme/Theme.kt)).
 3. **`domain/`**:
    - `models/`: Immutable domain models: `VideoProject`, `VideoMetadata`, `LanguageOption`, `SpeechModelMetadata`, `ModelInstallation`, `ModelDownloadProgress`, `RecognizedWord`, `CaptionSegment`, `CaptionStyle`, `CaptionAnimation`, `ExportConfiguration`, `ExportJob`, `PurchaseEntitlement`.
    - `repositories/`: Clean abstraction interfaces (`ProjectRepository`, `ModelRepository`, `LanguageRepository`, `SettingsRepository`, `ExportRepository`, `BillingRepository`).
@@ -41,20 +41,20 @@ The application is engineered using **Clean Architecture** combined with the uni
    - `local/`: Room entities and DAOs (`ProjectDao`, `ModelInstallationDao`, `ProjectMapper`).
    - `repositories/`: Repository implementations (`LocalProjectRepository`, `OfflineModelRepository`, `StaticLanguageRepository`, `DataStoreSettingsRepository`, `LocalExportRepository`, `PlayBillingRepository`).
 5. **Complete 14 Screens UI (`features/`)**:
-   - `1. Home` ([HomeScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/home/HomeScreen.kt)): App header, prominent New Video action, recent projects, quick action tiles (Auto Captions, Languages, Styles, History), model status badge, and Pro entry.
-   - `2. Video Picker/Import` ([VideoPickerScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/importvideo/VideoPickerScreen.kt)): Photo Picker gallery launcher, format specifications, and sample reels.
-   - `3. Video Preview` ([VideoPreviewScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/importvideo/VideoPreviewScreen.kt)): Media canvas, play/scrub controls, format breakdown (duration, resolution, audio format), and continue action.
-   - `4. Language Selection` ([LanguageSelectionScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/languages/LanguageSelectionScreen.kt)): Searchable list of 10+ languages with offline support badges and confirmation action.
-   - `5. Model Download Manager` ([ModelManagerScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/modelmanager/ModelManagerScreen.kt)): Speech model catalog, memory footprint, disk sizes, download progress, and model deletion.
-   - `6. Caption Generation Progress` ([GenerationProgressScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/recognition/GenerationProgressScreen.kt)): 4-stage pipeline visualization (Audio Extraction, Model Load, Neural Inference, Segment Construction).
-   - `7. Caption Editor` ([EditorScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/editor/EditorScreen.kt)): Video playback canvas with scrub bar, live subtitle overlay preview, editable segments with timestamp adjustments, and action toolbar.
-   - `8. Font & Color Selector` ([FontColorSelectorScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/captions/FontColorSelectorScreen.kt)): Font families, font size slider, primary text colors, karaoke highlight colors, background opacity, and live preview.
-   - `9. Animation Selector` ([AnimationSelectorScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/animations/AnimationSelectorScreen.kt)): Presets (Karaoke Glow, Pop-in, Fade, Typewriter, Bounce, None), speed, active scale multiplier, and live animated preview.
-   - `10. Export Configuration` ([ExportConfigScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/export/ExportScreens.kt)): Resolution choices (720p, 1080p, 4K Pro), subtitle burn-in toggle, SRT/VTT file export, 60fps toggle, and export trigger.
-   - `11. Export Progress & Result` ([ExportProgressScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/export/ExportScreens.kt)): Status card, progress bar, output summary, and completion actions.
-   - `12. Projects & History` ([HistoryScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/history/HistoryScreen.kt)): Searchable project list, subtitle counts, timestamps, and delete actions.
-   - `13. Settings & Storage Management` ([SettingsStorageScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/settings/SettingsStorageScreen.kt)): On-device storage breakdown (models, cache, exports), one-tap cache clear, high contrast, and karaoke preferences.
-   - `14. Premium Paywall` ([PremiumPaywallScreen.kt](file:///d:/temp/cg/app/src/main/java/com/example/offlinecaption/features/premium/PremiumPaywallScreen.kt)): Pro perk showcase, pricing tier cards (Monthly / Lifetime), restore purchases, and deferred Play Billing status.
+   - `1. Home` ([HomeScreen.kt](file:///d:/temp/cg/app/src/main/java/com/prernamittal/captiongenerator/features/home/HomeScreen.kt)): App header, prominent New Video action, recent projects, quick action tiles (Auto Captions, Languages, Styles, History), model status badge, and Pro entry.
+   - `2. Video Picker/Import` ([VideoPickerScreen.kt](file:///d:/temp/cg/app/src/main/java/com/prernamittal/captiongenerator/features/importvideo/VideoPickerScreen.kt)): Photo Picker gallery launcher, format specifications, and sample reels.
+   - `3. Video Preview` ([VideoPreviewScreen.kt](file:///d:/temp/cg/app/src/main/java/com/prernamittal/captiongenerator/features/importvideo/VideoPreviewScreen.kt)): Media canvas, play/scrub controls, format breakdown (duration, resolution, audio format), and continue action.
+   - `4. Language Selection` ([LanguageSelectionScreen.kt](file:///d:/temp/cg/app/src/main/java/com/prernamittal/captiongenerator/features/languages/LanguageSelectionScreen.kt)): Searchable list of 10+ languages with offline support badges and confirmation action.
+   - `5. Model Download Manager` ([ModelManagerScreen.kt](file:///d:/temp/cg/app/src/main/java/com/prernamittal/captiongenerator/features/modelmanager/ModelManagerScreen.kt)): Speech model catalog, memory footprint, disk sizes, download progress, and model deletion.
+   - `6. Caption Generation Progress` ([GenerationProgressScreen.kt](file:///d:/temp/cg/app/src/main/java/com/prernamittal/captiongenerator/features/recognition/GenerationProgressScreen.kt)): 4-stage pipeline visualization (Audio Extraction, Model Load, Neural Inference, Segment Construction).
+   - `7. Caption Editor` ([EditorScreen.kt](file:///d:/temp/cg/app/src/main/java/com/prernamittal/captiongenerator/features/editor/EditorScreen.kt)): Video playback canvas with scrub bar, live subtitle overlay preview, editable segments with timestamp adjustments, and action toolbar.
+   - `8. Font & Color Selector` ([FontColorSelectorScreen.kt](file:///d:/temp/cg/app/src/main/java/com/prernamittal/captiongenerator/features/captions/FontColorSelectorScreen.kt)): Font families, font size slider, primary text colors, karaoke highlight colors, background opacity, and live preview.
+   - `9. Animation Selector` ([AnimationSelectorScreen.kt](file:///d:/temp/cg/app/src/main/java/com/prernamittal/captiongenerator/features/animations/AnimationSelectorScreen.kt)): Presets (Karaoke Glow, Pop-in, Fade, Typewriter, Bounce, None), speed, active scale multiplier, and live animated preview.
+   - `10. Export Configuration` ([ExportConfigScreen.kt](file:///d:/temp/cg/app/src/main/java/com/prernamittal/captiongenerator/features/export/ExportScreens.kt)): Resolution choices (720p, 1080p, 4K Pro), subtitle burn-in toggle, SRT/VTT file export, 60fps toggle, and export trigger.
+   - `11. Export Progress & Result` ([ExportProgressScreen.kt](file:///d:/temp/cg/app/src/main/java/com/prernamittal/captiongenerator/features/export/ExportScreens.kt)): Status card, progress bar, output summary, and completion actions.
+   - `12. Projects & History` ([HistoryScreen.kt](file:///d:/temp/cg/app/src/main/java/com/prernamittal/captiongenerator/features/history/HistoryScreen.kt)): Searchable project list, subtitle counts, timestamps, and delete actions.
+   - `13. Settings & Storage Management` ([SettingsStorageScreen.kt](file:///d:/temp/cg/app/src/main/java/com/prernamittal/captiongenerator/features/settings/SettingsStorageScreen.kt)): On-device storage breakdown (models, cache, exports), one-tap cache clear, high contrast, and karaoke preferences.
+   - `14. Premium Paywall` ([PremiumPaywallScreen.kt](file:///d:/temp/cg/app/src/main/java/com/prernamittal/captiongenerator/features/premium/PremiumPaywallScreen.kt)): Pro perk showcase, pricing tier cards (Monthly / Lifetime), restore purchases, and deferred Play Billing status.
 6. **`ai/` & `media/`**:
    - `ai/engine/SpeechRecognitionEngine`: Decoupled transcription abstraction.
    - `ai/nativebridge/NativeLibraryLoader`: Platform native JNI loader abstraction.
@@ -111,5 +111,5 @@ The application is engineered using **Clean Architecture** combined with the uni
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 # 4. Launch main activity
-adb shell am start -n com.example.offlinecaption/.MainActivity
+adb shell am start -n com.prernamittal.captiongenerator/.MainActivity
 ```

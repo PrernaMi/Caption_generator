@@ -1,13 +1,13 @@
-package com.example.offlinecaption.core.database
+package com.prernamittal.captiongenerator.core.database
 
 import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import com.example.offlinecaption.data.local.ModelInstallationDao
-import com.example.offlinecaption.data.local.ModelInstallationEntity
-import com.example.offlinecaption.data.local.ProjectDao
-import com.example.offlinecaption.data.local.ProjectEntity
+import com.prernamittal.captiongenerator.data.local.ModelInstallationDao
+import com.prernamittal.captiongenerator.data.local.ModelInstallationEntity
+import com.prernamittal.captiongenerator.data.local.ProjectDao
+import com.prernamittal.captiongenerator.data.local.ProjectEntity
 
 @Database(
     entities = [

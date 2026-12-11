@@ -1,4 +1,4 @@
-package com.example.offlinecaption
+package com.prernamittal.captiongenerator
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -11,6 +11,6 @@ class ExampleInstrumentedTest {
     @Test
     fun useAppContext() {
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("com.example.offlinecaption", appContext.packageName)
+        assertEquals("com.prernamittal.captiongenerator", appContext.packageName)
     }
 }

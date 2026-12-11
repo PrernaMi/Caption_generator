@@ -1,4 +1,4 @@
-package com.example.offlinecaption.core.files
+package com.prernamittal.captiongenerator.core.files
 
 import android.content.Context
 import android.net.Uri

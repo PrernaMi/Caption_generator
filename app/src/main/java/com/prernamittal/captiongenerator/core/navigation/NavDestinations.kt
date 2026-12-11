@@ -1,4 +1,4 @@
-package com.example.offlinecaption.core.navigation
+package com.prernamittal.captiongenerator.core.navigation
 
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets

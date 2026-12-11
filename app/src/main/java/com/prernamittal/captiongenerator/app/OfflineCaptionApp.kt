@@ -1,8 +1,8 @@
-package com.example.offlinecaption.app
+package com.prernamittal.captiongenerator.app
 
 import android.app.Application
-import com.example.offlinecaption.core.common.AppContainer
-import com.example.offlinecaption.core.common.DefaultAppContainer
+import com.prernamittal.captiongenerator.core.common.AppContainer
+import com.prernamittal.captiongenerator.core.common.DefaultAppContainer
 
 class OfflineCaptionApp : Application() {
     lateinit var container: AppContainer

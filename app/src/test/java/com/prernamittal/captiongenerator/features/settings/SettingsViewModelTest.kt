@@ -1,7 +1,7 @@
-package com.example.offlinecaption.features.settings
+package com.prernamittal.captiongenerator.features.settings
 
-import com.example.offlinecaption.domain.repositories.SettingsRepository
-import com.example.offlinecaption.domain.repositories.UserSettings
+import com.prernamittal.captiongenerator.domain.repositories.SettingsRepository
+import com.prernamittal.captiongenerator.domain.repositories.UserSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow

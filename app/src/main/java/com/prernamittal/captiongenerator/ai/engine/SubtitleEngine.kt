@@ -1,10 +1,10 @@
-package com.example.offlinecaption.ai.engine
+package com.prernamittal.captiongenerator.ai.engine
 
 import android.content.Context
 import android.util.Log
-import com.example.offlinecaption.domain.models.CaptionSegment
-import com.example.offlinecaption.domain.models.RecognizedWord
-import com.example.offlinecaption.media.audio.WavReader
+import com.prernamittal.captiongenerator.domain.models.CaptionSegment
+import com.prernamittal.captiongenerator.domain.models.RecognizedWord
+import com.prernamittal.captiongenerator.media.audio.WavReader
 import com.k2fsa.sherpa.onnx.FeatureConfig
 import com.k2fsa.sherpa.onnx.OfflineModelConfig
 import com.k2fsa.sherpa.onnx.OfflineNemoEncDecCtcModelConfig

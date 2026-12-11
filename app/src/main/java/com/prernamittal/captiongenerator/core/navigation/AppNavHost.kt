@@ -1,4 +1,4 @@
-package com.example.offlinecaption.core.navigation
+package com.prernamittal.captiongenerator.core.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -6,34 +6,34 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.offlinecaption.domain.models.ProjectStatus
+import com.prernamittal.captiongenerator.domain.models.ProjectStatus
 import kotlinx.coroutines.launch
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import com.example.offlinecaption.core.common.AppContainer
-import com.example.offlinecaption.features.animations.AnimationSelectorScreen
-import com.example.offlinecaption.features.captions.FontColorSelectorScreen
-import com.example.offlinecaption.features.editor.EditorScreen
-import com.example.offlinecaption.features.editor.EditorViewModel
-import com.example.offlinecaption.features.export.ExportConfigScreen
-import com.example.offlinecaption.features.export.ExportProgressScreen
-import com.example.offlinecaption.features.history.HistoryScreen
-import com.example.offlinecaption.features.home.HomeScreen
-import com.example.offlinecaption.features.home.HomeViewModel
-import com.example.offlinecaption.features.importvideo.VideoPickerScreen
-import com.example.offlinecaption.features.importvideo.VideoPreviewScreen
-import com.example.offlinecaption.features.languages.LanguageSelectionScreen
-import com.example.offlinecaption.features.languages.LanguagesViewModel
-import com.example.offlinecaption.features.modelmanager.ModelManagerScreen
-import com.example.offlinecaption.features.modelmanager.ModelManagerViewModel
-import com.example.offlinecaption.features.premium.PremiumPaywallScreen
-import com.example.offlinecaption.features.recognition.CaptionGenerationViewModel
-import com.example.offlinecaption.features.recognition.GenerationProgressScreen
-import com.example.offlinecaption.features.settings.SettingsStorageScreen
-import com.example.offlinecaption.features.settings.SettingsViewModel
+import com.prernamittal.captiongenerator.core.common.AppContainer
+import com.prernamittal.captiongenerator.features.animations.AnimationSelectorScreen
+import com.prernamittal.captiongenerator.features.captions.FontColorSelectorScreen
+import com.prernamittal.captiongenerator.features.editor.EditorScreen
+import com.prernamittal.captiongenerator.features.editor.EditorViewModel
+import com.prernamittal.captiongenerator.features.export.ExportConfigScreen
+import com.prernamittal.captiongenerator.features.export.ExportProgressScreen
+import com.prernamittal.captiongenerator.features.history.HistoryScreen
+import com.prernamittal.captiongenerator.features.home.HomeScreen
+import com.prernamittal.captiongenerator.features.home.HomeViewModel
+import com.prernamittal.captiongenerator.features.importvideo.VideoPickerScreen
+import com.prernamittal.captiongenerator.features.importvideo.VideoPreviewScreen
+import com.prernamittal.captiongenerator.features.languages.LanguageSelectionScreen
+import com.prernamittal.captiongenerator.features.languages.LanguagesViewModel
+import com.prernamittal.captiongenerator.features.modelmanager.ModelManagerScreen
+import com.prernamittal.captiongenerator.features.modelmanager.ModelManagerViewModel
+import com.prernamittal.captiongenerator.features.premium.PremiumPaywallScreen
+import com.prernamittal.captiongenerator.features.recognition.CaptionGenerationViewModel
+import com.prernamittal.captiongenerator.features.recognition.GenerationProgressScreen
+import com.prernamittal.captiongenerator.features.settings.SettingsStorageScreen
+import com.prernamittal.captiongenerator.features.settings.SettingsViewModel
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 
@@ -172,7 +172,7 @@ fun AppNavHost(
                 projectId = projectId,
                 onBack = { navController.popBackStack() },
                 onLanguageSelected = { langCode ->
-                    val modelInfo = com.example.offlinecaption.ai.manager.ModelManager.getModelForLanguage(langCode)
+                    val modelInfo = com.prernamittal.captiongenerator.ai.manager.ModelManager.getModelForLanguage(langCode)
                     coroutineScope.launch {
                         val targetId = projectId ?: homeViewModel.uiState.value.projects.firstOrNull()?.id
                         if (targetId != null) {

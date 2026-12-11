@@ -1,4 +1,4 @@
-package com.example.offlinecaption.media.audio
+package com.prernamittal.captiongenerator.media.audio
 
 import android.content.Context
 import android.net.Uri

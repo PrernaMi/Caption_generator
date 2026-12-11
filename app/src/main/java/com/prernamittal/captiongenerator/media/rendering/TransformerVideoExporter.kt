@@ -1,4 +1,4 @@
-package com.example.offlinecaption.media.rendering
+package com.prernamittal.captiongenerator.media.rendering
 
 import android.content.ContentValues
 import android.content.Context
@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.media.MediaMetadataRetriever
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -28,8 +29,8 @@ import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
-import com.example.offlinecaption.domain.models.ExportConfiguration
-import com.example.offlinecaption.domain.models.VideoProject
+import com.prernamittal.captiongenerator.domain.models.ExportConfiguration
+import com.prernamittal.captiongenerator.domain.models.VideoProject
 import com.google.common.collect.ImmutableList
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +38,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 import kotlin.math.roundToInt
 
 /**
@@ -167,7 +170,7 @@ class TransformerVideoExporter(
         return Size(even(width * scale), even(height * scale))
     }
 
-    private fun saveVideoToGallery(source: File, title: String): String {
+    private suspend fun saveVideoToGallery(source: File, title: String): String {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val values = ContentValues().apply {
                 put(MediaStore.Video.Media.DISPLAY_NAME, title)
@@ -191,7 +194,14 @@ class TransformerVideoExporter(
         val folder = File(movies, "OfflineCaptions").apply { mkdirs() }
         val destination = File(folder, title)
         source.copyTo(destination, overwrite = true)
-        return destination.absolutePath
+        return scan(destination)
+    }
+
+    /** Registers the file with the gallery and returns a uri that other apps are allowed to open. */
+    private suspend fun scan(file: File): String = suspendCoroutine { continuation ->
+        MediaScannerConnection.scanFile(context, arrayOf(file.absolutePath), arrayOf("video/mp4")) { path, uri ->
+            continuation.resume(uri?.toString() ?: path)
+        }
     }
 
     private companion object {

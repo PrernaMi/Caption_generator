@@ -1,4 +1,4 @@
-package com.example.offlinecaption.features.importvideo
+package com.prernamittal.captiongenerator.features.importvideo
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -18,7 +18,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.example.offlinecaption.R
+import com.prernamittal.captiongenerator.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

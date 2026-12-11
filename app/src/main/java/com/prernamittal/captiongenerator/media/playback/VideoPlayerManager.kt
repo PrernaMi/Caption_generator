@@ -1,4 +1,4 @@
-package com.example.offlinecaption.media.playback
+package com.prernamittal.captiongenerator.media.playback
 
 import kotlinx.coroutines.flow.StateFlow
 

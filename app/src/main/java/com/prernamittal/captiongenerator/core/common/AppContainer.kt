@@ -1,23 +1,23 @@
-package com.example.offlinecaption.core.common
+package com.prernamittal.captiongenerator.core.common
 
 import android.content.Context
-import com.example.offlinecaption.ai.nativebridge.DefaultNativeLibraryLoader
-import com.example.offlinecaption.ai.nativebridge.NativeLibraryLoader
-import com.example.offlinecaption.core.database.AppDatabase
-import com.example.offlinecaption.data.local.ModelInstallationDao
-import com.example.offlinecaption.data.local.ProjectDao
-import com.example.offlinecaption.data.repositories.DataStoreSettingsRepository
-import com.example.offlinecaption.data.repositories.LocalExportRepository
-import com.example.offlinecaption.data.repositories.LocalProjectRepository
-import com.example.offlinecaption.data.repositories.OfflineModelRepository
-import com.example.offlinecaption.data.repositories.PlayBillingRepository
-import com.example.offlinecaption.data.repositories.StaticLanguageRepository
-import com.example.offlinecaption.domain.repositories.BillingRepository
-import com.example.offlinecaption.domain.repositories.ExportRepository
-import com.example.offlinecaption.domain.repositories.LanguageRepository
-import com.example.offlinecaption.domain.repositories.ModelRepository
-import com.example.offlinecaption.domain.repositories.ProjectRepository
-import com.example.offlinecaption.domain.repositories.SettingsRepository
+import com.prernamittal.captiongenerator.ai.nativebridge.DefaultNativeLibraryLoader
+import com.prernamittal.captiongenerator.ai.nativebridge.NativeLibraryLoader
+import com.prernamittal.captiongenerator.core.database.AppDatabase
+import com.prernamittal.captiongenerator.data.local.ModelInstallationDao
+import com.prernamittal.captiongenerator.data.local.ProjectDao
+import com.prernamittal.captiongenerator.data.repositories.DataStoreSettingsRepository
+import com.prernamittal.captiongenerator.data.repositories.LocalExportRepository
+import com.prernamittal.captiongenerator.data.repositories.LocalProjectRepository
+import com.prernamittal.captiongenerator.data.repositories.OfflineModelRepository
+import com.prernamittal.captiongenerator.data.repositories.PlayBillingRepository
+import com.prernamittal.captiongenerator.data.repositories.StaticLanguageRepository
+import com.prernamittal.captiongenerator.domain.repositories.BillingRepository
+import com.prernamittal.captiongenerator.domain.repositories.ExportRepository
+import com.prernamittal.captiongenerator.domain.repositories.LanguageRepository
+import com.prernamittal.captiongenerator.domain.repositories.ModelRepository
+import com.prernamittal.captiongenerator.domain.repositories.ProjectRepository
+import com.prernamittal.captiongenerator.domain.repositories.SettingsRepository
 
 /**
  * Clean dependency injection container providing singletons and repositories
@@ -34,10 +34,10 @@ interface AppContainer {
     val exportRepository: ExportRepository
     val billingRepository: BillingRepository
     val nativeLibraryLoader: NativeLibraryLoader
-    val storageManager: com.example.offlinecaption.core.files.StorageManager
-    val audioExtractor: com.example.offlinecaption.media.audio.AudioExtractor
-    val modelDownloader: com.example.offlinecaption.ai.download.ModelDownloader
-    val videoExporter: com.example.offlinecaption.media.rendering.VideoExporter
+    val storageManager: com.prernamittal.captiongenerator.core.files.StorageManager
+    val audioExtractor: com.prernamittal.captiongenerator.media.audio.AudioExtractor
+    val modelDownloader: com.prernamittal.captiongenerator.ai.download.ModelDownloader
+    val videoExporter: com.prernamittal.captiongenerator.media.rendering.VideoExporter
 }
 
 class DefaultAppContainer(private val context: Context) : AppContainer {
@@ -54,7 +54,7 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
     }
 
     override val projectRepository: ProjectRepository by lazy {
-        LocalProjectRepository(projectDao, com.example.offlinecaption.core.files.ProjectVideoStore(context))
+        LocalProjectRepository(projectDao, com.prernamittal.captiongenerator.core.files.ProjectVideoStore(context))
     }
 
     override val modelRepository: ModelRepository by lazy {
@@ -81,19 +81,19 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
         DefaultNativeLibraryLoader()
     }
 
-    override val storageManager: com.example.offlinecaption.core.files.StorageManager by lazy {
-        com.example.offlinecaption.core.files.StorageManager(context)
+    override val storageManager: com.prernamittal.captiongenerator.core.files.StorageManager by lazy {
+        com.prernamittal.captiongenerator.core.files.StorageManager(context)
     }
 
-    override val audioExtractor: com.example.offlinecaption.media.audio.AudioExtractor by lazy {
-        com.example.offlinecaption.media.audio.FfmpegAudioExtractor(context)
+    override val audioExtractor: com.prernamittal.captiongenerator.media.audio.AudioExtractor by lazy {
+        com.prernamittal.captiongenerator.media.audio.FfmpegAudioExtractor(context)
     }
 
-    override val modelDownloader: com.example.offlinecaption.ai.download.ModelDownloader by lazy {
-        com.example.offlinecaption.ai.download.DefaultModelDownloader(context)
+    override val modelDownloader: com.prernamittal.captiongenerator.ai.download.ModelDownloader by lazy {
+        com.prernamittal.captiongenerator.ai.download.DefaultModelDownloader(context)
     }
 
-    override val videoExporter: com.example.offlinecaption.media.rendering.VideoExporter by lazy {
-        com.example.offlinecaption.media.rendering.TransformerVideoExporter(context)
+    override val videoExporter: com.prernamittal.captiongenerator.media.rendering.VideoExporter by lazy {
+        com.prernamittal.captiongenerator.media.rendering.TransformerVideoExporter(context)
     }
 }

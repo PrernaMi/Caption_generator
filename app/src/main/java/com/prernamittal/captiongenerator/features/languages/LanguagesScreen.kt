@@ -1,4 +1,4 @@
-package com.example.offlinecaption.features.languages
+package com.prernamittal.captiongenerator.features.languages
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,15 +39,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.offlinecaption.core.theme.VnBackground
-import com.example.offlinecaption.core.theme.VnCyanAccent
-import com.example.offlinecaption.core.theme.VnOutline
-import com.example.offlinecaption.core.theme.VnPrimaryViolet
-import com.example.offlinecaption.core.theme.VnSuccess
-import com.example.offlinecaption.core.theme.VnSurface
-import com.example.offlinecaption.core.theme.VnTextPrimary
-import com.example.offlinecaption.core.theme.VnTextSecondary
-import com.example.offlinecaption.core.theme.VnTextTertiary
+import com.prernamittal.captiongenerator.core.theme.VnBackground
+import com.prernamittal.captiongenerator.core.theme.VnCyanAccent
+import com.prernamittal.captiongenerator.core.theme.VnOutline
+import com.prernamittal.captiongenerator.core.theme.VnPrimaryViolet
+import com.prernamittal.captiongenerator.core.theme.VnSuccess
+import com.prernamittal.captiongenerator.core.theme.VnSurface
+import com.prernamittal.captiongenerator.core.theme.VnTextPrimary
+import com.prernamittal.captiongenerator.core.theme.VnTextSecondary
+import com.prernamittal.captiongenerator.core.theme.VnTextTertiary
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

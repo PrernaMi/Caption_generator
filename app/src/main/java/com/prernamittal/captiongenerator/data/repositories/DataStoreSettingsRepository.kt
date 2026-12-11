@@ -1,4 +1,4 @@
-package com.example.offlinecaption.data.repositories
+package com.prernamittal.captiongenerator.data.repositories
 
 import android.content.Context
 import androidx.datastore.core.DataStore
@@ -9,8 +9,8 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.example.offlinecaption.domain.repositories.SettingsRepository
-import com.example.offlinecaption.domain.repositories.UserSettings
+import com.prernamittal.captiongenerator.domain.repositories.SettingsRepository
+import com.prernamittal.captiongenerator.domain.repositories.UserSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 

@@ -1,7 +1,7 @@
-package com.example.offlinecaption.media.rendering
+package com.prernamittal.captiongenerator.media.rendering
 
-import com.example.offlinecaption.domain.models.ExportConfiguration
-import com.example.offlinecaption.domain.models.VideoProject
+import com.prernamittal.captiongenerator.domain.models.ExportConfiguration
+import com.prernamittal.captiongenerator.domain.models.VideoProject
 
 interface VideoExporter {
     suspend fun exportVideoWithSubtitles(

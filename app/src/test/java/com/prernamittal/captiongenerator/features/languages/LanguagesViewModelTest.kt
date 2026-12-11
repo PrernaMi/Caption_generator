@@ -1,6 +1,6 @@
-package com.example.offlinecaption.features.languages
+package com.prernamittal.captiongenerator.features.languages
 
-import com.example.offlinecaption.data.repositories.StaticLanguageRepository
+import com.prernamittal.captiongenerator.data.repositories.StaticLanguageRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect

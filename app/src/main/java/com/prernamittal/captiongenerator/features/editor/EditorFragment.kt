@@ -1,4 +1,4 @@
-package com.example.offlinecaption.features.editor
+package com.prernamittal.captiongenerator.features.editor
 
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -8,8 +8,8 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
-import com.example.offlinecaption.app.OfflineCaptionApp
-import com.example.offlinecaption.core.theme.OfflineCaptionTheme
+import com.prernamittal.captiongenerator.app.OfflineCaptionApp
+import com.prernamittal.captiongenerator.core.theme.OfflineCaptionTheme
 
 /**
  * Fragment implementation for the Main Video Editor Screen.

@@ -1,4 +1,4 @@
-package com.example.offlinecaption.ai.engine
+package com.prernamittal.captiongenerator.ai.engine
 
 import com.k2fsa.sherpa.onnx.OfflineRecognizerResult
 import kotlinx.coroutines.launch

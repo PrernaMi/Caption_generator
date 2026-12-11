@@ -1,6 +1,6 @@
-package com.example.offlinecaption.ai.engine
+package com.prernamittal.captiongenerator.ai.engine
 
-import com.example.offlinecaption.domain.models.CaptionSegment
+import com.prernamittal.captiongenerator.domain.models.CaptionSegment
 
 interface SpeechRecognitionEngine {
     fun isModelReady(modelId: String): Boolean

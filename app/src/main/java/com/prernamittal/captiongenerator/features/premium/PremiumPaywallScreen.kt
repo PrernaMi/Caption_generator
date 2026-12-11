@@ -1,4 +1,4 @@
-package com.example.offlinecaption.features.premium
+package com.prernamittal.captiongenerator.features.premium
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -51,17 +51,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.offlinecaption.core.theme.VnBackground
-import com.example.offlinecaption.core.theme.VnCyanAccent
-import com.example.offlinecaption.core.theme.VnGold
-import com.example.offlinecaption.core.theme.VnPrimaryViolet
-import com.example.offlinecaption.core.theme.VnSuccess
-import com.example.offlinecaption.core.theme.VnSurface
-import com.example.offlinecaption.core.theme.VnSurfaceElevated
-import com.example.offlinecaption.core.theme.VnSurfaceVariant
-import com.example.offlinecaption.core.theme.VnTextPrimary
-import com.example.offlinecaption.core.theme.VnTextSecondary
-import com.example.offlinecaption.domain.repositories.BillingRepository
+import com.prernamittal.captiongenerator.core.theme.VnBackground
+import com.prernamittal.captiongenerator.core.theme.VnCyanAccent
+import com.prernamittal.captiongenerator.core.theme.VnGold
+import com.prernamittal.captiongenerator.core.theme.VnPrimaryViolet
+import com.prernamittal.captiongenerator.core.theme.VnSuccess
+import com.prernamittal.captiongenerator.core.theme.VnSurface
+import com.prernamittal.captiongenerator.core.theme.VnSurfaceElevated
+import com.prernamittal.captiongenerator.core.theme.VnSurfaceVariant
+import com.prernamittal.captiongenerator.core.theme.VnTextPrimary
+import com.prernamittal.captiongenerator.core.theme.VnTextSecondary
+import com.prernamittal.captiongenerator.domain.repositories.BillingRepository
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)

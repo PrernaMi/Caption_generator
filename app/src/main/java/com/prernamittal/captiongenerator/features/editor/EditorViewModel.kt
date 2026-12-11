@@ -1,19 +1,19 @@
-package com.example.offlinecaption.features.editor
+package com.prernamittal.captiongenerator.features.editor
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.offlinecaption.domain.models.CaptionAnimation
-import com.example.offlinecaption.domain.models.CaptionSegment
-import com.example.offlinecaption.domain.models.CaptionStyle
-import com.example.offlinecaption.domain.models.RecognizedWord
-import com.example.offlinecaption.domain.models.VideoProject
-import com.example.offlinecaption.domain.repositories.ProjectRepository
+import com.prernamittal.captiongenerator.domain.models.CaptionAnimation
+import com.prernamittal.captiongenerator.domain.models.CaptionSegment
+import com.prernamittal.captiongenerator.domain.models.CaptionStyle
+import com.prernamittal.captiongenerator.domain.models.VideoProject
+import com.prernamittal.captiongenerator.domain.repositories.ProjectRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 data class EditorUiState(
     val project: VideoProject? = null,
@@ -58,31 +58,24 @@ class EditorViewModel(
         _uiState.value = _uiState.value.copy(selectedSegment = segment)
     }
 
-    fun updateSegmentText(segmentId: String, newText: String) {
-        val current = _uiState.value.project ?: return
-        val updatedSegments = current.segments.map { segment ->
-            if (segment.id == segmentId) {
-                segment.copy(text = newText, words = retimedWords(segment, newText))
-            } else {
-                segment
-            }
-        }
-        persistProjectUpdate(current.copy(segments = updatedSegments, modifiedAtEpochMs = System.currentTimeMillis()))
-    }
+    fun updateSegment(segmentId: String, text: String, startMs: Long, endMs: Long) =
+        editSegments { CaptionEditing.update(it, segmentId, text, startMs, endMs) }
 
-    /** Keeps each word's timing when the word count is unchanged, otherwise shares out the time. */
-    private fun retimedWords(segment: CaptionSegment, newText: String): List<RecognizedWord> {
-        val texts = newText.split(Regex("\\s+")).filter { it.isNotBlank() }
-        if (texts.size == segment.words.size) {
-            return segment.words.zip(texts) { word, text -> word.copy(text = text) }
-        }
-        if (texts.isEmpty()) return emptyList()
-        val perWord = (segment.endMs - segment.startMs).coerceAtLeast(1) / texts.size
-        return texts.mapIndexed { index, text ->
-            val start = segment.startMs + index * perWord
-            val end = if (index == texts.lastIndex) segment.endMs else start + perWord
-            RecognizedWord(id = "${segment.id}_$index", text = text, startMs = start, endMs = end)
-        }
+    fun addSegment(text: String, range: CaptionEditing.Range) =
+        editSegments { CaptionEditing.add(it, UUID.randomUUID().toString(), text, range) }
+
+    fun deleteSegment(segmentId: String) = editSegments { CaptionEditing.delete(it, segmentId) }
+
+    fun splitSegment(segmentId: String, positionMs: Long) =
+        editSegments { CaptionEditing.split(it, segmentId, positionMs, UUID.randomUUID().toString()) }
+
+    fun mergeWithNext(segmentId: String) = editSegments { CaptionEditing.mergeWithNext(it, segmentId) }
+
+    private fun editSegments(transform: (List<CaptionSegment>) -> List<CaptionSegment>) {
+        val current = _uiState.value.project ?: return
+        val updated = transform(current.segments)
+        if (updated == current.segments) return
+        persistProjectUpdate(current.copy(segments = updated, modifiedAtEpochMs = System.currentTimeMillis()))
     }
 
     fun updateProjectName(newName: String) {

@@ -1,4 +1,4 @@
-package com.example.offlinecaption.ai.download
+package com.prernamittal.captiongenerator.ai.download
 
 import android.content.Context
 import android.util.Log

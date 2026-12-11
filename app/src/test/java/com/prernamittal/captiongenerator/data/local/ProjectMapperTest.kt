@@ -1,12 +1,12 @@
-package com.example.offlinecaption.data.local
+package com.prernamittal.captiongenerator.data.local
 
-import com.example.offlinecaption.domain.models.AnimationType
-import com.example.offlinecaption.domain.models.CaptionAnimation
-import com.example.offlinecaption.domain.models.CaptionSegment
-import com.example.offlinecaption.domain.models.CaptionStyle
-import com.example.offlinecaption.domain.models.ProjectStatus
-import com.example.offlinecaption.domain.models.RecognizedWord
-import com.example.offlinecaption.domain.models.VideoProject
+import com.prernamittal.captiongenerator.domain.models.AnimationType
+import com.prernamittal.captiongenerator.domain.models.CaptionAnimation
+import com.prernamittal.captiongenerator.domain.models.CaptionSegment
+import com.prernamittal.captiongenerator.domain.models.CaptionStyle
+import com.prernamittal.captiongenerator.domain.models.ProjectStatus
+import com.prernamittal.captiongenerator.domain.models.RecognizedWord
+import com.prernamittal.captiongenerator.domain.models.VideoProject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test

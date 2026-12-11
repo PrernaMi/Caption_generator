@@ -1,8 +1,8 @@
-package com.example.offlinecaption.domain.repositories
+package com.prernamittal.captiongenerator.domain.repositories
 
-import com.example.offlinecaption.domain.models.ExportConfiguration
-import com.example.offlinecaption.domain.models.ExportJob
-import com.example.offlinecaption.domain.models.PurchaseEntitlement
+import com.prernamittal.captiongenerator.domain.models.ExportConfiguration
+import com.prernamittal.captiongenerator.domain.models.ExportJob
+import com.prernamittal.captiongenerator.domain.models.PurchaseEntitlement
 import kotlinx.coroutines.flow.Flow
 
 interface ExportRepository {

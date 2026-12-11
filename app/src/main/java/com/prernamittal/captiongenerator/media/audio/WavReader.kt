@@ -1,4 +1,4 @@
-package com.example.offlinecaption.media.audio
+package com.prernamittal.captiongenerator.media.audio
 
 import java.io.BufferedInputStream
 import java.io.File

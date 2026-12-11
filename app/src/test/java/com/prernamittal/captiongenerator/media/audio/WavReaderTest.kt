@@ -1,4 +1,4 @@
-package com.example.offlinecaption.media.audio
+package com.prernamittal.captiongenerator.media.audio
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull

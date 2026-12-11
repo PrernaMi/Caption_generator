@@ -1,4 +1,4 @@
-package com.example.offlinecaption.ai.nativebridge
+package com.prernamittal.captiongenerator.ai.nativebridge
 
 /**
  * Abstraction for loading native ONNX Runtime or C++ libraries.

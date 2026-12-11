@@ -1,10 +1,10 @@
-package com.example.offlinecaption.data.repositories
+package com.prernamittal.captiongenerator.data.repositories
 
-import com.example.offlinecaption.core.files.ProjectVideoStore
-import com.example.offlinecaption.data.local.ProjectDao
-import com.example.offlinecaption.data.local.ProjectMapper
-import com.example.offlinecaption.domain.models.VideoProject
-import com.example.offlinecaption.domain.repositories.ProjectRepository
+import com.prernamittal.captiongenerator.core.files.ProjectVideoStore
+import com.prernamittal.captiongenerator.data.local.ProjectDao
+import com.prernamittal.captiongenerator.data.local.ProjectMapper
+import com.prernamittal.captiongenerator.domain.models.VideoProject
+import com.prernamittal.captiongenerator.domain.repositories.ProjectRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 

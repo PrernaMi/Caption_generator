@@ -1,9 +1,9 @@
-package com.example.offlinecaption.domain.repositories
+package com.prernamittal.captiongenerator.domain.repositories
 
-import com.example.offlinecaption.domain.models.LanguageOption
-import com.example.offlinecaption.domain.models.ModelDownloadProgress
-import com.example.offlinecaption.domain.models.ModelInstallation
-import com.example.offlinecaption.domain.models.SpeechModelMetadata
+import com.prernamittal.captiongenerator.domain.models.LanguageOption
+import com.prernamittal.captiongenerator.domain.models.ModelDownloadProgress
+import com.prernamittal.captiongenerator.domain.models.ModelInstallation
+import com.prernamittal.captiongenerator.domain.models.SpeechModelMetadata
 import kotlinx.coroutines.flow.Flow
 
 interface ModelRepository {

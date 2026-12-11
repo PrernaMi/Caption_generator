@@ -1,4 +1,4 @@
-package com.example.offlinecaption.features.editor
+package com.prernamittal.captiongenerator.features.editor
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -39,7 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.offlinecaption.domain.models.AnimationType
+import com.prernamittal.captiongenerator.domain.models.AnimationType
 
 /** Three-column animation picker shown in the editor's Animation tab; every tile plays its effect. */
 @Composable

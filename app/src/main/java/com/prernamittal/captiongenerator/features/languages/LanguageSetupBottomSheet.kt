@@ -1,4 +1,4 @@
-package com.example.offlinecaption.features.languages
+package com.prernamittal.captiongenerator.features.languages
 
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
@@ -68,14 +68,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.offlinecaption.R
-import com.example.offlinecaption.ai.manager.AIModelInfo
-import com.example.offlinecaption.ai.manager.ModelManager
-import com.example.offlinecaption.core.theme.GlobalBackground
-import com.example.offlinecaption.core.theme.PrimaryButtonColor
-import com.example.offlinecaption.core.theme.SurfaceCardBackground
-import com.example.offlinecaption.core.theme.TextAndIconWhite
-import com.example.offlinecaption.domain.models.LanguageOption
+import com.prernamittal.captiongenerator.R
+import com.prernamittal.captiongenerator.ai.manager.AIModelInfo
+import com.prernamittal.captiongenerator.ai.manager.ModelManager
+import com.prernamittal.captiongenerator.core.theme.GlobalBackground
+import com.prernamittal.captiongenerator.core.theme.PrimaryButtonColor
+import com.prernamittal.captiongenerator.core.theme.SurfaceCardBackground
+import com.prernamittal.captiongenerator.core.theme.TextAndIconWhite
+import com.prernamittal.captiongenerator.domain.models.LanguageOption
 import kotlinx.coroutines.launch
 
 /**
@@ -168,9 +168,9 @@ fun LanguageSetupBottomSheet(
         ModelManager.getDetailedModelInfo(selectedLangCode)
     }
 
-    val modelDownloader = remember { com.example.offlinecaption.ai.download.DefaultModelDownloader(context) }
+    val modelDownloader = remember { com.prernamittal.captiongenerator.ai.download.DefaultModelDownloader(context) }
     var showConfirmDialog by remember { mutableStateOf(false) }
-    var downloadDialogState by remember { mutableStateOf<com.example.offlinecaption.ai.download.ModelDownloadState>(com.example.offlinecaption.ai.download.ModelDownloadState.Idle) }
+    var downloadDialogState by remember { mutableStateOf<com.prernamittal.captiongenerator.ai.download.ModelDownloadState>(com.prernamittal.captiongenerator.ai.download.ModelDownloadState.Idle) }
 
     // Check if model files exist strictly for the selected language
     var isModelDownloaded by remember(selectedLangCode, modelReadyTrigger) {
@@ -537,7 +537,7 @@ fun LanguageSetupBottomSheet(
     // Confirmation Dialog
     if (showConfirmDialog) {
         val selectedLang = allLanguages.find { it.code == selectedLangCode }
-        com.example.offlinecaption.ai.download.ModelDownloadConfirmDialog(
+        com.prernamittal.captiongenerator.ai.download.ModelDownloadConfirmDialog(
             languageDisplayName = selectedLang?.displayName ?: selectedLangCode,
             modelSizeDisplay = selectedModelInfo.sizeDisplay,
             onConfirmDownload = {
@@ -563,19 +563,19 @@ fun LanguageSetupBottomSheet(
     }
 
     // Real-Time Download Progress Dialog
-    com.example.offlinecaption.ai.download.ModelDownloadProgressDialog(
+    com.prernamittal.captiongenerator.ai.download.ModelDownloadProgressDialog(
         state = downloadDialogState,
         languageDisplayName = allLanguages.find { it.code == selectedLangCode }?.displayName ?: selectedLangCode,
         onDismissRequest = {
             downloadJob?.cancel()
             downloadJob = null
-            downloadDialogState = com.example.offlinecaption.ai.download.ModelDownloadState.Idle
+            downloadDialogState = com.prernamittal.captiongenerator.ai.download.ModelDownloadState.Idle
             isDownloading = false
         },
         onCancel = {
             downloadJob?.cancel()
             downloadJob = null
-            downloadDialogState = com.example.offlinecaption.ai.download.ModelDownloadState.Idle
+            downloadDialogState = com.prernamittal.captiongenerator.ai.download.ModelDownloadState.Idle
             isDownloading = false
         }
     )

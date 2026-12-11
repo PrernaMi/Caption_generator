@@ -1,6 +1,8 @@
-package com.example.offlinecaption.features.editor
+package com.prernamittal.captiongenerator.features.editor
 
 import android.content.Intent
+import android.content.Context
+import android.content.ClipData
 import android.graphics.Typeface
 import android.net.Uri
 import android.view.ViewGroup
@@ -152,21 +154,21 @@ import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
-import com.example.offlinecaption.core.theme.GlobalBackground
-import com.example.offlinecaption.core.theme.PrimaryButtonColor
-import com.example.offlinecaption.core.theme.StudioSlider
-import com.example.offlinecaption.core.theme.SurfaceCardBackground
-import com.example.offlinecaption.core.theme.TextAndIconWhite
-import com.example.offlinecaption.domain.models.AnimationType
-import com.example.offlinecaption.domain.models.CaptionStyle
-import com.example.offlinecaption.domain.models.CaptionAnimation
-import com.example.offlinecaption.domain.models.CaptionSegment
-import com.example.offlinecaption.domain.models.ExportConfiguration
-import com.example.offlinecaption.domain.models.ExportResolution
-import com.example.offlinecaption.domain.models.RecognizedWord
-import com.example.offlinecaption.media.rendering.CaptionFileSaver
-import com.example.offlinecaption.media.rendering.CaptionRenderer
-import com.example.offlinecaption.media.rendering.TransformerVideoExporter
+import com.prernamittal.captiongenerator.core.theme.GlobalBackground
+import com.prernamittal.captiongenerator.core.theme.PrimaryButtonColor
+import com.prernamittal.captiongenerator.core.theme.StudioSlider
+import com.prernamittal.captiongenerator.core.theme.SurfaceCardBackground
+import com.prernamittal.captiongenerator.core.theme.TextAndIconWhite
+import com.prernamittal.captiongenerator.domain.models.AnimationType
+import com.prernamittal.captiongenerator.domain.models.CaptionStyle
+import com.prernamittal.captiongenerator.domain.models.CaptionAnimation
+import com.prernamittal.captiongenerator.domain.models.CaptionSegment
+import com.prernamittal.captiongenerator.domain.models.ExportConfiguration
+import com.prernamittal.captiongenerator.domain.models.ExportResolution
+import com.prernamittal.captiongenerator.domain.models.RecognizedWord
+import com.prernamittal.captiongenerator.media.rendering.CaptionFileSaver
+import com.prernamittal.captiongenerator.media.rendering.CaptionRenderer
+import com.prernamittal.captiongenerator.media.rendering.TransformerVideoExporter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -780,7 +782,7 @@ fun EditorScreen(
 
     // Caption editing dialog state
     var editingSegment by remember { mutableStateOf<CaptionSegment?>(null) }
-    var editedTextValue by remember { mutableStateOf("") }
+    var newCaptionRange by remember { mutableStateOf<CaptionEditing.Range?>(null) }
 
     // Inline video/project title rename state
     var isEditingTitle by remember { mutableStateOf(false) }
@@ -1539,14 +1541,6 @@ fun EditorScreen(
                         when (activeTool) {
                             EditorBottomTool.CAPTIONS -> {
                                 val segments = project?.segments ?: emptyList()
-                                if (segments.isEmpty()) {
-                                    Box(
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text("No captions available.", color = TextAndIconWhite.copy(alpha = 0.5f))
-                                    }
-                                } else {
                                     LazyColumn(
                                         modifier = Modifier
                                             .fillMaxSize()
@@ -1554,6 +1548,31 @@ fun EditorScreen(
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         item {
+                                            Button(
+                                                onClick = {
+                                                    exoPlayer.pause()
+                                                    val slot = CaptionEditing.freeSlot(segments, currentPositionMs, videoDurationMs)
+                                                    if (slot != null) {
+                                                        newCaptionRange = slot
+                                                    } else {
+                                                        Toast.makeText(
+                                                            context,
+                                                            "No free space here. Shorten or delete a caption first.",
+                                                            Toast.LENGTH_LONG
+                                                        ).show()
+                                                    }
+                                                },
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = PrimaryButtonColor,
+                                                    contentColor = TextAndIconWhite
+                                                ),
+                                                shape = RoundedCornerShape(10.dp),
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) {
+                                                Text("+ Add Caption", fontWeight = FontWeight.Bold)
+                                            }
+                                        }
+                                        if (segments.isNotEmpty()) item {
                                             Button(
                                                 onClick = {
                                                     coroutineScope.launch {
@@ -1567,7 +1586,7 @@ fun EditorScreen(
                                                     }
                                                 },
                                                 colors = ButtonDefaults.buttonColors(
-                                                    containerColor = PrimaryButtonColor,
+                                                    containerColor = SurfaceCardBackground,
                                                     contentColor = TextAndIconWhite
                                                 ),
                                                 shape = RoundedCornerShape(10.dp),
@@ -1612,8 +1631,8 @@ fun EditorScreen(
                                                     }
                                                     IconButton(
                                                         onClick = {
+                                                            exoPlayer.pause()
                                                             editingSegment = segment
-                                                            editedTextValue = segment.text
                                                         },
                                                         modifier = Modifier.size(32.dp)
                                                     ) {
@@ -1628,7 +1647,6 @@ fun EditorScreen(
                                             }
                                         }
                                     }
-                                }
                             }
 
                             EditorBottomTool.FONT_FAMILY -> {
@@ -2460,52 +2478,49 @@ fun EditorScreen(
     // EDIT CAPTION SEGMENT DIALOG (Spelling Fixes)
     // ====================================================
     editingSegment?.let { segment ->
-        AlertDialog(
-            onDismissRequest = { editingSegment = null },
-            containerColor = SurfaceCardBackground,
-            title = {
-                Text(
-                    text = "Edit Caption (${formatMs(segment.startMs)} - ${formatMs(segment.endMs)})",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = TextAndIconWhite
-                )
+        val segments = project?.segments.orEmpty()
+        val close = { editingSegment = null }
+        CaptionEditDialog(
+            title = "Edit Caption",
+            initialText = segment.text,
+            initialRange = CaptionEditing.Range(segment.startMs, segment.endMs),
+            limits = CaptionEditing.bounds(segments, segment.id, videoDurationMs),
+            positionMs = currentPositionMs,
+            onDismiss = close,
+            onSave = { text, startMs, endMs ->
+                viewModel.updateSegment(segment.id, text, startMs, endMs)
+                close()
             },
-            text = {
-                OutlinedTextField(
-                    value = editedTextValue,
-                    onValueChange = { editedTextValue = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = PrimaryButtonColor,
-                        unfocusedBorderColor = GlobalBackground,
-                        focusedTextColor = TextAndIconWhite,
-                        unfocusedTextColor = TextAndIconWhite,
-                        focusedContainerColor = GlobalBackground,
-                        unfocusedContainerColor = GlobalBackground,
-                        cursorColor = PrimaryButtonColor
-                    ),
-                    shape = RoundedCornerShape(10.dp)
-                )
+            // Split and merge run after onSave has stored the edits
+            onSplit = { viewModel.splitSegment(segment.id, currentPositionMs) },
+            onMerge = if (segments.lastOrNull()?.id == segment.id) null else {
+                { viewModel.mergeWithNext(segment.id) }
             },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.updateSegmentText(segment.id, editedTextValue)
-                        editingSegment = null
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = PrimaryButtonColor,
-                        contentColor = TextAndIconWhite
-                    ),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text("Save", fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { editingSegment = null }) {
-                    Text("Cancel", color = TextAndIconWhite.copy(alpha = 0.7f))
-                }
+            onDelete = {
+                viewModel.deleteSegment(segment.id)
+                close()
+            }
+        )
+    }
+
+    newCaptionRange?.let { range ->
+        val close = { newCaptionRange = null }
+        val nextStart = project?.segments.orEmpty()
+            .filter { it.startMs >= range.startMs }
+            .minOfOrNull { it.startMs }
+        val previousEnd = project?.segments.orEmpty()
+            .filter { it.endMs <= range.startMs }
+            .maxOfOrNull { it.endMs }
+        CaptionEditDialog(
+            title = "Add Caption",
+            initialText = "",
+            initialRange = range,
+            limits = CaptionEditing.Range(previousEnd ?: 0L, nextStart ?: videoDurationMs),
+            positionMs = currentPositionMs,
+            onDismiss = close,
+            onSave = { text, startMs, endMs ->
+                viewModel.addSegment(text, CaptionEditing.Range(startMs, endMs))
+                close()
             }
         )
     }
@@ -2545,15 +2560,7 @@ fun EditorScreen(
                 Button(
                     onClick = {
                         showExportSuccessDialog = false
-                        exportedVideoUri?.let { uriStr ->
-                            try {
-                                val viewIntent = Intent(Intent.ACTION_VIEW).apply {
-                                    setDataAndType(Uri.parse(uriStr), "video/*")
-                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                }
-                                context.startActivity(viewIntent)
-                            } catch (_: Exception) {}
-                        }
+                        exportedVideoUri?.let { shareVideo(context, Uri.parse(it)) }
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = PrimaryButtonColor,
@@ -2561,12 +2568,30 @@ fun EditorScreen(
                     ),
                     shape = RoundedCornerShape(10.dp)
                 ) {
-                    Text("Open Video", fontWeight = FontWeight.Bold)
+                    Text("Share", fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showExportSuccessDialog = false }) {
-                    Text("Done", color = TextAndIconWhite.copy(alpha = 0.8f))
+                Row {
+                    TextButton(onClick = { showExportSuccessDialog = false }) {
+                        Text("Done", color = TextAndIconWhite.copy(alpha = 0.8f))
+                    }
+                    TextButton(
+                        onClick = {
+                            showExportSuccessDialog = false
+                            exportedVideoUri?.let { uriStr ->
+                                try {
+                                    val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                                        setDataAndType(Uri.parse(uriStr), "video/*")
+                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    }
+                                    context.startActivity(viewIntent)
+                                } catch (_: Exception) {}
+                            }
+                        }
+                    ) {
+                        Text("Open Video", color = TextAndIconWhite)
+                    }
                 }
             }
         )
@@ -2592,6 +2617,20 @@ fun EditorScreen(
                 }
             }
         )
+    }
+}
+
+private fun shareVideo(context: Context, video: Uri) {
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "video/mp4"
+        putExtra(Intent.EXTRA_STREAM, video)
+        clipData = ClipData.newRawUri(null, video)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    try {
+        context.startActivity(Intent.createChooser(send, "Share video"))
+    } catch (_: Exception) {
+        Toast.makeText(context, "No app found to share this video.", Toast.LENGTH_LONG).show()
     }
 }
 

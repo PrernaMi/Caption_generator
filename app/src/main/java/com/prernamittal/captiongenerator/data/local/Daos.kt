@@ -1,4 +1,4 @@
-package com.example.offlinecaption.data.local
+package com.prernamittal.captiongenerator.data.local
 
 import androidx.room.Dao
 import androidx.room.Insert

@@ -1,4 +1,4 @@
-package com.example.offlinecaption.media.rendering
+package com.prernamittal.captiongenerator.media.rendering
 
 import android.content.Context
 import android.graphics.Camera
@@ -16,12 +16,12 @@ import android.text.TextPaint
 import android.text.style.CharacterStyle
 import android.text.style.MetricAffectingSpan
 import androidx.core.content.res.ResourcesCompat
-import com.example.offlinecaption.domain.models.AnimationType
-import com.example.offlinecaption.domain.models.CaptionSegment
-import com.example.offlinecaption.domain.models.RecognizedWord
-import com.example.offlinecaption.domain.models.VideoProject
-import com.example.offlinecaption.features.editor.FontItem
-import com.example.offlinecaption.features.editor.fontsList
+import com.prernamittal.captiongenerator.domain.models.AnimationType
+import com.prernamittal.captiongenerator.domain.models.CaptionSegment
+import com.prernamittal.captiongenerator.domain.models.RecognizedWord
+import com.prernamittal.captiongenerator.domain.models.VideoProject
+import com.prernamittal.captiongenerator.features.editor.FontItem
+import com.prernamittal.captiongenerator.features.editor.fontsList
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil

@@ -1,4 +1,4 @@
-package com.example.offlinecaption.core.theme
+package com.prernamittal.captiongenerator.core.theme
 
 import androidx.compose.ui.graphics.Color
 

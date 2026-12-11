@@ -1,13 +1,13 @@
-package com.example.offlinecaption
+package com.prernamittal.captiongenerator
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.navigation.compose.rememberNavController
-import com.example.offlinecaption.app.OfflineCaptionApp
-import com.example.offlinecaption.core.navigation.AppNavHost
-import com.example.offlinecaption.core.theme.OfflineCaptionTheme
+import com.prernamittal.captiongenerator.app.OfflineCaptionApp
+import com.prernamittal.captiongenerator.core.navigation.AppNavHost
+import com.prernamittal.captiongenerator.core.theme.OfflineCaptionTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

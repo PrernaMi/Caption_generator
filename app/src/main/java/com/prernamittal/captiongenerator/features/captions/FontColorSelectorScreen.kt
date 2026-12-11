@@ -1,4 +1,4 @@
-package com.example.offlinecaption.features.captions
+package com.prernamittal.captiongenerator.features.captions
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -56,18 +56,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.offlinecaption.core.theme.StudioSlider
-import com.example.offlinecaption.core.theme.VnBackground
-import com.example.offlinecaption.core.theme.VnCyanAccent
-import com.example.offlinecaption.core.theme.VnPrimaryViolet
-import com.example.offlinecaption.core.theme.VnSurface
-import com.example.offlinecaption.core.theme.VnSurfaceElevated
-import com.example.offlinecaption.core.theme.VnSurfaceVariant
-import com.example.offlinecaption.core.theme.VnTextPrimary
-import com.example.offlinecaption.core.theme.VnTextSecondary
-import com.example.offlinecaption.core.theme.VnTextTertiary
-import com.example.offlinecaption.domain.models.CaptionStyle
-import com.example.offlinecaption.features.editor.EditorViewModel
+import com.prernamittal.captiongenerator.core.theme.StudioSlider
+import com.prernamittal.captiongenerator.core.theme.VnBackground
+import com.prernamittal.captiongenerator.core.theme.VnCyanAccent
+import com.prernamittal.captiongenerator.core.theme.VnPrimaryViolet
+import com.prernamittal.captiongenerator.core.theme.VnSurface
+import com.prernamittal.captiongenerator.core.theme.VnSurfaceElevated
+import com.prernamittal.captiongenerator.core.theme.VnSurfaceVariant
+import com.prernamittal.captiongenerator.core.theme.VnTextPrimary
+import com.prernamittal.captiongenerator.core.theme.VnTextSecondary
+import com.prernamittal.captiongenerator.core.theme.VnTextTertiary
+import com.prernamittal.captiongenerator.domain.models.CaptionStyle
+import com.prernamittal.captiongenerator.features.editor.EditorViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

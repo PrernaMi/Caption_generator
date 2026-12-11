@@ -1,4 +1,4 @@
-package com.example.offlinecaption.features.history
+package com.prernamittal.captiongenerator.features.history
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,17 +49,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.offlinecaption.core.theme.VnBackground
-import com.example.offlinecaption.core.theme.VnCyanAccent
-import com.example.offlinecaption.core.theme.VnError
-import com.example.offlinecaption.core.theme.VnPrimaryViolet
-import com.example.offlinecaption.core.theme.VnSurface
-import com.example.offlinecaption.core.theme.VnSurfaceElevated
-import com.example.offlinecaption.core.theme.VnTextPrimary
-import com.example.offlinecaption.core.theme.VnTextSecondary
-import com.example.offlinecaption.core.theme.VnTextTertiary
-import com.example.offlinecaption.domain.repositories.ProjectRepository
-import com.example.offlinecaption.features.home.HomeViewModel
+import com.prernamittal.captiongenerator.core.theme.VnBackground
+import com.prernamittal.captiongenerator.core.theme.VnCyanAccent
+import com.prernamittal.captiongenerator.core.theme.VnError
+import com.prernamittal.captiongenerator.core.theme.VnPrimaryViolet
+import com.prernamittal.captiongenerator.core.theme.VnSurface
+import com.prernamittal.captiongenerator.core.theme.VnSurfaceElevated
+import com.prernamittal.captiongenerator.core.theme.VnTextPrimary
+import com.prernamittal.captiongenerator.core.theme.VnTextSecondary
+import com.prernamittal.captiongenerator.core.theme.VnTextTertiary
+import com.prernamittal.captiongenerator.domain.repositories.ProjectRepository
+import com.prernamittal.captiongenerator.features.home.HomeViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale

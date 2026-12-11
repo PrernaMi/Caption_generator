@@ -1,10 +1,10 @@
-package com.example.offlinecaption.features.home
+package com.prernamittal.captiongenerator.features.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.offlinecaption.domain.models.VideoProject
-import com.example.offlinecaption.domain.repositories.ProjectRepository
+import com.prernamittal.captiongenerator.domain.models.VideoProject
+import com.prernamittal.captiongenerator.domain.repositories.ProjectRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

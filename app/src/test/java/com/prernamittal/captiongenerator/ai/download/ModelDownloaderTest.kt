@@ -1,4 +1,4 @@
-package com.example.offlinecaption.ai.download
+package com.prernamittal.captiongenerator.ai.download
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull

@@ -1,4 +1,4 @@
-package com.example.offlinecaption.features.importvideo
+package com.prernamittal.captiongenerator.features.importvideo
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -57,15 +57,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.offlinecaption.R
-import com.example.offlinecaption.core.theme.VnBackground
-import com.example.offlinecaption.core.theme.VnPrimaryViolet
-import com.example.offlinecaption.core.theme.VnSurface
-import com.example.offlinecaption.core.theme.VnSurfaceElevated
-import com.example.offlinecaption.core.theme.VnSurfaceVariant
-import com.example.offlinecaption.core.theme.VnTextPrimary
-import com.example.offlinecaption.core.theme.VnTextSecondary
-import com.example.offlinecaption.domain.models.VideoProject
+import com.prernamittal.captiongenerator.R
+import com.prernamittal.captiongenerator.core.theme.VnBackground
+import com.prernamittal.captiongenerator.core.theme.VnPrimaryViolet
+import com.prernamittal.captiongenerator.core.theme.VnSurface
+import com.prernamittal.captiongenerator.core.theme.VnSurfaceElevated
+import com.prernamittal.captiongenerator.core.theme.VnSurfaceVariant
+import com.prernamittal.captiongenerator.core.theme.VnTextPrimary
+import com.prernamittal.captiongenerator.core.theme.VnTextSecondary
+import com.prernamittal.captiongenerator.domain.models.VideoProject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -107,7 +107,7 @@ fun VideoPickerScreen(
     }
 
     if (showLanguageBottomSheet && selectedVideoUri != null) {
-        com.example.offlinecaption.features.languages.LanguageSetupBottomSheet(
+        com.prernamittal.captiongenerator.features.languages.LanguageSetupBottomSheet(
             onDismiss = { showLanguageBottomSheet = false },
             onProcessVideo = { langCode, modelId ->
                 showLanguageBottomSheet = false

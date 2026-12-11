@@ -1,7 +1,7 @@
-package com.example.offlinecaption.features.home
+package com.prernamittal.captiongenerator.features.home
 
-import com.example.offlinecaption.domain.models.VideoProject
-import com.example.offlinecaption.domain.repositories.ProjectRepository
+import com.prernamittal.captiongenerator.domain.models.VideoProject
+import com.prernamittal.captiongenerator.domain.repositories.ProjectRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow

@@ -1,4 +1,4 @@
-package com.example.offlinecaption.ai.download
+package com.prernamittal.captiongenerator.ai.download
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -41,8 +41,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.example.offlinecaption.R
-import com.example.offlinecaption.core.theme.PercentProgressBar
+import com.prernamittal.captiongenerator.R
+import com.prernamittal.captiongenerator.core.theme.PercentProgressBar
 import java.util.Locale
 
 // STRICT 4-COLOR PALETTE ENFORCEMENT

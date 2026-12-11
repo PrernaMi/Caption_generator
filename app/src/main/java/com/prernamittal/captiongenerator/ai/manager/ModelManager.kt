@@ -1,9 +1,9 @@
-package com.example.offlinecaption.ai.manager
+package com.prernamittal.captiongenerator.ai.manager
 
 import android.content.Context
 import android.util.Log
-import com.example.offlinecaption.ai.engine.ModelArchitecture
-import com.example.offlinecaption.ai.engine.SubtitleEngine
+import com.prernamittal.captiongenerator.ai.engine.ModelArchitecture
+import com.prernamittal.captiongenerator.ai.engine.SubtitleEngine
 import com.k2fsa.sherpa.onnx.FeatureConfig
 import com.k2fsa.sherpa.onnx.OfflineModelConfig
 import com.k2fsa.sherpa.onnx.OfflineNemoEncDecCtcModelConfig

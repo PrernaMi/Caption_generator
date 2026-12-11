@@ -1,4 +1,4 @@
-package com.example.offlinecaption.core.theme
+package com.prernamittal.captiongenerator.core.theme
 
 import android.app.Activity
 import androidx.compose.material3.MaterialTheme

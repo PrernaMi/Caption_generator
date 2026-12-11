@@ -1,4 +1,4 @@
-package com.example.offlinecaption.domain.models
+package com.prernamittal.captiongenerator.domain.models
 
 data class RecognizedWord(
     val id: String,

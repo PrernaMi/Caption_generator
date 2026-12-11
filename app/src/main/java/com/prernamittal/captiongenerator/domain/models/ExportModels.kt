@@ -1,4 +1,4 @@
-package com.example.offlinecaption.domain.models
+package com.prernamittal.captiongenerator.domain.models
 
 enum class ExportResolution(val width: Int, val height: Int, val label: String) {
     SD_720P(1280, 720, "720p HD"),

@@ -1,16 +1,16 @@
-package com.example.offlinecaption.data.repositories
+package com.prernamittal.captiongenerator.data.repositories
 
 import android.content.Context
-import com.example.offlinecaption.data.local.ModelInstallationDao
-import com.example.offlinecaption.data.local.ModelInstallationEntity
-import com.example.offlinecaption.domain.models.DownloadStatus
-import com.example.offlinecaption.domain.models.InstallationStatus
-import com.example.offlinecaption.domain.models.LanguageOption
-import com.example.offlinecaption.domain.models.ModelDownloadProgress
-import com.example.offlinecaption.domain.models.ModelInstallation
-import com.example.offlinecaption.domain.models.SpeechModelMetadata
-import com.example.offlinecaption.domain.repositories.LanguageRepository
-import com.example.offlinecaption.domain.repositories.ModelRepository
+import com.prernamittal.captiongenerator.data.local.ModelInstallationDao
+import com.prernamittal.captiongenerator.data.local.ModelInstallationEntity
+import com.prernamittal.captiongenerator.domain.models.DownloadStatus
+import com.prernamittal.captiongenerator.domain.models.InstallationStatus
+import com.prernamittal.captiongenerator.domain.models.LanguageOption
+import com.prernamittal.captiongenerator.domain.models.ModelDownloadProgress
+import com.prernamittal.captiongenerator.domain.models.ModelInstallation
+import com.prernamittal.captiongenerator.domain.models.SpeechModelMetadata
+import com.prernamittal.captiongenerator.domain.repositories.LanguageRepository
+import com.prernamittal.captiongenerator.domain.repositories.ModelRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow

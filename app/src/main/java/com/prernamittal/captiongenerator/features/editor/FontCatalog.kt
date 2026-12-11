@@ -1,4 +1,4 @@
-package com.example.offlinecaption.features.editor
+package com.prernamittal.captiongenerator.features.editor
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,7 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.offlinecaption.R
+import com.prernamittal.captiongenerator.R
 
 internal val TileTop = Color(0xFF3A3D45)
 internal val TileBottom = Color(0xFF23252B)

@@ -1,4 +1,4 @@
-package com.example.offlinecaption.media.rendering
+package com.prernamittal.captiongenerator.media.rendering
 
 import android.content.ContentValues
 import android.content.Context
@@ -6,7 +6,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
-import com.example.offlinecaption.domain.models.CaptionSegment
+import com.prernamittal.captiongenerator.domain.models.CaptionSegment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File

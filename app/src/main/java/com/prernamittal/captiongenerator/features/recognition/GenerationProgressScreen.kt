@@ -1,4 +1,4 @@
-package com.example.offlinecaption.features.recognition
+package com.prernamittal.captiongenerator.features.recognition
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
@@ -74,11 +74,11 @@ import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.LottieConstants
 import com.airbnb.lottie.compose.rememberLottieComposition
-import com.example.offlinecaption.R
-import com.example.offlinecaption.core.theme.GlobalBackground
-import com.example.offlinecaption.core.theme.PrimaryButtonColor
-import com.example.offlinecaption.core.theme.SurfaceCardBackground
-import com.example.offlinecaption.core.theme.TextAndIconWhite
+import com.prernamittal.captiongenerator.R
+import com.prernamittal.captiongenerator.core.theme.GlobalBackground
+import com.prernamittal.captiongenerator.core.theme.PrimaryButtonColor
+import com.prernamittal.captiongenerator.core.theme.SurfaceCardBackground
+import com.prernamittal.captiongenerator.core.theme.TextAndIconWhite
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

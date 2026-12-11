@@ -1,4 +1,4 @@
-package com.example.offlinecaption.features.recognition
+package com.prernamittal.captiongenerator.features.recognition
 
 import android.content.Context
 import android.net.Uri
@@ -6,12 +6,12 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.offlinecaption.ai.engine.SubtitleEngine
-import com.example.offlinecaption.ai.engine.toCaptionSegments
-import com.example.offlinecaption.domain.models.ProjectStatus
-import com.example.offlinecaption.domain.models.VideoProject
-import com.example.offlinecaption.domain.repositories.ProjectRepository
-import com.example.offlinecaption.media.audio.AudioExtractor
+import com.prernamittal.captiongenerator.ai.engine.SubtitleEngine
+import com.prernamittal.captiongenerator.ai.engine.toCaptionSegments
+import com.prernamittal.captiongenerator.domain.models.ProjectStatus
+import com.prernamittal.captiongenerator.domain.models.VideoProject
+import com.prernamittal.captiongenerator.domain.repositories.ProjectRepository
+import com.prernamittal.captiongenerator.media.audio.AudioExtractor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -195,15 +195,15 @@ class CaptionGenerationViewModel(
 
         // 1. Resolve model by specific language code
         val selectedLang = project.selectedLanguageCode.lowercase().trim()
-        val modelInfo = com.example.offlinecaption.ai.manager.ModelManager.getDetailedModelInfo(selectedLang)
+        val modelInfo = com.prernamittal.captiongenerator.ai.manager.ModelManager.getDetailedModelInfo(selectedLang)
 
-        val downloader = com.example.offlinecaption.ai.download.DefaultModelDownloader(context)
+        val downloader = com.prernamittal.captiongenerator.ai.download.DefaultModelDownloader(context)
         val isDownloaded = downloader.isModelDownloaded(selectedLang)
 
         if (!isDownloaded) {
             updateStage(PipelineStage.LOADING_MODEL, 0.32f, "Downloading language pack (${modelInfo.sizeDisplay})…")
             val dlResult = downloader.downloadLanguageModel(selectedLang) { state ->
-                if (state is com.example.offlinecaption.ai.download.ModelDownloadState.Downloading) {
+                if (state is com.prernamittal.captiongenerator.ai.download.ModelDownloadState.Downloading) {
                     val overall = 0.30f + (state.progress * 0.12f)
                     val mbDl = state.bytesDownloaded / (1024 * 1024)
                     val mbTot = state.totalBytes / (1024 * 1024)
@@ -318,7 +318,7 @@ class CaptionGenerationViewModel(
      */
     private fun resolveModelDirectory(targetModelName: String? = null): File? {
         if (!targetModelName.isNullOrBlank()) {
-            val targetDir = com.example.offlinecaption.ai.manager.ModelManager.getModelDir(context, targetModelName)
+            val targetDir = com.prernamittal.captiongenerator.ai.manager.ModelManager.getModelDir(context, targetModelName)
             if (targetDir.exists() && targetDir.isDirectory) {
                 return targetDir
             }

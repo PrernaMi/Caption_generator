@@ -1,13 +1,13 @@
-package com.example.offlinecaption.features.modelmanager
+package com.prernamittal.captiongenerator.features.modelmanager
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.offlinecaption.domain.models.InstallationStatus
-import com.example.offlinecaption.domain.models.ModelDownloadProgress
-import com.example.offlinecaption.domain.models.ModelInstallation
-import com.example.offlinecaption.domain.models.SpeechModelMetadata
-import com.example.offlinecaption.domain.repositories.ModelRepository
+import com.prernamittal.captiongenerator.domain.models.InstallationStatus
+import com.prernamittal.captiongenerator.domain.models.ModelDownloadProgress
+import com.prernamittal.captiongenerator.domain.models.ModelInstallation
+import com.prernamittal.captiongenerator.domain.models.SpeechModelMetadata
+import com.prernamittal.captiongenerator.domain.repositories.ModelRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

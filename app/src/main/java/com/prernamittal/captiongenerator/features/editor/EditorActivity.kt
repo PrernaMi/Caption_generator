@@ -1,4 +1,4 @@
-package com.example.offlinecaption.features.editor
+package com.prernamittal.captiongenerator.features.editor
 
 import android.content.Context
 import android.content.Intent
@@ -7,8 +7,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.ViewModelProvider
-import com.example.offlinecaption.app.OfflineCaptionApp
-import com.example.offlinecaption.core.theme.OfflineCaptionTheme
+import com.prernamittal.captiongenerator.app.OfflineCaptionApp
+import com.prernamittal.captiongenerator.core.theme.OfflineCaptionTheme
 
 /**
  * Activity for the Main Video Editor.
@@ -45,7 +45,7 @@ class EditorActivity : ComponentActivity() {
     }
 
     companion object {
-        const val EXTRA_PROJECT_ID = "com.example.offlinecaption.EXTRA_PROJECT_ID"
+        const val EXTRA_PROJECT_ID = "com.prernamittal.captiongenerator.EXTRA_PROJECT_ID"
 
         fun start(context: Context, projectId: String) {
             val intent = Intent(context, EditorActivity::class.java).apply {

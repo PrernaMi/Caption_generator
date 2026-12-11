@@ -1,11 +1,11 @@
-package com.example.offlinecaption.data.repositories
+package com.prernamittal.captiongenerator.data.repositories
 
-import com.example.offlinecaption.domain.models.ExportConfiguration
-import com.example.offlinecaption.domain.models.ExportJob
-import com.example.offlinecaption.domain.models.ExportStatus
-import com.example.offlinecaption.domain.models.PurchaseEntitlement
-import com.example.offlinecaption.domain.repositories.BillingRepository
-import com.example.offlinecaption.domain.repositories.ExportRepository
+import com.prernamittal.captiongenerator.domain.models.ExportConfiguration
+import com.prernamittal.captiongenerator.domain.models.ExportJob
+import com.prernamittal.captiongenerator.domain.models.ExportStatus
+import com.prernamittal.captiongenerator.domain.models.PurchaseEntitlement
+import com.prernamittal.captiongenerator.domain.repositories.BillingRepository
+import com.prernamittal.captiongenerator.domain.repositories.ExportRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow

@@ -1,4 +1,4 @@
-package com.example.offlinecaption.domain.models
+package com.prernamittal.captiongenerator.domain.models
 
 data class PurchaseEntitlement(
     val isProUser: Boolean = false,

@@ -27,3 +27,8 @@ window_dump.xml
 *.png
 *.mp4
 *.wav
+
+# Release signing: never commit these
+key.properties
+*.jks
+*.keystore

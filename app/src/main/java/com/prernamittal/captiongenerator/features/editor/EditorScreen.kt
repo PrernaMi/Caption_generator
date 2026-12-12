@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -781,6 +782,9 @@ fun EditorScreen(
     var draggedStyle by remember { mutableStateOf<CaptionStyle?>(null) }
     var isDraggingCaption by remember { mutableStateOf(false) }
 
+    // Kept here so the tool row stays where the user scrolled it after a tool is closed
+    val toolbarState = rememberLazyListState()
+
     // Caption editing dialog state
     var editingSegment by remember { mutableStateOf<CaptionSegment?>(null) }
     var newCaptionRange by remember { mutableStateOf<CaptionEditing.Range?>(null) }
@@ -1317,6 +1321,7 @@ fun EditorScreen(
                         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
                     ) {
                         LazyRow(
+                            state = toolbarState,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 10.dp),

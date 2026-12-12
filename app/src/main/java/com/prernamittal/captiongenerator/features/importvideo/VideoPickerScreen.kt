@@ -25,8 +25,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -274,7 +272,12 @@ fun VideoPickerScreen(
                         singleLine = true,
                         placeholder = { Text("Search videos", color = VnTextSecondary) },
                         leadingIcon = {
-                            Icon(Icons.Outlined.Search, contentDescription = null, tint = VnTextSecondary)
+                            Icon(
+                                painterResource(R.drawable.search_icon),
+                                contentDescription = null,
+                                tint = VnTextSecondary,
+                                modifier = Modifier.size(22.dp)
+                            )
                         },
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
@@ -367,7 +370,7 @@ fun VideoPickerScreen(
                                 modifier = Modifier.size(40.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.Edit,
+                                    painter = painterResource(R.drawable.edit_icon),
                                     contentDescription = "Rename",
                                     tint = VnTextSecondary,
                                     modifier = Modifier.size(20.dp)

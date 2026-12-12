@@ -1,5 +1,7 @@
 package com.prernamittal.captiongenerator.features.languages
 
+import com.prernamittal.captiongenerator.R
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +24,6 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -128,9 +129,10 @@ fun LanguageSelectionScreen(
                 placeholder = { Text("Search language or code...") },
                 leadingIcon = {
                     Icon(
-                        imageVector = Icons.Outlined.Search,
+                        painter = painterResource(R.drawable.search_icon),
                         contentDescription = null,
-                        tint = VnCyanAccent
+                        tint = VnCyanAccent,
+                        modifier = Modifier.size(22.dp)
                     )
                 },
                 colors = OutlinedTextFieldDefaults.colors(

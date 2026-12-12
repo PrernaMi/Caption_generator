@@ -35,7 +35,6 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.RecordVoiceOver
@@ -445,7 +444,7 @@ fun GenerationProgressScreen(
                         shape = RoundedCornerShape(14.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Edit,
+                            painter = painterResource(R.drawable.edit_icon),
                             contentDescription = null,
                             tint = TextAndIconWhite,
                             modifier = Modifier.size(20.dp)

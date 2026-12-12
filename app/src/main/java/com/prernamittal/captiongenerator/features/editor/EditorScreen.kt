@@ -1,5 +1,7 @@
 package com.prernamittal.captiongenerator.features.editor
 
+import com.prernamittal.captiongenerator.R
+import androidx.compose.ui.res.painterResource
 import android.content.Intent
 import android.content.Context
 import android.content.ClipData
@@ -64,7 +66,6 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material.icons.outlined.ClosedCaption
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Layers
@@ -958,7 +959,7 @@ fun EditorScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Icon(
-                                imageVector = Icons.Outlined.Edit,
+                                painter = painterResource(R.drawable.edit_icon),
                                 contentDescription = "Rename video",
                                 tint = TextAndIconWhite.copy(alpha = 0.6f),
                                 modifier = Modifier.size(16.dp)
@@ -1300,7 +1301,7 @@ fun EditorScreen(
                                 )
                             }
                             Icon(
-                                imageVector = Icons.Outlined.Edit,
+                                painter = painterResource(R.drawable.edit_icon),
                                 contentDescription = "Edit",
                                 tint = TextAndIconWhite.copy(alpha = 0.6f),
                                 modifier = Modifier.size(16.dp)
@@ -1637,7 +1638,7 @@ fun EditorScreen(
                                                         modifier = Modifier.size(32.dp)
                                                     ) {
                                                         Icon(
-                                                            imageVector = Icons.Outlined.Edit,
+                                                            painter = painterResource(R.drawable.edit_icon),
                                                             contentDescription = "Edit Text",
                                                             tint = TextAndIconWhite.copy(alpha = 0.8f),
                                                             modifier = Modifier.size(18.dp)
@@ -2284,7 +2285,7 @@ fun EditorScreen(
                                     // 4. 15 Ready-to-use Style Presets Header
                                     item {
                                         Text(
-                                            text = "15 Visual Style & Background Presets",
+                                            text = "30 Visual Style & Background Presets",
                                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                             color = TextAndIconWhite
                                         )
@@ -2306,113 +2307,51 @@ fun EditorScreen(
                                         StylePresetItem("royal_violet", "12. Royal Violet • रॉयल पर्पल", "Rich purple creator pill with neon trim", 0xCC4A148CL, 14f, false, currentStyle.textAlign, borderHex = 0xFFCE93D8L),
                                         StylePresetItem("ocean_cobalt", "13. Ocean Cobalt • ओशन ब्लू", "Deep royal blue studio subtitle box", 0xCC1543A8L, 12f, false, currentStyle.textAlign, borderHex = 0xFF64B5F6L),
                                         StylePresetItem("emerald_mint", "14. Emerald Mint • एमरल्ड बॉक्स", "Dark emerald pill with vibrant mint border", 0xCC004D40L, 12f, false, currentStyle.textAlign, borderHex = 0xFF00E676L),
-                                        StylePresetItem("paper_white", "15. Paper White Tag • व्हाइट टैग", "Clean high-contrast white tag with dark text", 0xF2FFFFFFL, 10f, false, currentStyle.textAlign, textColorHex = 0xFF121212L)
+                                        StylePresetItem("paper_white", "15. Paper White Tag • व्हाइट टैग", "Clean high-contrast white tag with dark text", 0xF2FFFFFFL, 10f, false, currentStyle.textAlign, textColorHex = 0xFF121212L),
+                                        StylePresetItem("sunset_orange", "16. Sunset Orange • सनसेट ऑरेंज", "Warm orange creator box", 0xCCE65100L, 12f, false, currentStyle.textAlign, borderHex = 0xFFFFAB40L),
+                                        StylePresetItem("hot_pink_pop", "17. Hot Pink Pop • हॉट पिंक", "Bold pink ALL CAPS box", 0xCCC2185BL, 14f, true, currentStyle.textAlign, borderHex = 0xFFFF80ABL),
+                                        StylePresetItem("midnight_indigo", "18. Midnight Indigo • इंडिगो", "Deep indigo night box", 0xCC1A237EL, 10f, false, currentStyle.textAlign, borderHex = 0xFF8C9EFFL),
+                                        StylePresetItem("forest_lime", "19. Forest Lime • फॉरेस्ट", "Dark green box with lime trim", 0xCC1B5E20L, 10f, false, currentStyle.textAlign, borderHex = 0xFFB2FF59L),
+                                        StylePresetItem("gold_premium", "20. Gold Premium • गोल्ड", "Black box with gold text and border", 0xE6000000L, 8f, false, currentStyle.textAlign, borderHex = 0xFFFFD700L, textColorHex = 0xFFFFD700L),
+                                        StylePresetItem("peach_tag", "21. Soft Peach Tag • पीच टैग", "Light peach tag with dark text", 0xF2FFCCBCL, 12f, false, currentStyle.textAlign, textColorHex = 0xFF3E2723L),
+                                        StylePresetItem("mint_tag", "22. Mint Fresh Tag • मिंट टैग", "Fresh mint tag with green text", 0xF2B2DFDBL, 12f, false, currentStyle.textAlign, textColorHex = 0xFF004D40L),
+                                        StylePresetItem("sky_tag", "23. Sky Blue Tag • स्काई टैग", "Light blue tag with navy text", 0xF2BBDEFBL, 12f, false, currentStyle.textAlign, textColorHex = 0xFF0D47A1L),
+                                        StylePresetItem("lavender_dream", "24. Lavender Dream • लैवेंडर", "Soft lavender rounded tag", 0xF2E1BEE7L, 16f, false, currentStyle.textAlign, textColorHex = 0xFF4A148CL),
+                                        StylePresetItem("outline_frame", "25. Outline Frame • आउटलाइन", "No fill, thin white frame", 0x00000000L, 8f, false, currentStyle.textAlign, borderHex = 0xFFFFFFFFL),
+                                        StylePresetItem("neon_pink_glow", "26. Neon Pink Glow • नियॉन पिंक", "Pink tinted box with glowing border", 0x44FF1493L, 12f, true, currentStyle.textAlign, borderHex = 0xFFFF1493L),
+                                        StylePresetItem("neon_green_glow", "27. Neon Green Glow • नियॉन ग्रीन", "Green tinted box with glowing border", 0x4400FF66L, 12f, true, currentStyle.textAlign, borderHex = 0xFF00FF66L),
+                                        StylePresetItem("pebble_black", "28. Black Pebble • पेबल", "Soft rounded black box", 0xB3000000L, 18f, false, currentStyle.textAlign),
+                                        StylePresetItem("right_cinema_bar", "29. Right Cinema Bar • राइट बार", "Right-aligned sharp cinema bar", 0x99000000L, 0f, false, "right"),
+                                        StylePresetItem("breaking_news", "30. Breaking News • ब्रेकिंग न्यूज़", "Solid red ALL CAPS news tag", 0xFFD50000L, 2f, true, currentStyle.textAlign)
                                     )
 
-                                    items(stylePresets, key = { it.id }) { preset ->
-                                        val isPresetSelected = (preset.bgHex == 0x00000000L && isTransparentBg) ||
-                                            (preset.bgHex == rawBg && preset.radiusDp == currentStyle.cornerRadiusDp && preset.align == currentStyle.textAlign && preset.borderHex == currentStyle.boxBorderColorHex)
-                                        Card(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clickable {
-                                                    viewModel.updateStyle {
-                                                        it.copy(
-                                                            backgroundColorHex = preset.bgHex,
-                                                            cornerRadiusDp = preset.radiusDp,
-                                                            textAlign = preset.align,
-                                                            isUppercase = preset.upper,
-                                                            boxBorderColorHex = preset.borderHex,
-                                                            primaryColorHex = preset.textColorHex ?: if (it.primaryColorHex == 0xFF121212L) 0xFFFFFFFFL else it.primaryColorHex
-                                                        )
-                                                    }
-                                                },
-                                            colors = CardDefaults.cardColors(
-                                                containerColor = if (isPresetSelected) PrimaryButtonColor.copy(alpha = 0.22f) else SurfaceCardBackground
-                                            ),
-                                            border = if (isPresetSelected) androidx.compose.foundation.BorderStroke(1.5.dp, PrimaryButtonColor) else null,
-                                            shape = RoundedCornerShape(10.dp)
+                                    items(stylePresets.chunked(3)) { rowPresets ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                                         ) {
-                                            Column(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(horizontal = 14.dp, vertical = 9.dp)
-                                            ) {
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.SpaceBetween
-                                                ) {
-                                                    Column(modifier = Modifier.weight(1f)) {
-                                                        Text(
-                                                            text = preset.title,
-                                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                                            color = TextAndIconWhite
-                                                        )
-                                                        Text(
-                                                            text = preset.desc,
-                                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                                            color = TextAndIconWhite.copy(alpha = 0.65f)
-                                                        )
-                                                    }
-                                                    if (isPresetSelected) {
-                                                        Spacer(modifier = Modifier.width(8.dp))
-                                                        Icon(
-                                                            imageVector = Icons.Outlined.CheckCircle,
-                                                            contentDescription = "Selected",
-                                                            tint = PrimaryButtonColor,
-                                                            modifier = Modifier.size(20.dp)
-                                                        )
-                                                    }
-                                                }
-
-                                                Spacer(modifier = Modifier.height(6.dp))
-
-                                                // Live Visual Reference Preview for this background preset
-                                                val previewAlign = when (preset.align) {
-                                                    "left" -> Alignment.CenterStart
-                                                    "right" -> Alignment.CenterEnd
-                                                    else -> Alignment.Center
-                                                }
-                                                val previewBg = if (preset.bgHex == 0L) Color.Transparent else Color(preset.bgHex)
-                                                val previewTextColor = Color(preset.textColorHex ?: 0xFFFFFFFFL)
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .height(40.dp)
-                                                        .clip(RoundedCornerShape(8.dp))
-                                                        .background(
-                                                            Brush.horizontalGradient(
-                                                                listOf(Color(0xFF1F242D), Color(0xFF2B3240), Color(0xFF1F242D))
+                                            rowPresets.forEach { preset ->
+                                                val isPresetSelected = (preset.bgHex == 0x00000000L && isTransparentBg && preset.borderHex == currentStyle.boxBorderColorHex) ||
+                                                    (preset.bgHex == rawBg && preset.radiusDp == currentStyle.cornerRadiusDp && preset.align == currentStyle.textAlign && preset.borderHex == currentStyle.boxBorderColorHex)
+                                                StylePresetTile(
+                                                    preset = preset,
+                                                    selected = isPresetSelected,
+                                                    modifier = Modifier.weight(1f),
+                                                    onClick = {
+                                                        viewModel.updateStyle {
+                                                            it.copy(
+                                                                backgroundColorHex = preset.bgHex,
+                                                                cornerRadiusDp = preset.radiusDp,
+                                                                textAlign = preset.align,
+                                                                isUppercase = preset.upper,
+                                                                boxBorderColorHex = preset.borderHex,
+                                                                primaryColorHex = preset.textColorHex ?: if (it.primaryColorHex == 0xFF121212L) 0xFFFFFFFFL else it.primaryColorHex
                                                             )
-                                                        )
-                                                        .padding(horizontal = 10.dp),
-                                                    contentAlignment = previewAlign
-                                                ) {
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .clip(RoundedCornerShape(preset.radiusDp.dp))
-                                                            .background(previewBg)
-                                                            .then(
-                                                                if (preset.borderHex != 0L) {
-                                                                    Modifier.border(
-                                                                        1.2.dp,
-                                                                        Color(preset.borderHex),
-                                                                        RoundedCornerShape(preset.radiusDp.dp)
-                                                                    )
-                                                                } else Modifier
-                                                            )
-                                                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                                                    ) {
-                                                        Text(
-                                                            text = if (preset.upper) "REEL CAPTION • रील कैप्शन" else "Reel Caption • रील कैप्शन",
-                                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                                            color = previewTextColor,
-                                                            maxLines = 1
-                                                        )
+                                                        }
                                                     }
-                                                }
+                                                )
                                             }
+                                            repeat(3 - rowPresets.size) { Spacer(modifier = Modifier.weight(1f)) }
                                         }
                                     }
                                 }
@@ -2616,6 +2555,64 @@ fun EditorScreen(
                     Text("OK", color = TextAndIconWhite)
                 }
             }
+        )
+    }
+}
+
+/** One style preset as a tile, like the tiles in the Font tab. */
+@Composable
+private fun StylePresetTile(
+    preset: StylePresetItem,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(12.dp)
+    val boxShape = RoundedCornerShape(minOf(preset.radiusDp, 12f).dp)
+    val align = when (preset.align) {
+        "left" -> Alignment.CenterStart
+        "right" -> Alignment.CenterEnd
+        else -> Alignment.Center
+    }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+        modifier = modifier.clickable(onClick = onClick)
+    ) {
+        Box(
+            contentAlignment = align,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1.65f)
+                .clip(shape)
+                .background(Brush.verticalGradient(listOf(TileTop, TileBottom)))
+                .then(if (selected) Modifier.border(2.dp, Color.White, shape) else Modifier)
+                .padding(horizontal = 6.dp)
+        ) {
+            Text(
+                text = if (preset.upper) "AUTO CAPTIONS" else "Auto Captions",
+                color = Color(preset.textColorHex ?: 0xFFFFFFFFL),
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                modifier = Modifier
+                    .clip(boxShape)
+                    .background(if (preset.bgHex == 0L) Color.Transparent else Color(preset.bgHex))
+                    .then(
+                        if (preset.borderHex != 0L) Modifier.border(1.dp, Color(preset.borderHex), boxShape)
+                        else Modifier
+                    )
+                    .padding(horizontal = 6.dp, vertical = 3.dp)
+            )
+        }
+        Text(
+            text = preset.title.substringAfter(". ").substringBefore(" •"),
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+            ),
+            color = if (selected) Accent else Color.White.copy(alpha = 0.7f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

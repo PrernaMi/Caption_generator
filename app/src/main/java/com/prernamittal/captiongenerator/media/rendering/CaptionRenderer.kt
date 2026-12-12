@@ -158,11 +158,14 @@ class CaptionRenderer(private val context: Context) {
         val layout = StaticLayout.Builder.obtain(text, 0, text.length, TextPaint(textPaint), textWidth)
             .setAlignment(alignment)
             .setLineSpacing(extraLine, 1f)
-            .setIncludePad(true)
+            // Font headroom above the first line made the text sit low in its box
+            .setIncludePad(false)
             .build()
 
         val boxWidth = textWidth + 2 * BOX_PADDING_X
-        val boxHeight = layout.height + 2 * BOX_PADDING_Y
+        // The extra line spacing is also added under the last line, which pushed the text up
+        val trailingSpace = (extraLine + 0.5f).toInt()
+        val boxHeight = layout.height - trailingSpace + 2 * BOX_PADDING_Y
         val anchoredLeft = when (style.textAlign.lowercase()) {
             "left" -> SIDE_MARGIN
             "right" -> width - SIDE_MARGIN - boxWidth

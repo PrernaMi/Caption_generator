@@ -1,4 +1,4 @@
-# Architecture & Technical Documentation: Offline AI Caption Generator
+# Architecture & Technical Documentation: AI Caption
 
 ## 1. Architectural Overview
 

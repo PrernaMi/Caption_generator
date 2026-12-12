@@ -1,4 +1,4 @@
-# Offline AI Caption Generator
+# AI Caption (CapGen)
 
 A native Android application built with Kotlin, Jetpack Compose, Clean Architecture, and offline on-device AI speech recognition.
 

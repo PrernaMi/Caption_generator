@@ -55,7 +55,7 @@
                 android:paddingTop="6dp"
                 android:paddingBottom="6dp"
                 android:background="@drawable/bg_card_surface"
-                android:text="Offline AI Captions"
+                android:text="@string/app_display_name"
                 android:textColor="@color/text_and_icons"
                 android:textSize="18sp"
                 android:textStyle="bold"

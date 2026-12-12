@@ -1,5 +1,7 @@
 package com.prernamittal.captiongenerator.features.home
 
+import com.prernamittal.captiongenerator.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -107,7 +109,7 @@ fun HomeScreen(
                 title = {
                     Column {
                         Text(
-                            text = "Offline AI Caption Generator",
+                            text = stringResource(R.string.app_display_name),
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.5.sp

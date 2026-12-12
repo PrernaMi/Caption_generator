@@ -32,3 +32,11 @@ window_dump.xml
 key.properties
 *.jks
 *.keystore
+
+# Build outputs exported from Android Studio (too large for GitHub)
+*.aab
+*.apk
+app/release/
+
+# App icons and images must be committed, despite the *.png rule above
+!app/src/main/res/**/*.png

@@ -15,3 +15,6 @@
 -dontwarn org.conscrypt.**
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
+
+# ---- Room creates the generated database class by reflection ----
+-keep class * extends androidx.room.RoomDatabase { <init>(); }

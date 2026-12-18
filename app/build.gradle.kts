@@ -20,8 +20,8 @@ android {
         applicationId = "com.prernamittal.captiongenerator"
         minSdk = 24
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.0.3"
+        versionCode = 6
+        versionName = "1.0.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -130,9 +130,6 @@ dependencies {
     // Media Processing & Offline STT (Sherpa-ONNX bundles its own compatible libonnxruntime.so)
     implementation(libs.ffmpeg.kit.full)
     implementation(libs.sherpa.onnx)
-
-    // Google Play Billing
-    implementation(libs.billing.ktx)
 
     // Lottie Animation
     implementation(libs.lottie.compose)

@@ -14,9 +14,6 @@
         android:maxSdkVersion="29"
         tools:ignore="ScopedStorage" />
 
-    <!-- Google Play Billing -->
-    <uses-permission android:name="com.android.vending.BILLING" />
-
     <application
         android:name=".app.OfflineCaptionApp"
         android:allowBackup="false"

@@ -40,10 +40,20 @@ import androidx.compose.ui.window.DialogProperties
  * up with the keyboard, so the buttons at its bottom stay in reach while typing.
  */
 @Composable
-fun StudioDialog(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun StudioDialog(
+    onDismiss: () -> Unit,
+    dismissOnBack: Boolean = true,
+    dismissOnOutside: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit
+) {
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+            dismissOnBackPress = dismissOnBack,
+            dismissOnClickOutside = dismissOnOutside
+        )
     ) {
         val shape = RoundedCornerShape(16.dp)
         val selection = TextSelectionColors(handleColor = ButtonFill, backgroundColor = ButtonFill.copy(alpha = 0.35f))
@@ -52,7 +62,12 @@ fun StudioDialog(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> U
             modifier = Modifier
                 .fillMaxSize()
                 // The window is edge to edge here, so a tap beside the card has to close it by hand
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    enabled = dismissOnOutside,
+                    onClick = onDismiss
+                )
                 .systemBarsPadding()
                 .imePadding()
                 .padding(horizontal = 20.dp, vertical = 16.dp)

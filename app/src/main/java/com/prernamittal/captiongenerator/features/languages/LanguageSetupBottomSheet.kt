@@ -363,20 +363,12 @@ fun LanguageSetupBottomSheet(
                             }
 
                             if (isSelected) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(24.dp)
-                                        .clip(CircleShape)
-                                        .background(PrimaryButtonColor),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = AppIcons.Check,
-                                        contentDescription = null,
-                                        tint = TextAndIconWhite,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
+                                Icon(
+                                    imageVector = AppIcons.CircleCheck,
+                                    contentDescription = "Selected",
+                                    tint = ButtonFill,
+                                    modifier = Modifier.size(22.dp)
+                                )
                             }
                         }
                     }

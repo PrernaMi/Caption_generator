@@ -19,6 +19,13 @@ val OutlineSubtle = Color(0xFF3E3F43)
 // Main action colour: primary buttons, sliders, switches, selected items
 val PrimaryButtonColor = Color(0xFF2F80ED)
 
+// A calm red for delete actions inside dialogs and menus, where the full red shouts.
+val DangerSoft = Color(0xFFE58A8A)
+
+// Fill and content colour of every main action button.
+val ButtonFill = Color(0xFF9FBBD6)
+val OnButtonFill = Color(0xFF111418)
+
 // Fill and line of a selected chip
 val PrimarySelectedFill = Color(0xFF39485B)
 val PrimarySelectedOutline = Color(0xFF5375A1)

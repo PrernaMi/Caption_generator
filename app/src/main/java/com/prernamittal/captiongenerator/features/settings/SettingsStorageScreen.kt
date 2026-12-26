@@ -161,7 +161,7 @@ fun SettingsStorageScreen(
                                 .fillMaxWidth()
                                 .height(48.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = VnSurfaceElevated),
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(6.dp)
                         ) {
                             Icon(
                                 imageVector = AppIcons.Eraser,

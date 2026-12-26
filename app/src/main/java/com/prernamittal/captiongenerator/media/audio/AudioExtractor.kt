@@ -283,7 +283,7 @@ fun AudioExtractionLoaderDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                TextButton(onClick = onCancel) {
+                TextButton(shape = RoundedCornerShape(6.dp), onClick = onCancel) {
                     Text(
                         text = "Cancel",
                         color = TextAndIconWhite.copy(alpha = 0.7f),

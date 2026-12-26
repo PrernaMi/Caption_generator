@@ -1,5 +1,7 @@
 package com.prernamittal.captiongenerator.features.recognition
 
+import com.prernamittal.captiongenerator.core.theme.OnButtonFill
+import com.prernamittal.captiongenerator.core.theme.ButtonFill
 import androidx.compose.ui.graphics.StrokeCap
 import com.prernamittal.captiongenerator.core.theme.SurfaceRaised
 import com.prernamittal.captiongenerator.core.theme.DangerRed
@@ -410,13 +412,13 @@ fun GenerationProgressScreen(
                         Button(
                             onClick = { viewModel.startGeneration() },
                             modifier = Modifier.weight(1.5f).height(44.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = PrimaryButtonColor),
+                            colors = ButtonDefaults.buttonColors(containerColor = ButtonFill, contentColor = OnButtonFill),
                             shape = RoundedCornerShape(6.dp)
                         ) {
                             Text(
                                 text = "Retry",
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                color = TextAndIconWhite
+                                color = OnButtonFill
                             )
                         }
                     }
@@ -426,21 +428,21 @@ fun GenerationProgressScreen(
                     Button(
                         onClick = { onNavigateToEditor(uiState.completedProjectId ?: projectId) },
                         modifier = Modifier.fillMaxWidth().height(44.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryButtonColor),
+                        colors = ButtonDefaults.buttonColors(containerColor = ButtonFill, contentColor = OnButtonFill),
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
                         shape = RoundedCornerShape(6.dp)
                     ) {
                         Icon(
                             imageVector = AppIcons.Pencil,
                             contentDescription = null,
-                            tint = TextAndIconWhite,
+                            tint = OnButtonFill,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Open Editor",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = TextAndIconWhite
+                            color = OnButtonFill
                         )
                     }
                 }

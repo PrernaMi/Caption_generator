@@ -1,5 +1,7 @@
 package com.prernamittal.captiongenerator.features.editor
 
+import com.prernamittal.captiongenerator.core.theme.OnButtonFill
+import com.prernamittal.captiongenerator.core.theme.ButtonFill
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.Canvas
@@ -137,17 +139,17 @@ private fun PanelAction(
     onClick: () -> Unit
 ) {
     val shape = RoundedCornerShape(6.dp)
-    // The main action uses the same white fill as the Export button, the others stay quiet.
+    // The main action uses the same fill as the Export button, the others stay quiet.
     val content = when {
         !enabled -> TextFaint
-        accent -> Color.Black
+        accent -> OnButtonFill
         else -> TextAndIconWhite
     }
     Row(
         modifier = modifier
             .clip(shape)
-            .background(if (accent) TextAndIconWhite else SurfaceCardBackground)
-            .border(1.dp, if (accent) TextAndIconWhite else OutlineSubtle, shape)
+            .background(if (accent) ButtonFill else SurfaceCardBackground)
+            .border(1.dp, if (accent) ButtonFill else OutlineSubtle, shape)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 9.dp),
         horizontalArrangement = Arrangement.Center,
@@ -217,7 +219,7 @@ fun TranslatePanel(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         SecondaryButton("Translate again", onTranslate, Modifier.weight(1f), icon = AppIcons.RefreshCw)
                         Spacer(modifier = Modifier.width(8.dp))
-                        TextButton(onClick = onRemove) { Text("Remove", color = DangerRed) }
+                        TextButton(shape = RoundedCornerShape(6.dp), onClick = onRemove) { Text("Remove", color = DangerRed) }
                     }
                 } else {
                     if (!languagePackReady) {
@@ -447,7 +449,7 @@ fun TrimPanel(
             StudioChip(text = "Start here", selected = false, enabled = canStartHere, onClick = { onChange(positionMs, endMs) })
             StudioChip(text = "End here", selected = false, enabled = canEndHere, onClick = { onChange(startMs, positionMs) })
             Spacer(modifier = Modifier.weight(1f))
-            TextButton(onClick = onReset, enabled = startMs > 0L || endMs < durationMs) {
+            TextButton(shape = RoundedCornerShape(6.dp), onClick = onReset, enabled = startMs > 0L || endMs < durationMs) {
                 Text("Reset", color = if (startMs > 0L || endMs < durationMs) PrimaryButtonColor else TextFaint)
             }
         }
@@ -583,7 +585,7 @@ private fun TrackCard(
         Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
             TrackHeader(icon = icon, title = title, detail = track?.name ?: emptyDetail) {
                 if (track == null) {
-                    TextButton(onClick = onPick, enabled = !busy) {
+                    TextButton(shape = RoundedCornerShape(6.dp), onClick = onPick, enabled = !busy) {
                         Text(if (busy) "Adding" else "Add", color = if (busy) TextFaint else PrimaryButtonColor)
                     }
                 } else {

@@ -1,5 +1,7 @@
 package com.prernamittal.captiongenerator.features.languages
 
+import com.prernamittal.captiongenerator.core.theme.OnButtonFill
+import com.prernamittal.captiongenerator.core.theme.ButtonFill
 import com.prernamittal.captiongenerator.core.theme.SuccessGreen
 import androidx.compose.foundation.BorderStroke
 import com.prernamittal.captiongenerator.core.theme.TextFaint
@@ -497,8 +499,7 @@ fun LanguageSetupBottomSheet(
                         .fillMaxWidth()
                         .height(44.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = PrimaryButtonColor,
-                        contentColor = TextAndIconWhite
+                        containerColor = ButtonFill, contentColor = OnButtonFill,
                     ),
                     shape = RoundedCornerShape(6.dp),
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
@@ -506,14 +507,14 @@ fun LanguageSetupBottomSheet(
                     Icon(
                         imageVector = AppIcons.CloudDownload,
                         contentDescription = null,
-                        tint = TextAndIconWhite,
+                        tint = OnButtonFill,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = if (isDownloading) "Downloading..." else "Download (${selectedModelInfo.sizeDisplay})",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = TextAndIconWhite
+                        color = OnButtonFill
                     )
                 }
             } else {
@@ -526,8 +527,7 @@ fun LanguageSetupBottomSheet(
                         .fillMaxWidth()
                         .height(44.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = PrimaryButtonColor,
-                        contentColor = TextAndIconWhite
+                        containerColor = ButtonFill, contentColor = OnButtonFill,
                     ),
                     shape = RoundedCornerShape(6.dp),
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
@@ -535,14 +535,14 @@ fun LanguageSetupBottomSheet(
                     Icon(
                         imageVector = AppIcons.Captions,
                         contentDescription = null,
-                        tint = TextAndIconWhite,
+                        tint = OnButtonFill,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Generate Captions",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = TextAndIconWhite
+                        color = OnButtonFill
                     )
                 }
             }

@@ -1,61 +1,73 @@
 package com.prernamittal.captiongenerator.features.editor
 
-import androidx.compose.foundation.layout.padding
+import com.prernamittal.captiongenerator.core.theme.DangerSoft
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.ui.draw.clip
-import com.prernamittal.captiongenerator.core.theme.AppIcons
-import com.prernamittal.captiongenerator.core.theme.DangerRed
-import com.prernamittal.captiongenerator.core.theme.PrimarySelectedFill
-import com.prernamittal.captiongenerator.core.theme.PrimarySelectedOutline
-import com.prernamittal.captiongenerator.domain.models.RecognizedWord
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.prernamittal.captiongenerator.core.theme.AppIcons
+import com.prernamittal.captiongenerator.core.theme.ButtonFill
+import com.prernamittal.captiongenerator.core.theme.DangerRed
 import com.prernamittal.captiongenerator.core.theme.GlobalBackground
+import com.prernamittal.captiongenerator.core.theme.OnButtonFill
+import com.prernamittal.captiongenerator.core.theme.OutlineSubtle
+import com.prernamittal.captiongenerator.core.theme.PrimaryButton
 import com.prernamittal.captiongenerator.core.theme.PrimaryButtonColor
+import com.prernamittal.captiongenerator.core.theme.SecondaryButton
+import com.prernamittal.captiongenerator.core.theme.StudioConfirmDialog
+import com.prernamittal.captiongenerator.core.theme.StudioDialog
 import com.prernamittal.captiongenerator.core.theme.SurfaceCardBackground
+import com.prernamittal.captiongenerator.core.theme.SurfaceRaised
 import com.prernamittal.captiongenerator.core.theme.TextAndIconWhite
+import com.prernamittal.captiongenerator.core.theme.TextFaint
+import com.prernamittal.captiongenerator.core.theme.TextMuted
+import com.prernamittal.captiongenerator.domain.models.RecognizedWord
 import java.util.Locale
 
 private const val STEP_MS = 100L
 
 private fun timeLabel(ms: Long): String =
     String.format(Locale.US, "%02d:%02d.%d", ms / 60_000, ms / 1000 % 60, ms % 1000 / 100)
+
+private val FieldShape = RoundedCornerShape(10.dp)
 
 /**
  * Edits one caption: its text and its start and end times. For a new caption leave [onSplit],
@@ -98,119 +110,129 @@ fun CaptionEditDialog(
     fun save() = onSave(text.trim(), startMs, endMs)
 
     if (confirmDelete && onDelete != null) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            containerColor = SurfaceCardBackground,
-            title = { Text("Delete Caption?", color = TextAndIconWhite, fontWeight = FontWeight.Bold) },
-            text = { Text("\"$initialText\" will be removed from the video.", color = TextAndIconWhite) },
-            confirmButton = {
-                Button(
-                    onClick = onDelete,
-                    colors = ButtonDefaults.buttonColors(containerColor = DangerRed)
-                ) {
-                    Text("Delete", color = TextAndIconWhite)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) {
-                    Text("Cancel", color = TextAndIconWhite.copy(alpha = 0.7f))
-                }
-            }
+        StudioConfirmDialog(
+            title = "Delete this caption?",
+            message = "\"$initialText\" will be removed from the video. You can undo this.",
+            confirmLabel = "Delete",
+            icon = AppIcons.Trash2,
+            onConfirm = onDelete,
+            onDismiss = { confirmDelete = false },
+            destructive = true
         )
         return
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = SurfaceCardBackground,
-        title = {
+    StudioDialog(onDismiss = onDismiss) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = TextAndIconWhite
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = TextAndIconWhite,
+                modifier = Modifier.weight(1f)
             )
-        },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("Type the caption", color = TextAndIconWhite.copy(alpha = 0.4f)) },
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = PrimaryButtonColor,
-                        unfocusedBorderColor = GlobalBackground,
-                        focusedTextColor = TextAndIconWhite,
-                        unfocusedTextColor = TextAndIconWhite,
-                        focusedContainerColor = GlobalBackground,
-                        unfocusedContainerColor = GlobalBackground,
-                        cursorColor = PrimaryButtonColor
-                    ),
-                    shape = RoundedCornerShape(10.dp)
-                )
-                Spacer(modifier = Modifier.height(12.dp))
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClick = onDismiss)
+            ) {
+                Icon(AppIcons.X, contentDescription = "Close", tint = TextMuted, modifier = Modifier.size(20.dp))
+            }
+        }
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                modifier = Modifier.fillMaxWidth(),
+                textStyle = MaterialTheme.typography.bodyLarge,
+                placeholder = { Text("Type the caption", color = TextFaint) },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = ButtonFill,
+                    unfocusedBorderColor = OutlineSubtle,
+                    focusedTextColor = TextAndIconWhite,
+                    unfocusedTextColor = TextAndIconWhite,
+                    focusedContainerColor = GlobalBackground,
+                    unfocusedContainerColor = GlobalBackground,
+                    cursorColor = ButtonFill
+                ),
+                shape = FieldShape
+            )
+
+            SectionLabel("Timing")
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(FieldShape)
+                    .background(GlobalBackground)
+                    .border(1.dp, OutlineSubtle, FieldShape)
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+            ) {
                 TimeRow("Start", startMs, { setStart(startMs + it) }, { setStart(positionMs) })
                 TimeRow("End", endMs, { setEnd(endMs + it) }, { setEnd(positionMs) })
-                Text(
-                    text = "\"Now\" uses the video position ${timeLabel(positionMs)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TextAndIconWhite.copy(alpha = 0.5f)
+            }
+            Hint("\"Now\" sets the time to the video position, ${timeLabel(positionMs)}")
+
+            if (onWordEmphasis != null && onWordTime != null && words.isNotEmpty()) {
+                SectionLabel("Words")
+                WordsSection(
+                    words = words,
+                    // The words shown are the saved ones; they no longer match an edited text
+                    enabled = text.trim() == initialText.trim(),
+                    selected = selectedWord,
+                    highlightColor = highlightColor,
+                    positionMs = positionMs,
+                    onSelect = { selectedWord = if (selectedWord == it) -1 else it },
+                    onEmphasis = onWordEmphasis,
+                    onTime = onWordTime
                 )
+            }
 
-                if (onWordEmphasis != null && onWordTime != null && words.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    WordsSection(
-                        words = words,
-                        // The words shown are the saved ones; they no longer match an edited text
-                        enabled = text.trim() == initialText.trim(),
-                        selected = selectedWord,
-                        highlightColor = highlightColor,
-                        positionMs = positionMs,
-                        onSelect = { selectedWord = if (selectedWord == it) -1 else it },
-                        onEmphasis = onWordEmphasis,
-                        onTime = onWordTime
-                    )
-                }
-
-                if (onSplit != null || onMerge != null || onDelete != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        ActionButton("Split", enabled = onSplit != null && text.trim().contains(' ')) {
-                            save()
-                            onSplit?.invoke()
-                        }
-                        ActionButton("Merge next", enabled = onMerge != null && text.isNotBlank()) {
-                            save()
-                            onMerge?.invoke()
-                        }
-                        ActionButton("Delete", enabled = onDelete != null, color = DangerRed) {
-                            confirmDelete = true
-                        }
+            if (onSplit != null || onMerge != null || onDelete != null) {
+                Spacer(modifier = Modifier.height(16.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ToolTile("Split", AppIcons.Scissors, enabled = onSplit != null && text.trim().contains(' ')) {
+                        save()
+                        onSplit?.invoke()
+                    }
+                    ToolTile("Merge next", AppIcons.Merge, enabled = onMerge != null && text.isNotBlank()) {
+                        save()
+                        onMerge?.invoke()
+                    }
+                    ToolTile("Delete", AppIcons.Trash2, enabled = onDelete != null, color = DangerSoft) {
+                        confirmDelete = true
                     }
                 }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = { save() },
-                enabled = text.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = PrimaryButtonColor,
-                    contentColor = TextAndIconWhite
-                ),
-                shape = RoundedCornerShape(6.dp)
-            ) {
-                Text("Save", fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = TextAndIconWhite.copy(alpha = 0.7f))
-            }
         }
+
+        Spacer(modifier = Modifier.height(18.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SecondaryButton("Cancel", onClick = onDismiss, modifier = Modifier.weight(1f))
+            PrimaryButton("Save", onClick = { save() }, modifier = Modifier.weight(1f), enabled = text.isNotBlank())
+        }
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = TextMuted,
+        modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
+    )
+}
+
+@Composable
+private fun Hint(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = TextFaint,
+        modifier = Modifier.padding(top = 6.dp)
     )
 }
 
@@ -226,17 +248,11 @@ private fun WordsSection(
     onEmphasis: (Int, Boolean) -> Unit,
     onTime: (Int, Long, Long) -> Unit
 ) {
-    Text(
-        text = "Words",
-        style = MaterialTheme.typography.labelLarge,
-        color = TextAndIconWhite.copy(alpha = 0.7f)
-    )
-    Spacer(modifier = Modifier.height(6.dp))
     if (!enabled) {
         Text(
             text = "Save the new text first, then open the caption again to change single words.",
             style = MaterialTheme.typography.bodySmall,
-            color = TextAndIconWhite.copy(alpha = 0.5f)
+            color = TextFaint
         )
         return
     }
@@ -246,89 +262,154 @@ private fun WordsSection(
     ) {
         words.forEachIndexed { index, word ->
             val isSelected = index == selected
-            val shape = RoundedCornerShape(8.dp)
-            Text(
-                text = word.text,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontWeight = if (word.emphasized) FontWeight.Bold else FontWeight.Medium
-                ),
-                color = if (word.emphasized) highlightColor else TextAndIconWhite,
+            val shape = RoundedCornerShape(6.dp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .clip(shape)
-                    .background(if (isSelected) PrimarySelectedFill else GlobalBackground)
-                    .border(1.dp, if (isSelected) PrimarySelectedOutline else Color.Transparent, shape)
+                    .background(if (isSelected) SurfaceRaised else GlobalBackground)
+                    .border(1.dp, if (isSelected) ButtonFill else OutlineSubtle, shape)
                     .clickable { onSelect(index) }
                     .padding(horizontal = 10.dp, vertical = 6.dp)
-            )
+            ) {
+                if (word.emphasized) {
+                    // A dot in the caption's highlight colour marks a word that always stands out
+                    Box(modifier = Modifier.size(6.dp).clip(RoundedCornerShape(3.dp)).background(highlightColor))
+                    Spacer(modifier = Modifier.width(6.dp))
+                }
+                Text(
+                    text = word.text,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontWeight = if (word.emphasized || isSelected) FontWeight.SemiBold else FontWeight.Normal
+                    ),
+                    color = TextAndIconWhite
+                )
+            }
         }
     }
     val word = words.getOrNull(selected)
     if (word == null) {
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = "Tap a word to make it stand out or to change when it lights up.",
-            style = MaterialTheme.typography.bodySmall,
-            color = TextAndIconWhite.copy(alpha = 0.5f)
-        )
+        Hint("Tap a word to make it stand out or to change when it lights up.")
         return
     }
-    Spacer(modifier = Modifier.height(8.dp))
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    Spacer(modifier = Modifier.height(10.dp))
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .clickable { onEmphasis(selected, !word.emphasized) }
-            .padding(vertical = 4.dp)
+            .clip(FieldShape)
+            .background(GlobalBackground)
+            .border(1.dp, OutlineSubtle, FieldShape)
+            .padding(horizontal = 12.dp, vertical = 4.dp)
     ) {
-        Icon(
-            imageVector = AppIcons.Highlighter,
-            contentDescription = null,
-            tint = if (word.emphasized) highlightColor else TextAndIconWhite.copy(alpha = 0.7f),
-            modifier = Modifier.size(18.dp)
-        )
-        Spacer(modifier = Modifier.width(10.dp))
-        Text("Always highlight this word", color = TextAndIconWhite, modifier = Modifier.weight(1f))
-        Switch(
-            checked = word.emphasized,
-            onCheckedChange = { onEmphasis(selected, it) },
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = TextAndIconWhite,
-                checkedTrackColor = PrimaryButtonColor,
-                uncheckedThumbColor = TextAndIconWhite,
-                uncheckedTrackColor = GlobalBackground
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onEmphasis(selected, !word.emphasized) }
+        ) {
+            Icon(AppIcons.Highlighter, contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = "Always highlight",
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextAndIconWhite,
+                modifier = Modifier.weight(1f)
             )
-        )
+            Switch(
+                checked = word.emphasized,
+                onCheckedChange = { onEmphasis(selected, it) },
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = OnButtonFill,
+                    checkedTrackColor = ButtonFill,
+                    uncheckedThumbColor = TextMuted,
+                    uncheckedTrackColor = SurfaceRaised,
+                    uncheckedBorderColor = OutlineSubtle
+                )
+            )
+        }
+        TimeRow("Start", word.startMs, { onTime(selected, word.startMs + it, word.endMs) }, { onTime(selected, positionMs, word.endMs) })
+        TimeRow("End", word.endMs, { onTime(selected, word.startMs, word.endMs + it) }, { onTime(selected, word.startMs, positionMs) })
     }
-    TimeRow("Start", word.startMs, { onTime(selected, word.startMs + it, word.endMs) }, { onTime(selected, positionMs, word.endMs) })
-    TimeRow("End", word.endMs, { onTime(selected, word.startMs, word.endMs + it) }, { onTime(selected, word.startMs, positionMs) })
 }
 
+/** One time with a minus and a plus step, and "Now" to take the video position. */
 @Composable
 private fun TimeRow(label: String, valueMs: Long, onStep: (Long) -> Unit, onNow: () -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = TextAndIconWhite.copy(alpha = 0.7f), modifier = Modifier.width(40.dp))
-        ActionButton("−") { onStep(-STEP_MS) }
-        Text(timeLabel(valueMs), color = TextAndIconWhite, fontWeight = FontWeight.Bold)
-        ActionButton("+") { onStep(STEP_MS) }
-        Spacer(modifier = Modifier.weight(1f))
-        ActionButton("Now", onClick = onNow)
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextMuted,
+            modifier = Modifier.weight(1f)
+        )
+        StepButton(AppIcons.Minus, "Earlier") { onStep(-STEP_MS) }
+        Text(
+            text = timeLabel(valueMs),
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = TextAndIconWhite,
+            modifier = Modifier.padding(horizontal = 10.dp)
+        )
+        StepButton(AppIcons.Plus, "Later") { onStep(STEP_MS) }
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(
+            text = "Now",
+            style = MaterialTheme.typography.labelLarge,
+            color = ButtonFill,
+            modifier = Modifier
+                .clip(RoundedCornerShape(6.dp))
+                .border(1.dp, OutlineSubtle, RoundedCornerShape(6.dp))
+                .clickable(onClick = onNow)
+                .padding(horizontal = 10.dp, vertical = 6.dp)
+        )
     }
 }
 
 @Composable
-private fun ActionButton(
+private fun StepButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(30.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(SurfaceRaised)
+            .clickable(onClick = onClick)
+    ) {
+        Icon(icon, contentDescription = description, tint = TextAndIconWhite, modifier = Modifier.size(16.dp))
+    }
+}
+
+/** An equal-width action with its icon above the label: split, merge and delete. */
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.ToolTile(
     label: String,
-    enabled: Boolean = true,
-    color: Color = PrimaryButtonColor,
+    icon: ImageVector,
+    enabled: Boolean,
+    color: Color = TextAndIconWhite,
     onClick: () -> Unit
 ) {
-    TextButton(
-        onClick = onClick,
-        enabled = enabled,
-        colors = ButtonDefaults.textButtonColors(contentColor = color),
-        contentPadding = ButtonDefaults.TextButtonWithIconContentPadding
+    val tint = if (enabled) color else TextFaint
+    val shape = RoundedCornerShape(6.dp)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .weight(1f)
+            .clip(shape)
+            .background(GlobalBackground)
+            .border(1.dp, OutlineSubtle, shape)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(vertical = 10.dp)
     ) {
-        Text(label, fontWeight = FontWeight.Bold)
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = tint,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }

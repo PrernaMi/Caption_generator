@@ -420,7 +420,7 @@ fun FontColorSelectorScreen(
                     .fillMaxWidth()
                     .height(52.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = VnPrimaryViolet),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(6.dp)
             ) {
                 Text(
                     text = "Apply Caption Style",

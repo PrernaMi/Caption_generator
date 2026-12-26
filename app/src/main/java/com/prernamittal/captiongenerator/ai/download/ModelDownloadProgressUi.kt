@@ -152,6 +152,7 @@ fun ModelDownloadConfirmDialog(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     TextButton(
+                        shape = RoundedCornerShape(6.dp),
                         onClick = onDismiss,
                         modifier = Modifier
                             .weight(1f)
@@ -174,7 +175,7 @@ fun ModelDownloadConfirmDialog(
                             contentColor = TextAndIconWhite
                         ),
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(6.dp)
                     ) {
                         Text(
                             text = "Download",
@@ -393,7 +394,7 @@ fun ModelDownloadProgressDialog(
                                 contentColor = TextAndIconWhite
                             ),
                             elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(6.dp)
                         ) {
                             Text("Done", fontWeight = FontWeight.Bold, color = TextAndIconWhite)
                         }
@@ -410,7 +411,7 @@ fun ModelDownloadProgressDialog(
                                 contentColor = TextAndIconWhite
                             ),
                             elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(6.dp)
                         ) {
                             Text("Close", fontWeight = FontWeight.Bold, color = TextAndIconWhite)
                         }
@@ -418,6 +419,7 @@ fun ModelDownloadProgressDialog(
 
                     else -> {
                         TextButton(
+                            shape = RoundedCornerShape(6.dp),
                             onClick = onCancel,
                             modifier = Modifier.align(Alignment.CenterHorizontally)
                         ) {

@@ -182,7 +182,7 @@ fun HistoryScreen(
                             onClick = onStartNewProject,
                             modifier = Modifier.height(48.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = VnPrimaryViolet),
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(6.dp)
                         ) {
                             Text("Start New Project")
                         }

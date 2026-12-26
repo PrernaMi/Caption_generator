@@ -269,7 +269,7 @@ fun ExportConfigScreen(
                     .fillMaxWidth()
                     .height(52.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = VnPrimaryViolet),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(6.dp)
             ) {
                 Icon(
                     imageVector = AppIcons.Share,
@@ -446,7 +446,7 @@ fun ExportProgressScreen(
                         .fillMaxWidth()
                         .height(52.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = VnPrimaryViolet),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(6.dp)
                 ) {
                     Text(
                         text = "Return to Projects",

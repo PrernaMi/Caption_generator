@@ -250,7 +250,7 @@ fun LanguagePacksScreen(onBack: () -> Unit) {
                 ) { Text("Delete") }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { Text("Cancel", color = TextMuted) }
+                TextButton(shape = RoundedCornerShape(6.dp), onClick = { pendingDelete = null }) { Text("Cancel", color = TextMuted) }
             }
         )
     }

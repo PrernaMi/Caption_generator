@@ -224,8 +224,7 @@ fun PrimaryButton(
         modifier = modifier.heightIn(min = 44.dp),
         shape = RoundedCornerShape(6.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = PrimaryButtonColor,
-            contentColor = TextAndIconWhite,
+            containerColor = ButtonFill, contentColor = OnButtonFill,
             disabledContainerColor = SurfaceRaised,
             disabledContentColor = TextFaint
         ),

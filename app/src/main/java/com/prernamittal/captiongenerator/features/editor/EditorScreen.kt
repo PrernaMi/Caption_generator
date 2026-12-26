@@ -1,5 +1,7 @@
 package com.prernamittal.captiongenerator.features.editor
 
+import com.prernamittal.captiongenerator.core.theme.OnButtonFill
+import com.prernamittal.captiongenerator.core.theme.ButtonFill
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.prernamittal.captiongenerator.ai.translate.CaptionTranslator
@@ -1195,8 +1197,7 @@ fun EditorScreen(
                             }
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = TextAndIconWhite,
-                            contentColor = Color.Black
+                            containerColor = ButtonFill, contentColor = OnButtonFill,
                         ),
                         shape = RoundedCornerShape(6.dp),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
@@ -1206,7 +1207,7 @@ fun EditorScreen(
                         Text(
                             text = "Export",
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                            color = Color.Black
+                            color = OnButtonFill
                         )
                     }
                 }
@@ -2130,7 +2131,7 @@ fun EditorScreen(
         val segments = project?.segments.orEmpty()
         val close = { editingSegment = null }
         CaptionEditDialog(
-            title = "Edit Caption",
+            title = "Edit caption",
             initialText = segment.text,
             initialRange = CaptionEditing.Range(segment.startMs, segment.endMs),
             limits = CaptionEditing.bounds(segments, segment.id, videoDurationMs),
@@ -2208,7 +2209,7 @@ fun EditorScreen(
             .filter { it.endMs <= range.startMs }
             .maxOfOrNull { it.endMs }
         CaptionEditDialog(
-            title = "Add Caption",
+            title = "Add caption",
             initialText = "",
             initialRange = range,
             limits = CaptionEditing.Range(previousEnd ?: 0L, nextStart ?: videoDurationMs),
@@ -2292,10 +2293,11 @@ fun EditorScreen(
             },
             confirmButton = {
                 Button(
+                    shape = RoundedCornerShape(6.dp),
                     onClick = { exportErrorMessage = null },
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryButtonColor)
+                    colors = ButtonDefaults.buttonColors(containerColor = ButtonFill, contentColor = OnButtonFill)
                 ) {
-                    Text("OK", color = TextAndIconWhite)
+                    Text("OK", color = OnButtonFill)
                 }
             }
         )
@@ -2700,12 +2702,12 @@ private fun ConfirmDialog(
         confirmButton = {
             Button(
                 onClick = onConfirm,
-                colors = ButtonDefaults.buttonColors(containerColor = PrimaryButtonColor, contentColor = TextAndIconWhite),
+                colors = ButtonDefaults.buttonColors(containerColor = ButtonFill, contentColor = OnButtonFill),
                 shape = RoundedCornerShape(6.dp)
             ) { Text(confirmLabel) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = TextMuted) }
+            TextButton(shape = RoundedCornerShape(6.dp), onClick = onDismiss) { Text("Cancel", color = TextMuted) }
         }
     )
 }
@@ -2747,12 +2749,12 @@ private fun TemplateNameDialog(suggestion: String, onDismiss: () -> Unit, onSave
             Button(
                 onClick = { onSave(name) },
                 enabled = name.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = PrimaryButtonColor, contentColor = TextAndIconWhite),
+                colors = ButtonDefaults.buttonColors(containerColor = ButtonFill, contentColor = OnButtonFill),
                 shape = RoundedCornerShape(6.dp)
             ) { Text("Save") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = TextMuted) }
+            TextButton(shape = RoundedCornerShape(6.dp), onClick = onDismiss) { Text("Cancel", color = TextMuted) }
         }
     )
 }

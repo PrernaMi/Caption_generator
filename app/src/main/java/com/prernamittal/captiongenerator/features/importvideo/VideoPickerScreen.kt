@@ -1,5 +1,16 @@
 package com.prernamittal.captiongenerator.features.importvideo
 
+import com.prernamittal.captiongenerator.core.theme.DangerSoft
+import com.prernamittal.captiongenerator.core.theme.GlobalBackground
+import com.prernamittal.captiongenerator.core.theme.ButtonFill
+import com.prernamittal.captiongenerator.core.theme.SecondaryButton
+import com.prernamittal.captiongenerator.core.theme.StudioDialog
+import com.prernamittal.captiongenerator.core.theme.StudioConfirmDialog
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.BorderStroke
 import android.net.Uri
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -40,7 +51,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -93,12 +103,6 @@ fun VideoPickerScreen(
     var projectPendingDelete by remember { mutableStateOf<VideoProject?>(null) }
     var projectPendingRename by remember { mutableStateOf<VideoProject?>(null) }
     var renameText by remember { mutableStateOf("") }
-    var searchQuery by rememberSaveable { mutableStateOf("") }
-    val shownProjects = remember(historyProjects, searchQuery) {
-        val query = searchQuery.trim()
-        if (query.isEmpty()) historyProjects
-        else historyProjects.filter { it.name.contains(query, ignoreCase = true) }
-    }
 
     // Android Photo Picker Launcher for Video
     val pickerLauncher = rememberLauncherForActivityResult(
@@ -125,38 +129,17 @@ fun VideoPickerScreen(
     }
 
     projectPendingDelete?.let { project ->
-        AlertDialog(
-            onDismissRequest = { projectPendingDelete = null },
-            containerColor = VnSurface,
-            shape = RoundedCornerShape(20.dp),
-            title = {
-                Text(
-                    text = "Delete project?",
-                    color = VnTextPrimary,
-                    fontWeight = FontWeight.Bold
-                )
+        StudioConfirmDialog(
+            title = "Delete this project?",
+            message = "\"${project.name}\" and its captions will be removed from the app. The video in your gallery stays.",
+            confirmLabel = "Delete",
+            icon = AppIcons.Trash2,
+            onConfirm = {
+                projectPendingDelete = null
+                onDeleteProject(project.id)
             },
-            text = {
-                Text(
-                    text = "Do you really want to delete \"${project.name}\"? Its captions will be permanently removed.",
-                    color = VnTextSecondary
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        projectPendingDelete = null
-                        onDeleteProject(project.id)
-                    }
-                ) {
-                    Text(text = "Delete", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { projectPendingDelete = null }) {
-                    Text(text = "Cancel", color = VnTextPrimary)
-                }
-            }
+            onDismiss = { projectPendingDelete = null },
+            destructive = true
         )
     }
 
@@ -165,41 +148,38 @@ fun VideoPickerScreen(
             onRenameProject(project.id, renameText)
             projectPendingRename = null
         }
-        AlertDialog(
-            onDismissRequest = { projectPendingRename = null },
-            containerColor = VnSurface,
-            shape = RoundedCornerShape(20.dp),
-            title = {
-                Text(text = "Rename video", color = VnTextPrimary, fontWeight = FontWeight.Bold)
-            },
-            text = {
-                OutlinedTextField(
-                    value = renameText,
-                    onValueChange = { renameText = it },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { if (renameText.isNotBlank()) confirm() }),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = VnTextPrimary,
-                        unfocusedTextColor = VnTextPrimary,
-                        focusedBorderColor = VnPrimaryViolet,
-                        unfocusedBorderColor = OutlineSubtle,
-                        cursorColor = VnPrimaryViolet
-                    )
+        StudioDialog(onDismiss = { projectPendingRename = null }) {
+            Text(
+                text = "Rename project",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = VnTextPrimary
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            OutlinedTextField(
+                value = renameText,
+                onValueChange = { renameText = it },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                textStyle = MaterialTheme.typography.bodyLarge,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { if (renameText.isNotBlank()) confirm() }),
+                shape = RoundedCornerShape(10.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = VnTextPrimary,
+                    unfocusedTextColor = VnTextPrimary,
+                    focusedContainerColor = GlobalBackground,
+                    unfocusedContainerColor = GlobalBackground,
+                    focusedBorderColor = ButtonFill,
+                    unfocusedBorderColor = OutlineSubtle,
+                    cursorColor = ButtonFill
                 )
-            },
-            confirmButton = {
-                TextButton(onClick = { confirm() }, enabled = renameText.isNotBlank()) {
-                    Text(text = "Save", fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { projectPendingRename = null }) {
-                    Text(text = "Cancel", color = VnTextPrimary)
-                }
+            )
+            Spacer(modifier = Modifier.height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SecondaryButton("Cancel", onClick = { projectPendingRename = null }, modifier = Modifier.weight(1f))
+                PrimaryButton("Save", onClick = { confirm() }, modifier = Modifier.weight(1f), enabled = renameText.isNotBlank())
             }
-        )
+        }
     }
 
     val launchPicker = {
@@ -275,61 +255,7 @@ fun VideoPickerScreen(
             if (historyProjects.isEmpty()) {
                 item { EmptyProjects() }
             } else {
-                item {
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyLarge,
-                        placeholder = {
-                            Text("Search projects", style = MaterialTheme.typography.bodyLarge, color = VnTextTertiary)
-                        },
-                        leadingIcon = {
-                            Icon(
-                                AppIcons.Search,
-                                contentDescription = null,
-                                tint = VnTextSecondary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        },
-                        trailingIcon = {
-                            if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(
-                                        AppIcons.X,
-                                        contentDescription = "Clear search",
-                                        tint = VnTextSecondary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            }
-                        },
-                        shape = RoundedCornerShape(14.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = VnTextPrimary,
-                            unfocusedTextColor = VnTextPrimary,
-                            focusedContainerColor = VnSurface,
-                            unfocusedContainerColor = VnSurface,
-                            focusedBorderColor = VnPrimaryViolet,
-                            unfocusedBorderColor = OutlineSubtle,
-                            cursorColor = VnPrimaryViolet
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                if (shownProjects.isEmpty()) {
-                    item {
-                        Text(
-                            text = "No project matches \"${searchQuery.trim()}\"",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = VnTextSecondary,
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
-                        )
-                    }
-                }
-
-                items(shownProjects, key = { it.id }) { project ->
+                items(historyProjects, key = { it.id }) { project ->
                     ProjectRow(
                         project = project,
                         onOpen = { onOpenProject(project.id) },
@@ -375,7 +301,7 @@ private fun ImportCard(onImport: () -> Unit) {
             Spacer(modifier = Modifier.height(16.dp))
             PrimaryButton(
                 text = "Import Video",
-                icon = AppIcons.Video,
+                icon = AppIcons.Clapperboard,
                 onClick = onImport,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -527,31 +453,38 @@ private fun ProjectRow(
                 DropdownMenu(
                     expanded = menuOpen,
                     onDismissRequest = { menuOpen = false },
-                    containerColor = VnSurfaceElevated,
-                    shape = RoundedCornerShape(14.dp)
+                    containerColor = SurfaceRaised,
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, OutlineSubtle),
+                    shadowElevation = 12.dp
                 ) {
-                    DropdownMenuItem(
-                        text = { Text("Rename", style = MaterialTheme.typography.bodyLarge, color = VnTextPrimary) },
-                        leadingIcon = {
-                            Icon(AppIcons.Pencil, contentDescription = null, tint = VnTextPrimary, modifier = Modifier.size(18.dp))
-                        },
-                        onClick = {
-                            menuOpen = false
-                            onRename()
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Delete", style = MaterialTheme.typography.bodyLarge, color = DangerRed) },
-                        leadingIcon = {
-                            Icon(AppIcons.Trash2, contentDescription = null, tint = DangerRed, modifier = Modifier.size(18.dp))
-                        },
-                        onClick = {
-                            menuOpen = false
-                            onDelete()
-                        }
-                    )
+                    ProjectMenuRow("Rename", AppIcons.Pencil, VnTextPrimary) {
+                        menuOpen = false
+                        onRename()
+                    }
+                    HorizontalDivider(color = OutlineSubtle, modifier = Modifier.padding(horizontal = 12.dp))
+                    ProjectMenuRow("Delete", AppIcons.Trash2, DangerSoft) {
+                        menuOpen = false
+                        onDelete()
+                    }
                 }
             }
         }
+    }
+}
+
+/** One compact row of a project's menu: icon, then label. */
+@Composable
+private fun ProjectMenuRow(label: String, icon: ImageVector, color: Color, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .width(176.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 11.dp)
+    ) {
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(label, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = color)
     }
 }

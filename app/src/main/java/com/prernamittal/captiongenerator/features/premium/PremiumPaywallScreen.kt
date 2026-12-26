@@ -247,7 +247,7 @@ fun PremiumPaywallScreen(
                         .fillMaxWidth()
                         .height(52.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = VnPrimaryViolet),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(6.dp)
                 ) {
                     Text(
                         text = if (selectedTierIndex == 1) "Get Lifetime Pro ($19.99)" else "Subscribe for $4.99/mo",
@@ -268,7 +268,7 @@ fun PremiumPaywallScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(6.dp)
                 ) {
                     Icon(
                         imageVector = AppIcons.RotateCcw,

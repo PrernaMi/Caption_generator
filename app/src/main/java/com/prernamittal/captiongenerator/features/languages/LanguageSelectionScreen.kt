@@ -250,7 +250,7 @@ fun LanguageSelectionScreen(
                     .fillMaxWidth()
                     .height(52.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = VnPrimaryViolet),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(6.dp)
             ) {
                 Text(
                     text = "Confirm Language & Start Captions",

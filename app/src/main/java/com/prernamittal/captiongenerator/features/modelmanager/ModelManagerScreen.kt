@@ -197,7 +197,7 @@ fun ModelManagerScreen(
                                     onClick = { viewModel.deleteModel(meta.id) },
                                     modifier = Modifier.height(48.dp),
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = VnError),
-                                    shape = RoundedCornerShape(8.dp)
+                                    shape = RoundedCornerShape(6.dp)
                                 ) {
                                     Icon(
                                         imageVector = AppIcons.Trash2,
@@ -212,7 +212,7 @@ fun ModelManagerScreen(
                                     onClick = { viewModel.downloadModel(meta.id) },
                                     modifier = Modifier.height(48.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = VnPrimaryViolet),
-                                    shape = RoundedCornerShape(8.dp)
+                                    shape = RoundedCornerShape(6.dp)
                                 ) {
                                     Icon(
                                         imageVector = AppIcons.CloudDownload,

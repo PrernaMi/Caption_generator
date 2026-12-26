@@ -1,5 +1,6 @@
 package com.prernamittal.captiongenerator.features.export
 
+import com.prernamittal.captiongenerator.core.theme.AppIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,16 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.IosShare
-import androidx.compose.material.icons.outlined.PlayCircle
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.VideoFile
-import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -109,7 +100,7 @@ fun ExportConfigScreen(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                            imageVector = AppIcons.ArrowLeft,
                             contentDescription = "Back",
                             tint = VnTextPrimary
                         )
@@ -195,7 +186,7 @@ fun ExportConfigScreen(
                                     }
                                     if (isSelected) {
                                         Icon(
-                                            imageVector = Icons.Outlined.Check,
+                                            imageVector = AppIcons.Check,
                                             contentDescription = "Selected",
                                             tint = VnCyanAccent,
                                             modifier = Modifier.size(22.dp)
@@ -281,7 +272,7 @@ fun ExportConfigScreen(
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.IosShare,
+                    imageVector = AppIcons.Share,
                     contentDescription = null,
                     tint = Color.White
                 )
@@ -363,7 +354,7 @@ fun ExportProgressScreen(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                            imageVector = AppIcons.ArrowLeft,
                             contentDescription = "Back",
                             tint = VnTextPrimary
                         )
@@ -394,7 +385,7 @@ fun ExportProgressScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.CheckCircle,
+                        imageVector = AppIcons.CircleCheck,
                         contentDescription = null,
                         tint = VnSuccess,
                         modifier = Modifier.size(44.dp)

@@ -1,5 +1,6 @@
 package com.prernamittal.captiongenerator.features.importvideo
 
+import com.prernamittal.captiongenerator.core.theme.AppIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,15 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Audiotrack
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Pause
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.outlined.VideoFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -92,7 +84,7 @@ fun VideoPreviewScreen(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                            imageVector = AppIcons.ArrowLeft,
                             contentDescription = "Back",
                             tint = VnTextPrimary
                         )
@@ -136,7 +128,7 @@ fun VideoPreviewScreen(
                                     .background(VnPrimaryViolet.copy(alpha = 0.85f))
                             ) {
                                 Icon(
-                                    imageVector = if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                                    imageVector = if (isPlaying) AppIcons.Pause else AppIcons.Play,
                                     contentDescription = if (isPlaying) "Pause" else "Play",
                                     tint = Color.White,
                                     modifier = Modifier.size(32.dp)
@@ -197,22 +189,22 @@ fun VideoPreviewScreen(
                             )
 
                             DetailRow(
-                                icon = Icons.Outlined.VideoFile,
+                                icon = AppIcons.FileVideo,
                                 label = "File Name",
                                 value = videoName
                             )
                             DetailRow(
-                                icon = Icons.Outlined.Timer,
+                                icon = AppIcons.Timer,
                                 label = "Duration",
                                 value = "00:54 (54 seconds)"
                             )
                             DetailRow(
-                                icon = Icons.Outlined.Info,
+                                icon = AppIcons.Info,
                                 label = "Resolution",
                                 value = "1080 x 1920 (9:16 Vertical)"
                             )
                             DetailRow(
-                                icon = Icons.Outlined.Audiotrack,
+                                icon = AppIcons.Music,
                                 label = "Audio Track",
                                 value = "AAC Stereo (16kHz Extraction Target)"
                             )
@@ -233,7 +225,7 @@ fun VideoPreviewScreen(
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.AutoAwesome,
+                    imageVector = AppIcons.Sparkles,
                     contentDescription = null,
                     tint = Color.White
                 )

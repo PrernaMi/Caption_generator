@@ -2,40 +2,56 @@ package com.prernamittal.captiongenerator.core.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Strict Custom Design System Palette (STRICTLY 4 HEX CODES ONLY)
-// Global Background (all screens): #17191d
-val GlobalBackground = Color(0xFF17191D)
+// The app's colours. Every screen reads these names, so a change here restyles the whole app.
 
-// Surface/Cards Background: #313339
-val SurfaceCardBackground = Color(0xFF313339)
+// Page background behind every screen
+val GlobalBackground = Color(0xFF26282B)
 
-// Primary Buttons: #2a5ed0
-val PrimaryButtonColor = Color(0xFF2A5ED0)
+// Cards, sheets and dialogs
+val SurfaceCardBackground = Color(0xFF2E3033)
 
-// All Text and Icons: #ffffff (White)
+// Chips, input fields and other controls that sit on a card
+val SurfaceRaised = Color(0xFF383A3E)
+
+// Thin line around cards and controls
+val OutlineSubtle = Color(0xFF3E3F43)
+
+// Main action colour: primary buttons, sliders, switches, selected items
+val PrimaryButtonColor = Color(0xFF2F80ED)
+
+// Fill and line of a selected chip
+val PrimarySelectedFill = Color(0xFF39485B)
+val PrimarySelectedOutline = Color(0xFF5375A1)
+
+// Main text and icons
 val TextAndIconWhite = Color(0xFFFFFFFF)
 
-// Strict Design System Mappings:
-// All surfaces, buttons, text, and icons strictly resolve to the 4 hex codes above.
-// No purple, no teal. Zero borders, zero strokes, zero shadow.
+// Supporting text (subtitles, hints) and the least important text (captions, disabled)
+val TextMuted = Color(0xFFA6A9AF)
+val TextFaint = Color(0xFF7C7F86)
+
+val DangerRed = Color(0xFFFF5A5F)
+val SuccessGreen = Color(0xFF34C77B)
+val PremiumGold = Color(0xFFE9B84A)
+
+// Older names, still used by many screens
 val VnBackground = GlobalBackground
 val VnSurface = SurfaceCardBackground
 val VnSurfaceVariant = SurfaceCardBackground
-val VnSurfaceElevated = SurfaceCardBackground
+val VnSurfaceElevated = SurfaceRaised
 
 val VnPrimaryViolet = PrimaryButtonColor
 val VnPrimaryVioletLight = PrimaryButtonColor
 val VnCyanAccent = PrimaryButtonColor
 val VnSakuraPink = PrimaryButtonColor
-val VnGold = PrimaryButtonColor
+val VnGold = PremiumGold
 
 val VnTextPrimary = TextAndIconWhite
-val VnTextSecondary = TextAndIconWhite
-val VnTextTertiary = TextAndIconWhite
+val VnTextSecondary = TextMuted
+val VnTextTertiary = TextFaint
 
-// NO borders/strokes (transparent)
-val VnOutline = Color.Transparent
-val VnOutlineLuminous = Color.Transparent
+val VnOutline = OutlineSubtle
+val VnOutlineLuminous = OutlineSubtle
 
-val VnError = PrimaryButtonColor
-val VnSuccess = PrimaryButtonColor
+val VnError = DangerRed
+val VnSuccess = SuccessGreen

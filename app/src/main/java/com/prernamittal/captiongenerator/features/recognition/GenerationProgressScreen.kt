@@ -1,5 +1,10 @@
 package com.prernamittal.captiongenerator.features.recognition
 
+import androidx.compose.ui.graphics.StrokeCap
+import com.prernamittal.captiongenerator.core.theme.SurfaceRaised
+import com.prernamittal.captiongenerator.core.theme.DangerRed
+import com.prernamittal.captiongenerator.core.theme.SuccessGreen
+import com.prernamittal.captiongenerator.core.theme.AppIcons
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -28,17 +33,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Audiotrack
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material.icons.outlined.RecordVoiceOver
-import androidx.compose.material.icons.outlined.Timeline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -69,10 +63,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.airbnb.lottie.compose.LottieAnimation
-import com.airbnb.lottie.compose.LottieCompositionSpec
-import com.airbnb.lottie.compose.LottieConstants
-import com.airbnb.lottie.compose.rememberLottieComposition
 import com.prernamittal.captiongenerator.R
 import com.prernamittal.captiongenerator.core.theme.GlobalBackground
 import com.prernamittal.captiongenerator.core.theme.PrimaryButtonColor
@@ -115,7 +105,7 @@ fun GenerationProgressScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = GlobalBackground),
                 title = {
                     Text(
-                        text = if (uiState.isComplete) "Captions Ready!" else "Generating Captions",
+                        text = if (uiState.isComplete) "Captions ready" else "Generating Captions",
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                         color = TextAndIconWhite
                     )
@@ -129,7 +119,7 @@ fun GenerationProgressScreen(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                            imageVector = AppIcons.ArrowLeft,
                             contentDescription = "Back",
                             tint = TextAndIconWhite
                         )
@@ -169,27 +159,24 @@ fun GenerationProgressScreen(
                             ) {
                                 when {
                                     uiState.isComplete -> Icon(
-                                        imageVector = Icons.Outlined.CheckCircle,
+                                        imageVector = AppIcons.CircleCheck,
                                         contentDescription = null,
-                                        tint = PrimaryButtonColor,
+                                        tint = SuccessGreen,
                                         modifier = Modifier.size(44.dp)
                                     )
                                     uiState.isError -> Icon(
-                                        imageVector = Icons.Outlined.ErrorOutline,
+                                        imageVector = AppIcons.CircleAlert,
                                         contentDescription = null,
-                                        tint = Color(0xFFE57373),
+                                        tint = DangerRed,
                                         modifier = Modifier.size(44.dp)
                                     )
-                                    else -> {
-                                        val composition by rememberLottieComposition(
-                                            LottieCompositionSpec.RawRes(R.raw.loading)
-                                        )
-                                        LottieAnimation(
-                                            composition = composition,
-                                            iterations = LottieConstants.IterateForever,
-                                            modifier = Modifier.size(72.dp)
-                                        )
-                                    }
+                                    else -> CircularProgressIndicator(
+                                        color = PrimaryButtonColor,
+                                        trackColor = SurfaceRaised,
+                                        strokeWidth = 4.dp,
+                                        strokeCap = StrokeCap.Round,
+                                        modifier = Modifier.size(48.dp)
+                                    )
                                 }
                             }
 
@@ -197,13 +184,13 @@ fun GenerationProgressScreen(
 
                             Text(
                                 text = when {
-                                    uiState.isComplete -> "${uiState.segmentsCreated} captions generated!"
+                                    uiState.isComplete -> "${uiState.segmentsCreated} captions generated"
                                     uiState.isError -> "Generation Failed"
                                     else -> uiState.stageMessage
                                 },
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                 color = when {
-                                    uiState.isError -> Color(0xFFE57373)
+                                    uiState.isError -> DangerRed
                                     else -> TextAndIconWhite
                                 },
                                 textAlign = TextAlign.Center
@@ -265,7 +252,7 @@ fun GenerationProgressScreen(
                                         Text(
                                             text = "$percentInt%",
                                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = Color(0xFF7FB2FF)
+                                            color = TextAndIconWhite
                                         )
                                     }
                                 }
@@ -293,12 +280,12 @@ fun GenerationProgressScreen(
                                             .background(
                                                 brush = Brush.horizontalGradient(
                                                     colors = if (uiState.isComplete) {
-                                                        listOf(PrimaryButtonColor, Color(0xFF00E676))
+                                                        listOf(SuccessGreen, SuccessGreen)
                                                     } else {
                                                         listOf(
                                                             PrimaryButtonColor.copy(alpha = shimmerAlpha),
-                                                            Color(0xFF4F8BFF),
-                                                            Color(0xFF00E5FF)
+                                                            PrimaryButtonColor,
+                                                            PrimaryButtonColor
                                                         )
                                                     }
                                                 )
@@ -323,36 +310,36 @@ fun GenerationProgressScreen(
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             Text(
-                                text = "Offline Pipeline",
+                                text = "Steps",
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                 color = TextAndIconWhite
                             )
 
                             PipelineStageRow(
-                                title = "1. Audio Extraction",
-                                subtitle = "16kHz mono WAV via FFmpeg",
-                                icon = Icons.Outlined.Audiotrack,
+                                title = "Read the audio",
+                                subtitle = "Take the sound out of your video",
+                                icon = AppIcons.AudioLines,
                                 isComplete = uiState.isAudioExtracted,
                                 isInProgress = uiState.stage == PipelineStage.EXTRACTING_AUDIO
                             )
                             PipelineStageRow(
-                                title = "2. Language Setup",
-                                subtitle = "Language pack loaded from your device",
-                                icon = Icons.Outlined.Memory,
+                                title = "Load the language",
+                                subtitle = "Open the language pack saved on your phone",
+                                icon = AppIcons.Languages,
                                 isComplete = uiState.isModelLoaded,
                                 isInProgress = uiState.stage == PipelineStage.LOADING_MODEL
                             )
                             PipelineStageRow(
-                                title = "3. AI Transcription",
-                                subtitle = "Word-by-word timestamps extraction",
-                                icon = Icons.Outlined.RecordVoiceOver,
+                                title = "Write the captions",
+                                subtitle = "Turn speech into words, each with its time",
+                                icon = AppIcons.Captions,
                                 isComplete = uiState.isInferenceComplete,
                                 isInProgress = uiState.isInferenceRunning
                             )
                             PipelineStageRow(
-                                title = "4. Segment Construction",
-                                subtitle = "Grouping words into readable subtitle lines",
-                                icon = Icons.Outlined.Timeline,
+                                title = "Split into lines",
+                                subtitle = "Group the words into short caption lines",
+                                icon = AppIcons.AlignLeft,
                                 isComplete = uiState.isSegmentsComplete,
                                 isInProgress = uiState.isSegmentsBuilding
                             )
@@ -381,19 +368,19 @@ fun GenerationProgressScreen(
                                     horizontalArrangement = Arrangement.SpaceEvenly
                                 ) {
                                     StatChip(
-                                        label = "Segments",
+                                        label = "Captions",
                                         value = "${uiState.segmentsCreated}",
-                                        icon = Icons.Outlined.AutoAwesome
+                                        icon = AppIcons.Captions
                                     )
                                     StatChip(
                                         label = "Words",
                                         value = "${uiState.wordsFound}",
-                                        icon = Icons.Outlined.RecordVoiceOver
+                                        icon = AppIcons.Type
                                     )
                                     StatChip(
                                         label = "Duration",
                                         value = "${uiState.audioDurationMs / 1000}s",
-                                        icon = Icons.Outlined.Timeline
+                                        icon = AppIcons.Timer
                                     )
                                 }
                             }
@@ -416,7 +403,7 @@ fun GenerationProgressScreen(
                             modifier = Modifier.weight(1f).height(52.dp),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Icon(Icons.Outlined.Close, null, modifier = Modifier.size(18.dp))
+                            Icon(AppIcons.X, null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Go Back", color = TextAndIconWhite)
                         }
@@ -444,14 +431,14 @@ fun GenerationProgressScreen(
                         shape = RoundedCornerShape(14.dp)
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.edit_icon),
+                            imageVector = AppIcons.Pencil,
                             contentDescription = null,
                             tint = TextAndIconWhite,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Open Caption Editor",
+                            text = "Open Editor",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = TextAndIconWhite
                         )
@@ -464,7 +451,7 @@ fun GenerationProgressScreen(
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Icon(Icons.Outlined.Close, null, modifier = Modifier.size(18.dp), tint = TextAndIconWhite)
+                        Icon(AppIcons.X, null, modifier = Modifier.size(18.dp), tint = TextAndIconWhite)
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Cancel", color = TextAndIconWhite)
                     }
@@ -505,11 +492,11 @@ private fun PipelineStageRow(
                     strokeWidth = 2.dp,
                     modifier = Modifier.size(20.dp)
                 )
-                isComplete -> Image(
-                    painter = painterResource(id = R.drawable.check_mark),
+                isComplete -> Icon(
+                    imageVector = AppIcons.CircleCheck,
                     contentDescription = null,
-                    modifier = Modifier.size(26.dp),
-                    contentScale = ContentScale.Fit
+                    tint = SuccessGreen,
+                    modifier = Modifier.size(22.dp)
                 )
                 else -> Icon(
                     imageVector = icon,

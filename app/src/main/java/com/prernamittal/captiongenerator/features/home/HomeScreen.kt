@@ -1,5 +1,6 @@
 package com.prernamittal.captiongenerator.features.home
 
+import com.prernamittal.captiongenerator.core.theme.AppIcons
 import com.prernamittal.captiongenerator.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -19,17 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AddCircleOutline
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.ClosedCaption
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -129,7 +119,7 @@ fun HomeScreen(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.WorkspacePremium,
+                            imageVector = AppIcons.Crown,
                             contentDescription = "Pro",
                             tint = VnGold
                         )
@@ -139,7 +129,7 @@ fun HomeScreen(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Settings,
+                            imageVector = AppIcons.Settings,
                             contentDescription = "Settings",
                             tint = VnTextSecondary
                         )
@@ -182,7 +172,7 @@ fun HomeScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.AddCircleOutline,
+                                    imageVector = AppIcons.CirclePlus,
                                     contentDescription = null,
                                     tint = Color.White,
                                     modifier = Modifier.size(28.dp)
@@ -222,14 +212,14 @@ fun HomeScreen(
                 ) {
                     QuickActionTile(
                         title = "Auto Captions",
-                        icon = Icons.Outlined.AutoAwesome,
+                        icon = AppIcons.Sparkles,
                         tint = VnCyanAccent,
                         modifier = Modifier.weight(1f),
                         onClick = onNavigateToAutoCaptions
                     )
                     QuickActionTile(
                         title = "Languages",
-                        icon = Icons.Outlined.Language,
+                        icon = AppIcons.Languages,
                         tint = VnSakuraPink,
                         modifier = Modifier.weight(1f),
                         onClick = onNavigateToLanguages
@@ -242,14 +232,14 @@ fun HomeScreen(
                 ) {
                     QuickActionTile(
                         title = "Caption Styles",
-                        icon = Icons.Outlined.ClosedCaption,
+                        icon = AppIcons.Captions,
                         tint = VnPrimaryViolet,
                         modifier = Modifier.weight(1f),
                         onClick = onNavigateToStyles
                     )
                     QuickActionTile(
                         title = "History",
-                        icon = Icons.Outlined.History,
+                        icon = AppIcons.History,
                         tint = VnGold,
                         modifier = Modifier.weight(1f),
                         onClick = onNavigateToHistory
@@ -279,7 +269,7 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.Memory,
+                                imageVector = AppIcons.Cpu,
                                 contentDescription = null,
                                 tint = VnCyanAccent,
                                 modifier = Modifier.size(24.dp)
@@ -441,7 +431,7 @@ private fun ProjectItemCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Movie,
+                        imageVector = AppIcons.Clapperboard,
                         contentDescription = null,
                         tint = VnCyanAccent,
                         modifier = Modifier.size(24.dp)
@@ -468,7 +458,7 @@ private fun ProjectItemCard(
                 modifier = Modifier.size(48.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.DeleteOutline,
+                    imageVector = AppIcons.Trash2,
                     contentDescription = "Delete",
                     tint = VnError.copy(alpha = 0.8f)
                 )
@@ -501,7 +491,7 @@ private fun EmptyProjectsCard(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Movie,
+                    imageVector = AppIcons.Clapperboard,
                     contentDescription = null,
                     tint = VnPrimaryViolet,
                     modifier = Modifier.size(28.dp)

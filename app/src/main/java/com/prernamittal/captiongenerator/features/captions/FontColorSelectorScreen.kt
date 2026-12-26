@@ -1,5 +1,6 @@
 package com.prernamittal.captiongenerator.features.captions
 
+import com.prernamittal.captiongenerator.core.theme.AppIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,12 +20,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.ColorLens
-import androidx.compose.material.icons.outlined.FormatColorFill
-import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -119,7 +114,7 @@ fun FontColorSelectorScreen(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                            imageVector = AppIcons.ArrowLeft,
                             contentDescription = "Back",
                             tint = VnTextPrimary
                         )
@@ -297,7 +292,7 @@ fun FontColorSelectorScreen(
                                     ) {
                                         if (isSelected) {
                                             Icon(
-                                                imageVector = Icons.Outlined.Check,
+                                                imageVector = AppIcons.Check,
                                                 contentDescription = "Selected",
                                                 tint = if (hex == 0xFFFFFFFFL) Color.Black else Color.White,
                                                 modifier = Modifier.size(20.dp)
@@ -338,7 +333,7 @@ fun FontColorSelectorScreen(
                                     ) {
                                         if (isSelected) {
                                             Icon(
-                                                imageVector = Icons.Outlined.Check,
+                                                imageVector = AppIcons.Check,
                                                 contentDescription = "Selected",
                                                 tint = if (hex == 0xFFFFFFFFL) Color.Black else Color.White,
                                                 modifier = Modifier.size(20.dp)
@@ -391,7 +386,7 @@ fun FontColorSelectorScreen(
                                             )
                                             if (isSelected) {
                                                 Icon(
-                                                    imageVector = Icons.Outlined.Check,
+                                                    imageVector = AppIcons.Check,
                                                     contentDescription = "Selected",
                                                     tint = VnCyanAccent,
                                                     modifier = Modifier.size(20.dp)

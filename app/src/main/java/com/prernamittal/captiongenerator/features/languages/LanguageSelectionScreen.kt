@@ -1,5 +1,6 @@
 package com.prernamittal.captiongenerator.features.languages
 
+import com.prernamittal.captiongenerator.core.theme.AppIcons
 import com.prernamittal.captiongenerator.R
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
@@ -19,11 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -106,7 +102,7 @@ fun LanguageSelectionScreen(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                            imageVector = AppIcons.ArrowLeft,
                             contentDescription = "Back",
                             tint = VnTextPrimary
                         )
@@ -129,7 +125,7 @@ fun LanguageSelectionScreen(
                 placeholder = { Text("Search language or code...") },
                 leadingIcon = {
                     Icon(
-                        painter = painterResource(R.drawable.search_icon),
+                        imageVector = AppIcons.Search,
                         contentDescription = null,
                         tint = VnCyanAccent,
                         modifier = Modifier.size(22.dp)
@@ -161,7 +157,7 @@ fun LanguageSelectionScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.CheckCircle,
+                        imageVector = AppIcons.CircleCheck,
                         contentDescription = null,
                         tint = VnSuccess,
                         modifier = Modifier.size(20.dp)
@@ -234,7 +230,7 @@ fun LanguageSelectionScreen(
 
                             if (isSelected) {
                                 Icon(
-                                    imageVector = Icons.Outlined.Check,
+                                    imageVector = AppIcons.Check,
                                     contentDescription = "Selected",
                                     tint = VnCyanAccent,
                                     modifier = Modifier.size(24.dp)

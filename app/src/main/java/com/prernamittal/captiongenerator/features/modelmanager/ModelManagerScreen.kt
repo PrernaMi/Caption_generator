@@ -1,5 +1,6 @@
 package com.prernamittal.captiongenerator.features.modelmanager
 
+import com.prernamittal.captiongenerator.core.theme.AppIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,11 +17,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.CloudDownload
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -96,7 +92,7 @@ fun ModelManagerScreen(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                            imageVector = AppIcons.ArrowLeft,
                             contentDescription = "Back",
                             tint = VnTextPrimary
                         )
@@ -123,7 +119,7 @@ fun ModelManagerScreen(
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                imageVector = Icons.Outlined.Memory,
+                                imageVector = AppIcons.Cpu,
                                 contentDescription = null,
                                 tint = VnCyanAccent,
                                 modifier = Modifier.size(20.dp)
@@ -204,7 +200,7 @@ fun ModelManagerScreen(
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Outlined.DeleteOutline,
+                                        imageVector = AppIcons.Trash2,
                                         contentDescription = null,
                                         modifier = Modifier.size(18.dp)
                                     )
@@ -219,7 +215,7 @@ fun ModelManagerScreen(
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Outlined.CloudDownload,
+                                        imageVector = AppIcons.CloudDownload,
                                         contentDescription = null,
                                         tint = Color.White,
                                         modifier = Modifier.size(20.dp)

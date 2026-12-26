@@ -1,5 +1,6 @@
 package com.prernamittal.captiongenerator.features.settings
 
+import com.prernamittal.captiongenerator.core.theme.AppIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,14 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.CleaningServices
-import androidx.compose.material.icons.outlined.Contrast
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.RecordVoiceOver
-import androidx.compose.material.icons.outlined.SdCard
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -97,7 +90,7 @@ fun SettingsStorageScreen(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                            imageVector = AppIcons.ArrowLeft,
                             contentDescription = "Back",
                             tint = VnTextPrimary
                         )
@@ -128,7 +121,7 @@ fun SettingsStorageScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                imageVector = Icons.Outlined.SdCard,
+                                imageVector = AppIcons.HardDrive,
                                 contentDescription = null,
                                 tint = VnCyanAccent,
                                 modifier = Modifier.size(22.dp)
@@ -171,7 +164,7 @@ fun SettingsStorageScreen(
                             shape = RoundedCornerShape(10.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.CleaningServices,
+                                imageVector = AppIcons.Eraser,
                                 contentDescription = null,
                                 tint = VnCyanAccent,
                                 modifier = Modifier.size(18.dp)
@@ -228,7 +221,7 @@ fun SettingsStorageScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                imageVector = Icons.Outlined.Info,
+                                imageVector = AppIcons.Info,
                                 contentDescription = null,
                                 tint = VnTextSecondary,
                                 modifier = Modifier.size(18.dp)

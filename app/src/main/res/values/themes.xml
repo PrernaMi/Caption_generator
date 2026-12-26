@@ -1,5 +1,5 @@
 <resources>
-    <!-- Strict Custom Design System - No Material defaults (no purple, no teal) -->
+    <!-- Window colours shown while the app starts; the Compose theme takes over after that -->
     <style name="Theme.Cg" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/global_background</item>
         <item name="android:colorBackground">@color/global_background</item>

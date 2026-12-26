@@ -1,5 +1,15 @@
 package com.prernamittal.captiongenerator.features.languages
 
+import com.prernamittal.captiongenerator.core.theme.SuccessGreen
+import androidx.compose.foundation.BorderStroke
+import com.prernamittal.captiongenerator.core.theme.TextFaint
+import com.prernamittal.captiongenerator.core.theme.DangerRed
+import com.prernamittal.captiongenerator.core.theme.SurfaceRaised
+import com.prernamittal.captiongenerator.core.theme.OutlineSubtle
+import com.prernamittal.captiongenerator.core.theme.PrimarySelectedOutline
+import com.prernamittal.captiongenerator.core.theme.PrimarySelectedFill
+import com.prernamittal.captiongenerator.core.theme.StudioChip
+import com.prernamittal.captiongenerator.core.theme.AppIcons
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -25,13 +35,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.CloudDownload
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -214,7 +217,7 @@ fun LanguageSetupBottomSheet(
                     .width(42.dp)
                     .height(4.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(SurfaceCardBackground)
+                    .background(TextFaint)
             )
         }
     ) {
@@ -226,12 +229,12 @@ fun LanguageSetupBottomSheet(
             // Header
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "Language Setup",
+                    text = "Spoken language",
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = TextAndIconWhite
                 )
                 Text(
-                    text = "Select speech recognition language",
+                    text = "Choose the language spoken in the video",
                     style = MaterialTheme.typography.bodySmall,
                     color = TextAndIconWhite.copy(alpha = 0.7f)
                 )
@@ -246,20 +249,11 @@ fun LanguageSetupBottomSheet(
             ) {
                 val categories = listOf("All", "Indian", "Hinglish", "Global")
                 items(categories) { cat ->
-                    val isCatSelected = selectedCategory == cat
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(if (isCatSelected) PrimaryButtonColor else SurfaceCardBackground)
-                            .clickable { selectedCategory = cat }
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
-                    ) {
-                        Text(
-                            text = cat,
-                            color = TextAndIconWhite,
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
-                        )
-                    }
+                    StudioChip(
+                        text = cat,
+                        selected = selectedCategory == cat,
+                        onClick = { selectedCategory = cat }
+                    )
                 }
             }
 
@@ -272,11 +266,12 @@ fun LanguageSetupBottomSheet(
                     .height(44.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(SurfaceCardBackground)
+                    .border(1.dp, OutlineSubtle, RoundedCornerShape(12.dp))
                     .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.search_icon),
+                    imageVector = AppIcons.Search,
                     contentDescription = null,
                     tint = TextAndIconWhite.copy(alpha = 0.8f),
                     modifier = Modifier.size(20.dp)
@@ -288,7 +283,7 @@ fun LanguageSetupBottomSheet(
                 ) {
                     if (searchQuery.isEmpty()) {
                         Text(
-                            text = "Search Hindi, Hinglish, English...",
+                            text = "Search languages",
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextAndIconWhite.copy(alpha = 0.5f)
                         )
@@ -328,10 +323,11 @@ fun LanguageSetupBottomSheet(
                             .fillMaxWidth()
                             .clickable { selectedLangCode = lang.code },
                         colors = CardDefaults.cardColors(
-                            containerColor = if (isSelected) PrimaryButtonColor.copy(alpha = 0.25f) else SurfaceCardBackground
+                            containerColor = if (isSelected) PrimarySelectedFill else SurfaceCardBackground
                         ),
+                        border = BorderStroke(1.dp, if (isSelected) PrimarySelectedOutline else OutlineSubtle),
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(14.dp)
                     ) {
                         Row(
                             modifier = Modifier
@@ -364,7 +360,7 @@ fun LanguageSetupBottomSheet(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Outlined.Check,
+                                        imageVector = AppIcons.Check,
                                         contentDescription = null,
                                         tint = TextAndIconWhite,
                                         modifier = Modifier.size(16.dp)
@@ -402,7 +398,7 @@ fun LanguageSetupBottomSheet(
                                 color = TextAndIconWhite
                             )
                             Text(
-                                text = "Size: ${selectedModelInfo.sizeDisplay} • Runs 100% Offline",
+                                text = "${selectedModelInfo.sizeDisplay}  ·  Works offline after download",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = TextAndIconWhite.copy(alpha = 0.7f)
                             )
@@ -413,12 +409,12 @@ fun LanguageSetupBottomSheet(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(Color(0xFF2E7D32))
+                                    .background(SuccessGreen.copy(alpha = 0.18f))
                                     .padding(horizontal = 8.dp, vertical = 4.dp)
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
-                                        imageVector = Icons.Outlined.CheckCircle,
+                                        imageVector = AppIcons.CircleCheck,
                                         contentDescription = null,
                                         tint = TextAndIconWhite,
                                         modifier = Modifier.size(14.dp)
@@ -435,11 +431,11 @@ fun LanguageSetupBottomSheet(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(PrimaryButtonColor.copy(alpha = 0.25f))
+                                    .background(SurfaceRaised)
                                     .padding(horizontal = 8.dp, vertical = 4.dp)
                             ) {
                                 Text(
-                                    text = "Needs Download",
+                                    text = "Not downloaded",
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                     color = TextAndIconWhite
                                 )
@@ -472,7 +468,7 @@ fun LanguageSetupBottomSheet(
                         Text(
                             text = "Error: $err",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFFFF5252)
+                            color = DangerRed
                         )
                     }
                 }
@@ -499,7 +495,7 @@ fun LanguageSetupBottomSheet(
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.CloudDownload,
+                        imageVector = AppIcons.CloudDownload,
                         contentDescription = null,
                         tint = TextAndIconWhite,
                         modifier = Modifier.size(20.dp)
@@ -507,7 +503,7 @@ fun LanguageSetupBottomSheet(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = if (isDownloading) "Downloading..." else "Download (${selectedModelInfo.sizeDisplay})",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = TextAndIconWhite
                     )
                 }
@@ -527,16 +523,16 @@ fun LanguageSetupBottomSheet(
                     shape = RoundedCornerShape(14.dp),
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.processing),
+                    Icon(
+                        imageVector = AppIcons.Captions,
                         contentDescription = null,
-                        modifier = Modifier.size(22.dp),
-                        contentScale = ContentScale.Fit
+                        tint = TextAndIconWhite,
+                        modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Process Video",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        text = "Generate Captions",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = TextAndIconWhite
                     )
                 }

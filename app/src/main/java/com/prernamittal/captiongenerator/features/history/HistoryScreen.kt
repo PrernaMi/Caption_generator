@@ -1,5 +1,6 @@
 package com.prernamittal.captiongenerator.features.history
 
+import com.prernamittal.captiongenerator.core.theme.AppIcons
 import com.prernamittal.captiongenerator.R
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
@@ -19,11 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -105,7 +101,7 @@ fun HistoryScreen(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                            imageVector = AppIcons.ArrowLeft,
                             contentDescription = "Back",
                             tint = VnTextPrimary
                         )
@@ -129,7 +125,7 @@ fun HistoryScreen(
                 placeholder = { Text("Search projects...") },
                 leadingIcon = {
                     Icon(
-                        painter = painterResource(R.drawable.search_icon),
+                        imageVector = AppIcons.Search,
                         contentDescription = null,
                         tint = VnCyanAccent,
                         modifier = Modifier.size(22.dp)
@@ -163,7 +159,7 @@ fun HistoryScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.History,
+                                imageVector = AppIcons.History,
                                 contentDescription = null,
                                 tint = VnTextTertiary,
                                 modifier = Modifier.size(32.dp)
@@ -230,7 +226,7 @@ fun HistoryScreen(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Outlined.Movie,
+                                            imageVector = AppIcons.Clapperboard,
                                             contentDescription = null,
                                             tint = VnCyanAccent,
                                             modifier = Modifier.size(24.dp)
@@ -258,7 +254,7 @@ fun HistoryScreen(
                                     modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Outlined.DeleteOutline,
+                                        imageVector = AppIcons.Trash2,
                                         contentDescription = "Delete",
                                         tint = VnError.copy(alpha = 0.8f)
                                     )

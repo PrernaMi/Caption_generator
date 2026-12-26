@@ -9,6 +9,7 @@ import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -16,9 +17,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.prernamittal.captiongenerator.R
+import com.prernamittal.captiongenerator.core.theme.AppIcons
+import com.prernamittal.captiongenerator.core.theme.TextFaint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -27,7 +28,7 @@ private const val THUMBNAIL_PX = 256
 // Reading a frame is slow, so keep the ones already shown while the list scrolls
 private val cache = LruCache<String, Bitmap>(40)
 
-/** A frame of the project's video, or the footage icon when the video cannot be read. */
+/** A frame of the project's video, or a film icon when the video cannot be read. */
 @Composable
 fun VideoThumbnail(videoUri: String) {
     val context = LocalContext.current.applicationContext
@@ -47,11 +48,11 @@ fun VideoThumbnail(videoUri: String) {
             modifier = Modifier.fillMaxSize()
         )
     } else {
-        Image(
-            painter = painterResource(id = R.drawable.footage),
+        Icon(
+            imageVector = AppIcons.Clapperboard,
             contentDescription = null,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.size(28.dp)
+            tint = TextFaint,
+            modifier = Modifier.size(24.dp)
         )
     }
 }

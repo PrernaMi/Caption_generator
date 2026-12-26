@@ -1,5 +1,7 @@
 package com.prernamittal.captiongenerator.features.editor
 
+import com.prernamittal.captiongenerator.core.theme.PrimarySelectedOutline
+import com.prernamittal.captiongenerator.core.theme.PrimarySelectedFill
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -74,15 +76,18 @@ fun AnimationPickerGrid(
                 val isSelected = category == cat
                 Text(
                     text = cat.label,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                    ),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = Color.White,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(if (isSelected) Accent else ChipBackground)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (isSelected) PrimarySelectedFill else ChipBackground)
+                        .border(
+                            1.dp,
+                            if (isSelected) PrimarySelectedOutline else Color.Transparent,
+                            RoundedCornerShape(10.dp)
+                        )
                         .clickable { category = cat }
-                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                        .padding(horizontal = 12.dp, vertical = 7.dp)
                 )
             }
         }

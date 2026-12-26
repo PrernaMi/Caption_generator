@@ -1,5 +1,6 @@
 package com.prernamittal.captiongenerator.media.audio
 
+import com.prernamittal.captiongenerator.core.theme.AppIcons
 import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -12,8 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -41,9 +40,9 @@ import java.io.FileOutputStream
 import java.io.IOException
 
 // STRICT 4-COLOR PALETTE ENFORCEMENT
-private val GlobalBackground = Color(0xFF17191D)
-private val SurfaceCardBackground = Color(0xFF313339)
-private val PrimaryButtonColor = Color(0xFF2A5ED0)
+private val GlobalBackground = Color(0xFF26282B)
+private val SurfaceCardBackground = Color(0xFF2E3033)
+private val PrimaryButtonColor = Color(0xFF2F80ED)
 private val TextAndIconWhite = Color(0xFFFFFFFF)
 
 /**
@@ -246,7 +245,7 @@ fun AudioExtractionLoaderDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.GraphicEq,
+                        imageVector = AppIcons.AudioLines,
                         contentDescription = null,
                         tint = PrimaryButtonColor,
                         modifier = Modifier.size(32.dp)

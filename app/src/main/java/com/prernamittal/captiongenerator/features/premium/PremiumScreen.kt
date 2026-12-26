@@ -1,5 +1,6 @@
 package com.prernamittal.captiongenerator.features.premium
 
+import com.prernamittal.captiongenerator.core.theme.AppIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -15,10 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -70,7 +67,7 @@ fun PremiumScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = AppIcons.ArrowLeft,
                             contentDescription = "Back",
                             tint = VnTextPrimary
                         )
@@ -103,7 +100,7 @@ fun PremiumScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Diamond,
+                            imageVector = AppIcons.Gem,
                             contentDescription = null,
                             tint = TextAndIconWhite,
                             modifier = Modifier.size(28.dp)
@@ -163,7 +160,7 @@ fun PremiumScreen(
 private fun ProPerkItem(title: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
-            imageVector = Icons.Default.CheckCircle,
+            imageVector = AppIcons.CircleCheck,
             contentDescription = null,
             tint = VnGold,
             modifier = Modifier.size(20.dp)

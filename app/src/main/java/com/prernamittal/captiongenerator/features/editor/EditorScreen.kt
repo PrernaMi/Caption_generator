@@ -1,5 +1,6 @@
 package com.prernamittal.captiongenerator.features.editor
 
+import com.prernamittal.captiongenerator.core.theme.AppIcons
 import com.prernamittal.captiongenerator.R
 import androidx.compose.ui.res.painterResource
 import android.content.Intent
@@ -54,31 +55,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Animation
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.FormatSize
-import androidx.compose.material.icons.outlined.Opacity
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.FormatSize
-import androidx.compose.material.icons.outlined.ClosedCaption
-import androidx.compose.material.icons.outlined.IosShare
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material.icons.automirrored.outlined.FormatAlignLeft
-import androidx.compose.material.icons.outlined.FormatAlignCenter
-import androidx.compose.material.icons.automirrored.outlined.FormatAlignRight
 
-import androidx.compose.material.icons.outlined.Pause
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.TextFields
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -105,6 +82,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import com.prernamittal.captiongenerator.domain.models.FrameSize
+import androidx.compose.foundation.layout.widthIn
+import com.prernamittal.captiongenerator.core.theme.SurfaceRaised
+import com.prernamittal.captiongenerator.core.theme.PrimarySelectedFill
+import com.prernamittal.captiongenerator.core.theme.SuccessGreen
+import com.prernamittal.captiongenerator.core.theme.StudioCard
+import com.prernamittal.captiongenerator.core.theme.TextMuted
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -172,6 +156,7 @@ import com.prernamittal.captiongenerator.media.rendering.CaptionFileSaver
 import com.prernamittal.captiongenerator.media.rendering.CaptionRenderer
 import com.prernamittal.captiongenerator.media.rendering.TransformerVideoExporter
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -195,14 +180,14 @@ import java.util.Locale
  * - Text & Icons: #ffffff
  */
 enum class EditorBottomTool(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
-    CAPTIONS("Captions", Icons.Outlined.ClosedCaption),
-    FONT_FAMILY("Font", Icons.Outlined.TextFields),
-    FONT_SIZE("Font Size", Icons.Outlined.FormatSize),
-    COLOR("Color", Icons.Outlined.Palette),
-    ACTIVE_COLOR("Active Word", Icons.Outlined.AutoAwesome),
-    BACKGROUND_STYLE("Style & Shadow", Icons.Outlined.Layers),
-    OPACITY("Opacity", Icons.Outlined.Opacity),
-    ANIMATION("Animation", Icons.Outlined.Animation)
+    CAPTIONS("Captions", AppIcons.Captions),
+    FONT_FAMILY("Font", AppIcons.Type),
+    FONT_SIZE("Size", AppIcons.ALargeSmall),
+    COLOR("Color", AppIcons.Palette),
+    ACTIVE_COLOR("Highlight", AppIcons.Sparkles),
+    BACKGROUND_STYLE("Style", AppIcons.Layers),
+    OPACITY("Opacity", AppIcons.Droplet),
+    ANIMATION("Animation", AppIcons.WandSparkles)
 }
 
 
@@ -768,12 +753,6 @@ fun EditorScreen(
 
     // Active Bottom Tool state (null = show horizontal scrollable bottom toolbar)
     var activeTool by remember { mutableStateOf<EditorBottomTool?>(null) }
-    var customPrimaryHue by remember { mutableFloatStateOf(180f) }
-    var customPrimarySat by remember { mutableFloatStateOf(1f) }
-    var customPrimaryBri by remember { mutableFloatStateOf(1f) }
-    var customHlHue by remember { mutableFloatStateOf(60f) }
-    var customHlSat by remember { mutableFloatStateOf(1f) }
-    var customHlBri by remember { mutableFloatStateOf(1f) }
     // Sub-tab state for quick switches if needed
     var selectedStyleSubTab by remember { mutableIntStateOf(0) }
 
@@ -800,9 +779,14 @@ fun EditorScreen(
         }
     }
 
-    // Intercept system Back when a sub-tool panel or title edit is open
-    BackHandler(enabled = activeTool != null || isEditingTitle) {
-        if (isEditingTitle) {
+    // Full screen shows only the video and its playback controls
+    var isFullscreen by remember { mutableStateOf(false) }
+
+    // Intercept system Back when full screen, a sub-tool panel or title edit is open
+    BackHandler(enabled = isFullscreen || activeTool != null || isEditingTitle) {
+        if (isFullscreen) {
+            isFullscreen = false
+        } else if (isEditingTitle) {
             isEditingTitle = false
         } else {
             activeTool = null
@@ -813,8 +797,10 @@ fun EditorScreen(
     var isExporting by remember { mutableStateOf(false) }
     var exportProgress by remember { mutableFloatStateOf(0f) }
     var exportedVideoUri by remember { mutableStateOf<String?>(null) }
-    var showExportSuccessDialog by remember { mutableStateOf(false) }
+    var exportJob by remember { mutableStateOf<Job?>(null) }
     var exportErrorMessage by remember { mutableStateOf<String?>(null) }
+    var showExportSheet by remember { mutableStateOf(false) }
+    var videoPixelSize by remember { mutableStateOf(FrameSize(1080, 1920)) }
 
     // Media3 ExoPlayer Instance
     val exoPlayer = remember {
@@ -849,6 +835,10 @@ fun EditorScreen(
             override fun onVideoSizeChanged(videoSize: VideoSize) {
                 if (videoSize.width > 0 && videoSize.height > 0) {
                     videoAspect = videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height
+                    videoPixelSize = FrameSize(
+                        (videoSize.width * videoSize.pixelWidthHeightRatio).roundToInt(),
+                        videoSize.height
+                    )
                 }
             }
 
@@ -886,10 +876,18 @@ fun EditorScreen(
         }
     }
 
+    val togglePlay = { if (isPlaying) exoPlayer.pause() else exoPlayer.play() }
+    val seekToFraction: (Float) -> Unit = { progress ->
+        playbackProgress = progress
+        val targetMs = (progress * videoDurationMs).toLong()
+        currentPositionMs = targetMs
+        exoPlayer.seekTo(targetMs)
+    }
+
     Scaffold(
         containerColor = GlobalBackground,
         topBar = {
-            TopAppBar(
+            if (!isFullscreen) TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = GlobalBackground,
                     titleContentColor = TextAndIconWhite,
@@ -935,7 +933,7 @@ fun EditorScreen(
                                 modifier = Modifier.size(28.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.Check,
+                                    imageVector = AppIcons.Check,
                                     contentDescription = "Save name",
                                     tint = PrimaryButtonColor,
                                     modifier = Modifier.size(18.dp)
@@ -963,9 +961,9 @@ fun EditorScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Icon(
-                                painter = painterResource(R.drawable.edit_icon),
+                                imageVector = AppIcons.Pencil,
                                 contentDescription = "Rename video",
-                                tint = TextAndIconWhite.copy(alpha = 0.6f),
+                                tint = TextMuted,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -977,7 +975,7 @@ fun EditorScreen(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                            imageVector = AppIcons.ArrowLeft,
                             contentDescription = "Back",
                             tint = TextAndIconWhite
                         )
@@ -987,56 +985,24 @@ fun EditorScreen(
                     // Export Button (FFmpeg Hardsubbing)
                     Button(
                         onClick = {
-                            if (project != null && !isExporting) {
-                                isExporting = true
-                                exportErrorMessage = null
-                                coroutineScope.launch {
-                                    val exporter = TransformerVideoExporter(context)
-                                    val result = exporter.exportVideoWithSubtitles(
-                                        config = ExportConfiguration(
-                                            projectId = project.id,
-                                            resolution = ExportResolution.FHD_1080P
-                                        ),
-                                        project = project,
-                                        onProgress = { p -> exportProgress = p }
-                                    )
-                                    isExporting = false
-                                    if (result.isSuccess) {
-                                        exportedVideoUri = result.getOrNull()
-                                        showExportSuccessDialog = true
-                                    } else {
-                                        exportErrorMessage = result.exceptionOrNull()?.message ?: "Export failed"
-                                    }
-                                }
+                            if (project != null) {
+                                exoPlayer.pause()
+                                showExportSheet = true
                             }
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = PrimaryButtonColor,
-                            contentColor = TextAndIconWhite
+                            containerColor = TextAndIconWhite,
+                            contentColor = Color.Black
                         ),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
-                        modifier = Modifier.padding(end = 8.dp)
+                        modifier = Modifier.padding(end = 12.dp)
                     ) {
-                        if (isExporting) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                color = TextAndIconWhite,
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Outlined.IosShare,
-                                contentDescription = "Export",
-                                tint = TextAndIconWhite,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (isExporting) "${(exportProgress * 100).toInt()}%" else "Export",
-                            fontWeight = FontWeight.Bold,
-                            color = TextAndIconWhite
+                            text = "Export",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = Color.Black
                         )
                     }
                 }
@@ -1054,9 +1020,9 @@ fun EditorScreen(
             // ====================================================
             Box(
                 modifier = Modifier
-                    .weight(if (activeTool == null || activeTool == EditorBottomTool.OPACITY || activeTool == EditorBottomTool.FONT_SIZE) 1f else 0.46f)
+                    .weight(if (isFullscreen || activeTool == null || activeTool == EditorBottomTool.OPACITY || activeTool == EditorBottomTool.FONT_SIZE) 1f else 0.46f)
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                    .padding(horizontal = if (isFullscreen) 0.dp else 16.dp, vertical = 4.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Card(
@@ -1156,70 +1122,50 @@ fun EditorScreen(
                             )
                         }
 
-                        // Play/Pause Center Button
-                        IconButton(
-                            onClick = {
-                                if (isPlaying) exoPlayer.pause() else exoPlayer.play()
-                            },
-                            modifier = Modifier
-                                .size(52.dp)
-                                .clip(CircleShape)
-                                .background(PrimaryButtonColor.copy(alpha = 0.9f))
-                        ) {
-                            Icon(
-                                imageVector = if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
-                                contentDescription = if (isPlaying) "Pause" else "Play",
-                                tint = TextAndIconWhite,
-                                modifier = Modifier.size(30.dp)
-                            )
-                        }
-
-                        // Compact Timeline Scrubber
-                        Column(
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .background(Color.Black.copy(alpha = 0.65f))
-                                .padding(horizontal = 8.dp, vertical = 1.dp)
-                        ) {
-                            StudioSlider(
-                                value = playbackProgress,
-                                onValueChange = { progress ->
-                                    playbackProgress = progress
-                                    val targetMs = (progress * videoDurationMs).toLong()
-                                    currentPositionMs = targetMs
-                                    exoPlayer.seekTo(targetMs)
-                                },
-                                activeColor = PrimaryButtonColor,
-                                inactiveColor = TextAndIconWhite.copy(alpha = 0.35f),
-                                thumbColor = TextAndIconWhite,
-                                trackHeight = 6.dp,
-                                thumbLabel = "${(playbackProgress * 100).toInt()}%",
-                                modifier = Modifier.height(28.dp)
+                        if (isFullscreen) {
+                            IconButton(
+                                onClick = { isFullscreen = false },
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(8.dp)
+                                    .size(44.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.Black.copy(alpha = 0.45f))
+                            ) {
+                                Icon(
+                                    imageVector = AppIcons.Minimize,
+                                    contentDescription = "Exit full screen",
+                                    tint = TextAndIconWhite,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                            PlaybackBar(
+                                isPlaying = isPlaying,
+                                positionMs = currentPositionMs,
+                                durationMs = videoDurationMs,
+                                progress = playbackProgress,
+                                onTogglePlay = togglePlay,
+                                onSeek = seekToFraction,
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .background(Color.Black.copy(alpha = 0.55f))
+                                    .padding(horizontal = 8.dp)
                             )
                         }
                     }
                 }
             }
 
-            // Export Progress banner if active
-            if (isExporting) {
-                LinearProgressIndicator(
-                    progress = { exportProgress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(3.dp),
-                    color = PrimaryButtonColor,
-                    trackColor = GlobalBackground
-                )
-                Text(
-                    text = "The longer the video, the longer it takes. Please wait…",
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = TextAndIconWhite,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp)
+            if (!isFullscreen) {
+                PlaybackBar(
+                    isPlaying = isPlaying,
+                    positionMs = currentPositionMs,
+                    durationMs = videoDurationMs,
+                    progress = playbackProgress,
+                    onTogglePlay = togglePlay,
+                    onSeek = seekToFraction,
+                    onFullscreen = { isFullscreen = true },
+                    modifier = Modifier.padding(horizontal = 8.dp)
                 )
             }
 
@@ -1236,25 +1182,13 @@ fun EditorScreen(
             val hlAlphaInt = if (rawHlAlpha == 0) 255 else rawHlAlpha
             val hlAlphaFloat = hlAlphaInt / 255f
 
-            val standardColors = listOf(
-                "White" to 0xFFFFFFFFL,
-                "Yellow" to 0xFFFFEE00L,
-                "Gold" to 0xFFFFB300L,
-                "Green" to 0xFF00FF66L,
-                "Cyan" to 0xFF00F0FFL,
-                "Blue" to 0xFF2979FFL,
-                "Hot Pink" to 0xFFFF1493L,
-                "Orange" to 0xFFFF5722L,
-                "Red" to 0xFFFF1744L,
-                "Purple" to 0xFF9D00FFL,
-                "Lavender" to 0xFFE1BEE7L,
-                "Black" to 0xFF121212L
-            )
 
 
 
             // When no tool is open: Show playback status & horizontal scrollable tools list (Image 2)
-            if (activeTool == null) {
+            if (isFullscreen) {
+                // Only the video is shown
+            } else if (activeTool == null) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1265,108 +1199,48 @@ fun EditorScreen(
                         currentPositionMs in seg.startMs..seg.endMs
                     } ?: project?.segments?.firstOrNull()
 
-                    Card(
+                    StudioCard(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp)
-                            .clickable { activeTool = EditorBottomTool.CAPTIONS },
-                        colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground.copy(alpha = 0.85f)),
-                        shape = RoundedCornerShape(12.dp)
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        onClick = { activeTool = EditorBottomTool.CAPTIONS },
+                        corner = 14.dp
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(PrimaryButtonColor.copy(alpha = 0.25f))
-                                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                                ) {
-                                    Text(
-                                        text = "${formatMs(currentPositionMs)} / ${formatMs(videoDurationMs)}",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = PrimaryButtonColor
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(
-                                    text = activeSeg?.text ?: "Tap tool below to edit subtitle style & timing",
-                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                                    color = TextAndIconWhite,
-                                    maxLines = 1
-                                )
-                            }
-                            Icon(
-                                painter = painterResource(R.drawable.edit_icon),
-                                contentDescription = "Edit",
-                                tint = TextAndIconWhite.copy(alpha = 0.6f),
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
-
-                    // BOTTOM TOOLBAR: HORIZONTAL SCROLLABLE LIST (Image 2 style)
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
-                        shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
-                    ) {
-                        LazyRow(
-                            state = toolbarState,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 10.dp),
-                            contentPadding = PaddingValues(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            items(EditorBottomTool.entries) { tool ->
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .clickable { activeTool = tool }
-                                        .padding(horizontal = 6.dp, vertical = 4.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(42.dp)
-                                            .clip(CircleShape)
-                                            .background(GlobalBackground),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = tool.icon,
-                                            contentDescription = tool.title,
-                                            tint = TextAndIconWhite,
-                                            modifier = Modifier.size(22.dp)
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        text = tool.title,
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium),
-                                        color = TextAndIconWhite.copy(alpha = 0.85f),
-                                        maxLines = 1
-                                    )
-                                }
-                            }
+                            Icon(
+                                imageVector = AppIcons.Captions,
+                                contentDescription = null,
+                                tint = TextMuted,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                text = activeSeg?.text ?: "No captions yet. Tap to add one.",
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                color = TextAndIconWhite,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Icon(
+                                imageVector = AppIcons.Pencil,
+                                contentDescription = "Edit captions",
+                                tint = TextMuted,
+                                modifier = Modifier.size(16.dp)
+                            )
                         }
                     }
                 }
             } else if (activeTool == EditorBottomTool.OPACITY) {
                 // ====================================================
-                // OPACITY TOOL (EXACTLY AS IN THIRD SCREENSHOT)
-                // Bottom thin line slider in app's theme with X & ✓
+                // OPACITY TOOL
+                // Thin line slider; the tool row below closes it
                 // ====================================================
                 Column(
                     modifier = Modifier
@@ -1377,7 +1251,7 @@ fun EditorScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp),
+                            .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 18.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -1413,40 +1287,6 @@ fun EditorScreen(
                             textAlign = TextAlign.End
                         )
                     }
-
-                    // Bottom Bar with Cancel (X) and Confirm (✓) (Image 3)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp)
-                            .padding(horizontal = 24.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(
-                            onClick = { activeTool = null },
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Close",
-                                tint = TextAndIconWhite,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-
-                        IconButton(
-                            onClick = { activeTool = null },
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Check,
-                                contentDescription = "Done",
-                                tint = TextAndIconWhite,
-                                modifier = Modifier.size(26.dp)
-                            )
-                        }
-                    }
                 }
             } else if (activeTool == EditorBottomTool.FONT_SIZE) {
                 // ====================================================
@@ -1463,11 +1303,11 @@ fun EditorScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp),
+                            .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 18.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Caption Font Size",
+                            text = "Size",
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                             color = TextAndIconWhite
                         )
@@ -1490,46 +1330,6 @@ fun EditorScreen(
                             modifier = Modifier.width(48.dp),
                             textAlign = TextAlign.End
                         )
-                    }
-
-                    // Bottom Bar with Cancel (X), Title, and Confirm (✓)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp)
-                            .padding(horizontal = 24.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(
-                            onClick = { activeTool = null },
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Close",
-                                tint = TextAndIconWhite,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-
-                        Text(
-                            text = "Font Size",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = TextAndIconWhite
-                        )
-
-                        IconButton(
-                            onClick = { activeTool = null },
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Check,
-                                contentDescription = "Done",
-                                tint = TextAndIconWhite,
-                                modifier = Modifier.size(26.dp)
-                            )
-                        }
                     }
                 }
             } else {
@@ -1575,7 +1375,9 @@ fun EditorScreen(
                                                 shape = RoundedCornerShape(10.dp),
                                                 modifier = Modifier.fillMaxWidth()
                                             ) {
-                                                Text("+ Add Caption", fontWeight = FontWeight.Bold)
+                                                Icon(AppIcons.Plus, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                Spacer(modifier = Modifier.width(8.dp))
+                                                Text("Add Caption", fontWeight = FontWeight.SemiBold)
                                             }
                                         }
                                         if (segments.isNotEmpty()) item {
@@ -1598,7 +1400,9 @@ fun EditorScreen(
                                                 shape = RoundedCornerShape(10.dp),
                                                 modifier = Modifier.fillMaxWidth()
                                             ) {
-                                                Text("Download Captions (.srt)", fontWeight = FontWeight.Bold)
+                                                Icon(AppIcons.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                Spacer(modifier = Modifier.width(8.dp))
+                                                Text("Download Captions (.srt)", fontWeight = FontWeight.SemiBold)
                                             }
                                         }
                                         items(segments, key = { it.id }) { segment ->
@@ -1643,9 +1447,9 @@ fun EditorScreen(
                                                         modifier = Modifier.size(32.dp)
                                                     ) {
                                                         Icon(
-                                                            painter = painterResource(R.drawable.edit_icon),
+                                                            imageVector = AppIcons.Pencil,
                                                             contentDescription = "Edit Text",
-                                                            tint = TextAndIconWhite.copy(alpha = 0.8f),
+                                                            tint = TextMuted,
                                                             modifier = Modifier.size(18.dp)
                                                         )
                                                     }
@@ -1663,442 +1467,25 @@ fun EditorScreen(
                             }
 
                             EditorBottomTool.COLOR -> {
-                                LazyColumn(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    // 1. Standard Swatches
-                                    item {
-                                        Text(
-                                            text = "Standard Colors / मुख्य रंग",
-                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = TextAndIconWhite
-                                        )
-                                        Spacer(modifier = Modifier.height(10.dp))
-
-                                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                            standardColors.chunked(6).forEach { rowColors ->
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.SpaceBetween
-                                                ) {
-                                                    rowColors.forEach { (label, colorHex) ->
-                                                        val isColorSelected = (currentPrimaryHex and 0x00FFFFFFL) == (colorHex and 0x00FFFFFFL)
-                                                        Column(
-                                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                                            modifier = Modifier.clickable {
-                                                                val safeAlpha = if (primaryAlphaInt == 0) 255L else primaryAlphaInt.toLong()
-                                                                val newColorHex = ((safeAlpha and 0xFFL) shl 24) or (colorHex and 0x00FFFFFFL)
-                                                                viewModel.updateStyle { it.copy(primaryColorHex = newColorHex) }
-
-                                                                val hsv = FloatArray(3)
-                                                                android.graphics.Color.colorToHSV((colorHex and 0x00FFFFFFL).toInt(), hsv)
-                                                                customPrimaryHue = hsv[0]
-                                                                customPrimarySat = hsv[1]
-                                                                customPrimaryBri = hsv[2]
-                                                            }
-                                                        ) {
-                                                            Box(
-                                                                modifier = Modifier
-                                                                    .size(32.dp)
-                                                                    .clip(CircleShape)
-                                                                    .background(Color(colorHex))
-                                                                    .border(
-                                                                        width = if (isColorSelected) 2.5.dp else 1.dp,
-                                                                        color = if (isColorSelected) PrimaryButtonColor else SurfaceCardBackground.copy(alpha = 0.6f),
-                                                                        shape = CircleShape
-                                                                    ),
-                                                                contentAlignment = Alignment.Center
-                                                            ) {
-                                                                if (isColorSelected) {
-                                                                    Icon(
-                                                                        imageVector = Icons.Outlined.Check,
-                                                                        contentDescription = null,
-                                                                        tint = if (colorHex == 0xFFFFFFFFL || colorHex == 0xFFFFEE00L || colorHex == 0xFFFFB300L || colorHex == 0xFF00FF66L || colorHex == 0xFF00F0FFL) Color.Black else Color.White,
-                                                                        modifier = Modifier.size(16.dp)
-                                                                    )
-                                                                }
-                                                            }
-                                                            Spacer(modifier = Modifier.height(4.dp))
-                                                            Text(
-                                                                text = label,
-                                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                                                color = TextAndIconWhite.copy(alpha = 0.8f),
-                                                                maxLines = 1
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
+                                CaptionColorPicker(
+                                    title = "Text color",
+                                    currentArgb = currentPrimaryHex,
+                                    onColorPicked = { rgb ->
+                                        val argb = ((primaryAlphaInt.toLong() and 0xFFL) shl 24) or rgb
+                                        viewModel.updateStyle { it.copy(primaryColorHex = argb) }
                                     }
-
-                                    // 2. Compact Custom Color Palette (Shorter height)
-                                    item {
-                                        Card(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
-                                            shape = RoundedCornerShape(10.dp)
-                                        ) {
-                                            Column(
-                                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                                            ) {
-                                                val currHex = (project?.style?.primaryColorHex ?: 0xFFFFFFFFL) and 0x00FFFFFFL
-                                                val hexString = String.format(Locale.US, "#%06X", currHex)
-
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                                    verticalAlignment = Alignment.CenterVertically
-                                                ) {
-                                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                                        Icon(
-                                                            imageVector = Icons.Outlined.Palette,
-                                                            contentDescription = null,
-                                                            tint = PrimaryButtonColor,
-                                                            modifier = Modifier.size(16.dp)
-                                                        )
-                                                        Spacer(modifier = Modifier.width(6.dp))
-                                                        Text(
-                                                            text = "Custom Palette / कस्टम रंग",
-                                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                                            color = TextAndIconWhite
-                                                        )
-                                                    }
-                                                    // Live Color Hex Chip
-                                                    Row(
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                        modifier = Modifier
-                                                            .clip(RoundedCornerShape(6.dp))
-                                                            .background(GlobalBackground)
-                                                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                                                    ) {
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .size(12.dp)
-                                                                .clip(CircleShape)
-                                                                .background(Color(project?.style?.primaryColorHex ?: 0xFFFFFFFFL))
-                                                        )
-                                                        Spacer(modifier = Modifier.width(4.dp))
-                                                        Text(
-                                                            text = hexString,
-                                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 11.sp),
-                                                            color = TextAndIconWhite
-                                                        )
-                                                    }
-                                                }
-
-                                                // Compact Rainbow Hue Slider (0° to 360°)
-                                                Slider(
-                                                    value = customPrimaryHue,
-                                                    onValueChange = { newHue ->
-                                                        customPrimaryHue = newHue
-                                                        val rgbInt = android.graphics.Color.HSVToColor(floatArrayOf(newHue, customPrimarySat, customPrimaryBri))
-                                                        val newRgb = rgbInt.toLong() and 0x00FFFFFFL
-                                                        val newHex = ((primaryAlphaInt.toLong() and 0xFFL) shl 24) or newRgb
-                                                        viewModel.updateStyle { it.copy(primaryColorHex = newHex) }
-                                                    },
-                                                    valueRange = 0f..360f,
-                                                    thumb = {
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .size(16.dp)
-                                                                .clip(CircleShape)
-                                                                .background(Color(android.graphics.Color.HSVToColor(floatArrayOf(customPrimaryHue, customPrimarySat, customPrimaryBri))))
-                                                                .border(2.dp, Color.White, CircleShape)
-                                                        )
-                                                    },
-                                                    track = {
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .fillMaxWidth()
-                                                                .height(7.dp)
-                                                                .clip(RoundedCornerShape(4.dp))
-                                                                .background(
-                                                                    Brush.horizontalGradient(
-                                                                        listOf(
-                                                                            Color.Red,
-                                                                            Color.Yellow,
-                                                                            Color.Green,
-                                                                            Color.Cyan,
-                                                                            Color.Blue,
-                                                                            Color.Magenta,
-                                                                            Color.Red
-                                                                        )
-                                                                    )
-                                                                )
-                                                        )
-                                                    },
-                                                    modifier = Modifier.fillMaxWidth().height(26.dp)
-                                                )
-
-                                                // Compact Tone / Brightness Slider (0.1f to 1f)
-                                                Slider(
-                                                    value = customPrimaryBri,
-                                                    onValueChange = { newBri ->
-                                                        customPrimaryBri = newBri
-                                                        val rgbInt = android.graphics.Color.HSVToColor(floatArrayOf(customPrimaryHue, customPrimarySat, newBri))
-                                                        val newRgb = rgbInt.toLong() and 0x00FFFFFFL
-                                                        val newHex = ((primaryAlphaInt.toLong() and 0xFFL) shl 24) or newRgb
-                                                        viewModel.updateStyle { it.copy(primaryColorHex = newHex) }
-                                                    },
-                                                    valueRange = 0.1f..1f,
-                                                    thumb = {
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .size(14.dp)
-                                                                .clip(CircleShape)
-                                                                .background(Color.White)
-                                                                .border(1.5.dp, PrimaryButtonColor, CircleShape)
-                                                        )
-                                                    },
-                                                    track = {
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .fillMaxWidth()
-                                                                .height(6.dp)
-                                                                .clip(RoundedCornerShape(3.dp))
-                                                                .background(
-                                                                    Brush.horizontalGradient(
-                                                                        listOf(
-                                                                            Color.Black,
-                                                                            Color(android.graphics.Color.HSVToColor(floatArrayOf(customPrimaryHue, 1f, 1f))),
-                                                                            Color.White
-                                                                        )
-                                                                    )
-                                                                )
-                                                        )
-                                                    },
-                                                    modifier = Modifier.fillMaxWidth().height(24.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-
-
-                                }
+                                )
                             }
 
                             EditorBottomTool.ACTIVE_COLOR -> {
-                                LazyColumn(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    // 1. Standard Swatches
-                                    item {
-                                        Text(
-                                            text = "Active Word Colors / एक्टिव वर्ड रंग",
-                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = TextAndIconWhite
-                                        )
-                                        Spacer(modifier = Modifier.height(10.dp))
-
-                                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                            standardColors.chunked(6).forEach { rowColors ->
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.SpaceBetween
-                                                ) {
-                                                    rowColors.forEach { (label, colorHex) ->
-                                                        val isHlSelected = (currentHlHex and 0x00FFFFFFL) == (colorHex and 0x00FFFFFFL)
-                                                        Column(
-                                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                                            modifier = Modifier.clickable {
-                                                                val safeAlpha = if (hlAlphaInt == 0) 255L else hlAlphaInt.toLong()
-                                                                val newHlHex = ((safeAlpha and 0xFFL) shl 24) or (colorHex and 0x00FFFFFFL)
-                                                                viewModel.updateStyle { it.copy(highlightColorHex = newHlHex) }
-
-                                                                val hsv = FloatArray(3)
-                                                                android.graphics.Color.colorToHSV((colorHex and 0x00FFFFFFL).toInt(), hsv)
-                                                                customHlHue = hsv[0]
-                                                                customHlSat = hsv[1]
-                                                                customHlBri = hsv[2]
-                                                            }
-                                                        ) {
-                                                            Box(
-                                                                modifier = Modifier
-                                                                    .size(32.dp)
-                                                                    .clip(CircleShape)
-                                                                    .background(Color(colorHex))
-                                                                    .border(
-                                                                        width = if (isHlSelected) 2.5.dp else 1.dp,
-                                                                        color = if (isHlSelected) PrimaryButtonColor else SurfaceCardBackground.copy(alpha = 0.6f),
-                                                                        shape = CircleShape
-                                                                    ),
-                                                                contentAlignment = Alignment.Center
-                                                            ) {
-                                                                if (isHlSelected) {
-                                                                    Icon(
-                                                                        imageVector = Icons.Outlined.Check,
-                                                                        contentDescription = null,
-                                                                        tint = if (colorHex == 0xFFFFFFFFL || colorHex == 0xFFFFEE00L || colorHex == 0xFFFFB300L || colorHex == 0xFF00FF66L || colorHex == 0xFF00F0FFL) Color.Black else Color.White,
-                                                                        modifier = Modifier.size(16.dp)
-                                                                    )
-                                                                }
-                                                            }
-                                                            Spacer(modifier = Modifier.height(4.dp))
-                                                            Text(
-                                                                text = label,
-                                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                                                color = TextAndIconWhite.copy(alpha = 0.8f),
-                                                                maxLines = 1
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
+                                CaptionColorPicker(
+                                    title = "Highlight color",
+                                    currentArgb = currentHlHex,
+                                    onColorPicked = { rgb ->
+                                        val argb = ((hlAlphaInt.toLong() and 0xFFL) shl 24) or rgb
+                                        viewModel.updateStyle { it.copy(highlightColorHex = argb) }
                                     }
-
-                                    // 2. Compact Custom Color Palette for Active Word (Shorter height)
-                                    item {
-                                        Card(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
-                                            shape = RoundedCornerShape(10.dp)
-                                        ) {
-                                            Column(
-                                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                                            ) {
-                                                val currHex = (project?.style?.highlightColorHex ?: 0xFF00E5FFL) and 0x00FFFFFFL
-                                                val hexString = String.format(Locale.US, "#%06X", currHex)
-
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                                    verticalAlignment = Alignment.CenterVertically
-                                                ) {
-                                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                                        Icon(
-                                                            imageVector = Icons.Outlined.Palette,
-                                                            contentDescription = null,
-                                                            tint = PrimaryButtonColor,
-                                                            modifier = Modifier.size(16.dp)
-                                                        )
-                                                        Spacer(modifier = Modifier.width(6.dp))
-                                                        Text(
-                                                            text = "Custom Palette / कस्टम रंग",
-                                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                                            color = TextAndIconWhite
-                                                        )
-                                                    }
-                                                    Row(
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                        modifier = Modifier
-                                                            .clip(RoundedCornerShape(6.dp))
-                                                            .background(GlobalBackground)
-                                                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                                                    ) {
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .size(12.dp)
-                                                                .clip(CircleShape)
-                                                                .background(Color(project?.style?.highlightColorHex ?: 0xFF00E5FFL))
-                                                        )
-                                                        Spacer(modifier = Modifier.width(4.dp))
-                                                        Text(
-                                                            text = hexString,
-                                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 11.sp),
-                                                            color = TextAndIconWhite
-                                                        )
-                                                    }
-                                                }
-
-                                                // Compact Rainbow Hue Slider (0° to 360°)
-                                                Slider(
-                                                    value = customHlHue,
-                                                    onValueChange = { newHue ->
-                                                        customHlHue = newHue
-                                                        val rgbInt = android.graphics.Color.HSVToColor(floatArrayOf(newHue, customHlSat, customHlBri))
-                                                        val newRgb = rgbInt.toLong() and 0x00FFFFFFL
-                                                        val newHex = ((hlAlphaInt.toLong() and 0xFFL) shl 24) or newRgb
-                                                        viewModel.updateStyle { it.copy(highlightColorHex = newHex) }
-                                                    },
-                                                    valueRange = 0f..360f,
-                                                    thumb = {
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .size(16.dp)
-                                                                .clip(CircleShape)
-                                                                .background(Color(android.graphics.Color.HSVToColor(floatArrayOf(customHlHue, customHlSat, customHlBri))))
-                                                                .border(2.dp, Color.White, CircleShape)
-                                                        )
-                                                    },
-                                                    track = {
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .fillMaxWidth()
-                                                                .height(7.dp)
-                                                                .clip(RoundedCornerShape(4.dp))
-                                                                .background(
-                                                                    Brush.horizontalGradient(
-                                                                        listOf(
-                                                                            Color.Red,
-                                                                            Color.Yellow,
-                                                                            Color.Green,
-                                                                            Color.Cyan,
-                                                                            Color.Blue,
-                                                                            Color.Magenta,
-                                                                            Color.Red
-                                                                        )
-                                                                    )
-                                                                )
-                                                        )
-                                                    },
-                                                    modifier = Modifier.fillMaxWidth().height(26.dp)
-                                                )
-
-                                                // Compact Tone / Brightness Slider (0.1f to 1f)
-                                                Slider(
-                                                    value = customHlBri,
-                                                    onValueChange = { newBri ->
-                                                        customHlBri = newBri
-                                                        val rgbInt = android.graphics.Color.HSVToColor(floatArrayOf(customHlHue, customHlSat, newBri))
-                                                        val newRgb = rgbInt.toLong() and 0x00FFFFFFL
-                                                        val newHex = ((hlAlphaInt.toLong() and 0xFFL) shl 24) or newRgb
-                                                        viewModel.updateStyle { it.copy(highlightColorHex = newHex) }
-                                                    },
-                                                    valueRange = 0.1f..1f,
-                                                    thumb = {
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .size(14.dp)
-                                                                .clip(CircleShape)
-                                                                .background(Color.White)
-                                                                .border(1.5.dp, PrimaryButtonColor, CircleShape)
-                                                        )
-                                                    },
-                                                    track = {
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .fillMaxWidth()
-                                                                .height(6.dp)
-                                                                .clip(RoundedCornerShape(3.dp))
-                                                                .background(
-                                                                    Brush.horizontalGradient(
-                                                                        listOf(
-                                                                            Color.Black,
-                                                                            Color(android.graphics.Color.HSVToColor(floatArrayOf(customHlHue, 1f, 1f))),
-                                                                            Color.White
-                                                                        )
-                                                                    )
-                                                                )
-                                                        )
-                                                    },
-                                                    modifier = Modifier.fillMaxWidth().height(24.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-
-
-                                }
+                                )
                             }
 
                                                         EditorBottomTool.BACKGROUND_STYLE -> {
@@ -2121,14 +1508,14 @@ fun EditorScreen(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Text(
-                                                text = "Style, Shadow & Alignment",
+                                                text = "Background",
                                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                                 color = TextAndIconWhite
                                             )
                                             Box(
                                                 modifier = Modifier
                                                     .clip(RoundedCornerShape(8.dp))
-                                                    .background(if (isTransparentBg) PrimaryButtonColor else SurfaceCardBackground)
+                                                    .background(if (isTransparentBg) PrimarySelectedFill else SurfaceRaised)
                                                     .clickable {
                                                         val newBg = if (isTransparentBg) 0x9917191DL else 0x00000000L
                                                         viewModel.updateStyle { it.copy(backgroundColorHex = newBg) }
@@ -2136,9 +1523,9 @@ fun EditorScreen(
                                                     .padding(horizontal = 10.dp, vertical = 5.dp)
                                             ) {
                                                 Text(
-                                                    text = if (isTransparentBg) "✓ Shadow Removed" else "🚫 Remove Shadow",
+                                                    text = if (isTransparentBg) "Shadow removed" else "Remove shadow",
                                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                    color = if (isTransparentBg) Color.White else PrimaryButtonColor
+                                                    color = TextAndIconWhite
                                                 )
                                             }
                                         }
@@ -2153,7 +1540,7 @@ fun EditorScreen(
                                         ) {
                                             Column(modifier = Modifier.padding(10.dp)) {
                                                 Text(
-                                                    text = "Text Alignment & Case",
+                                                    text = "Alignment",
                                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                                     color = TextAndIconWhite.copy(alpha = 0.7f)
                                                 )
@@ -2168,7 +1555,7 @@ fun EditorScreen(
                                                         modifier = Modifier
                                                             .weight(1f)
                                                             .clip(RoundedCornerShape(8.dp))
-                                                            .background(if (isLeft) PrimaryButtonColor else GlobalBackground)
+                                                            .background(if (isLeft) PrimarySelectedFill else SurfaceRaised)
                                                             .clickable {
                                                                 viewModel.updateStyle { it.copy(textAlign = "left") }
                                                             }
@@ -2176,7 +1563,7 @@ fun EditorScreen(
                                                         contentAlignment = Alignment.Center
                                                     ) {
                                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                                                            Icon(Icons.AutoMirrored.Outlined.FormatAlignLeft, contentDescription = "Left", tint = if (isLeft) Color.White else TextAndIconWhite, modifier = Modifier.size(15.dp))
+                                                            Icon(AppIcons.AlignLeft, contentDescription = "Left", tint = if (isLeft) Color.White else TextAndIconWhite, modifier = Modifier.size(15.dp))
                                                             Spacer(modifier = Modifier.width(3.dp))
                                                             Text("Left", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = if (isLeft) Color.White else TextAndIconWhite)
                                                         }
@@ -2187,7 +1574,7 @@ fun EditorScreen(
                                                         modifier = Modifier
                                                             .weight(1f)
                                                             .clip(RoundedCornerShape(8.dp))
-                                                            .background(if (isCenter) PrimaryButtonColor else GlobalBackground)
+                                                            .background(if (isCenter) PrimarySelectedFill else SurfaceRaised)
                                                             .clickable {
                                                                 viewModel.updateStyle { it.copy(textAlign = "center") }
                                                             }
@@ -2195,7 +1582,7 @@ fun EditorScreen(
                                                         contentAlignment = Alignment.Center
                                                     ) {
                                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                                                            Icon(Icons.Outlined.FormatAlignCenter, contentDescription = "Center", tint = if (isCenter) Color.White else TextAndIconWhite, modifier = Modifier.size(15.dp))
+                                                            Icon(AppIcons.AlignCenter, contentDescription = "Center", tint = if (isCenter) Color.White else TextAndIconWhite, modifier = Modifier.size(15.dp))
                                                             Spacer(modifier = Modifier.width(3.dp))
                                                             Text("Center", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = if (isCenter) Color.White else TextAndIconWhite)
                                                         }
@@ -2206,7 +1593,7 @@ fun EditorScreen(
                                                         modifier = Modifier
                                                             .weight(1f)
                                                             .clip(RoundedCornerShape(8.dp))
-                                                            .background(if (isRight) PrimaryButtonColor else GlobalBackground)
+                                                            .background(if (isRight) PrimarySelectedFill else SurfaceRaised)
                                                             .clickable {
                                                                 viewModel.updateStyle { it.copy(textAlign = "right") }
                                                             }
@@ -2214,7 +1601,7 @@ fun EditorScreen(
                                                         contentAlignment = Alignment.Center
                                                     ) {
                                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                                                            Icon(Icons.AutoMirrored.Outlined.FormatAlignRight, contentDescription = "Right", tint = if (isRight) Color.White else TextAndIconWhite, modifier = Modifier.size(15.dp))
+                                                            Icon(AppIcons.AlignRight, contentDescription = "Right", tint = if (isRight) Color.White else TextAndIconWhite, modifier = Modifier.size(15.dp))
                                                             Spacer(modifier = Modifier.width(3.dp))
                                                             Text("Right", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = if (isRight) Color.White else TextAndIconWhite)
                                                         }
@@ -2225,7 +1612,7 @@ fun EditorScreen(
                                                         modifier = Modifier
                                                             .weight(1f)
                                                             .clip(RoundedCornerShape(8.dp))
-                                                            .background(if (isUpper) PrimaryButtonColor else GlobalBackground)
+                                                            .background(if (isUpper) PrimarySelectedFill else SurfaceRaised)
                                                             .clickable {
                                                                 viewModel.updateStyle { it.copy(isUppercase = !it.isUppercase) }
                                                             }
@@ -2233,7 +1620,7 @@ fun EditorScreen(
                                                         contentAlignment = Alignment.Center
                                                     ) {
                                                         Text(
-                                                            text = if (isUpper) "CAPS ON" else "ALL CAPS",
+                                                            text = "ALL CAPS",
                                                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                                             color = if (isUpper) Color.White else TextAndIconWhite
                                                         )
@@ -2257,14 +1644,14 @@ fun EditorScreen(
                                                     verticalAlignment = Alignment.CenterVertically
                                                 ) {
                                                     Text(
-                                                        text = "Background Shadow Opacity",
+                                                        text = "Background opacity",
                                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                                         color = TextAndIconWhite.copy(alpha = 0.7f)
                                                     )
                                                     Text(
-                                                        text = if (isTransparentBg) "0% (No Shadow)" else "${(currentBgAlpha * 100).toInt()}%",
+                                                        text = if (isTransparentBg) "Off" else "${(currentBgAlpha * 100).toInt()}%",
                                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                        color = if (isTransparentBg) Color(0xFFFF5252) else PrimaryButtonColor
+                                                        color = if (isTransparentBg) TextMuted else TextAndIconWhite
                                                     )
                                                 }
 
@@ -2290,7 +1677,7 @@ fun EditorScreen(
                                     // 4. 15 Ready-to-use Style Presets Header
                                     item {
                                         Text(
-                                            text = "30 Visual Style & Background Presets",
+                                            text = "Presets",
                                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                             color = TextAndIconWhite
                                         )
@@ -2372,44 +1759,46 @@ fun EditorScreen(
                             else -> {}
                         }
                     }
+                }
+            }
 
-                    // Bottom Confirmation Bar for Active Tool: [X]  Title  [✓]
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp)
-                            .background(SurfaceCardBackground)
-                            .padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(
-                            onClick = { activeTool = null },
-                            modifier = Modifier.size(36.dp)
+            // Tool row: always visible. Tapping a tool opens its panel,
+            // tapping the open tool again closes it.
+            if (!isFullscreen) {
+                LazyRow(
+                    state = toolbarState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(GlobalBackground)
+                        .padding(top = 4.dp, bottom = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    items(EditorBottomTool.entries) { tool ->
+                        val isOpen = activeTool == tool
+                        val tint = if (isOpen) PrimaryButtonColor else TextAndIconWhite
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (isOpen) PrimarySelectedFill else Color.Transparent)
+                                .clickable { activeTool = if (isOpen) null else tool }
+                                .widthIn(min = 68.dp)
+                                .padding(horizontal = 8.dp, vertical = 8.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Close",
-                                tint = TextAndIconWhite,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-
-                        Text(
-                            text = activeTool?.title ?: "",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = TextAndIconWhite
-                        )
-
-                        IconButton(
-                            onClick = { activeTool = null },
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Check,
-                                contentDescription = "Done",
-                                tint = PrimaryButtonColor,
+                                imageVector = tool.icon,
+                                contentDescription = null,
+                                tint = tint,
                                 modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = tool.title,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = tint,
+                                maxLines = 1
                             )
                         }
                     }
@@ -2469,75 +1858,61 @@ fun EditorScreen(
         )
     }
 
-    // ====================================================
-    // EXPORT SUCCESS DIALOG (Screen 5 Result)
-    // ====================================================
-    if (showExportSuccessDialog) {
-        AlertDialog(
-            onDismissRequest = { showExportSuccessDialog = false },
-            containerColor = SurfaceCardBackground,
-            icon = {
-                Icon(
-                    imageVector = Icons.Outlined.CheckCircle,
-                    contentDescription = null,
-                    tint = Color(0xFF00E676),
-                    modifier = Modifier.size(48.dp)
-                )
+    // One sheet for the whole export: settings, then progress, then the finished video
+    if (showExportSheet && project != null) {
+        val exported = exportedVideoUri
+        ExportSheet(
+            projectId = project.id,
+            sourceWidth = videoPixelSize.width,
+            sourceHeight = videoPixelSize.height,
+            durationMs = videoDurationMs,
+            phase = when {
+                isExporting -> ExportPhase.Exporting(exportProgress)
+                exported != null -> ExportPhase.Done(exported)
+                else -> ExportPhase.Settings
             },
-            title = {
-                Text(
-                    text = "Export Successful! 🎉",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = TextAndIconWhite,
-                    textAlign = TextAlign.Center
-                )
+            onDismiss = {
+                showExportSheet = false
+                exportedVideoUri = null
             },
-            text = {
-                Text(
-                    text = "Your reel with burned-in AI captions has been exported and saved to your phone's gallery (Movies/OfflineCaptions).",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextAndIconWhite.copy(alpha = 0.85f),
-                    textAlign = TextAlign.Center
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showExportSuccessDialog = false
-                        exportedVideoUri?.let { shareVideo(context, Uri.parse(it)) }
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = PrimaryButtonColor,
-                        contentColor = TextAndIconWhite
-                    ),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Text("Share", fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = { showExportSuccessDialog = false }) {
-                        Text("Done", color = TextAndIconWhite.copy(alpha = 0.8f))
-                    }
-                    TextButton(
-                        onClick = {
-                            showExportSuccessDialog = false
-                            exportedVideoUri?.let { uriStr ->
-                                try {
-                                    val viewIntent = Intent(Intent.ACTION_VIEW).apply {
-                                        setDataAndType(Uri.parse(uriStr), "video/*")
-                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    }
-                                    context.startActivity(viewIntent)
-                                } catch (_: Exception) {}
-                            }
+            onExport = { config ->
+                isExporting = true
+                exportProgress = 0f
+                exportErrorMessage = null
+                exportJob = coroutineScope.launch {
+                    try {
+                        val result = TransformerVideoExporter(context).exportVideoWithSubtitles(
+                            config = config,
+                            project = project,
+                            onProgress = { p -> exportProgress = p }
+                        )
+                        if (result.isSuccess) {
+                            exportedVideoUri = result.getOrNull()
+                        } else {
+                            showExportSheet = false
+                            exportErrorMessage = result.exceptionOrNull()?.message ?: "Export failed"
                         }
-                    ) {
-                        Text("Open Video", color = TextAndIconWhite)
+                    } finally {
+                        // Also runs when the user cancels the export
+                        isExporting = false
                     }
                 }
-            }
+            },
+            onCancelExport = { exportJob?.cancel() },
+            onPlay = {
+                try {
+                    context.startActivity(
+                        Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(Uri.parse(exported), "video/*")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                    )
+                } catch (_: Exception) {
+                    Toast.makeText(context, "No app found to play the video.", Toast.LENGTH_SHORT).show()
+                }
+            },
+            onShare = { exported?.let { shareVideo(context, Uri.parse(it)) } },
+            onMakeAnother = { exportedVideoUri = null }
         )
     }
 
@@ -2561,6 +1936,65 @@ fun EditorScreen(
                 }
             }
         )
+    }
+}
+
+/**
+ * Play button, elapsed time, seek slider and total time in one row.
+ * Pass [onFullscreen] to add the full screen button at the end.
+ */
+@Composable
+private fun PlaybackBar(
+    isPlaying: Boolean,
+    positionMs: Long,
+    durationMs: Long,
+    progress: Float,
+    onTogglePlay: () -> Unit,
+    onSeek: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    onFullscreen: (() -> Unit)? = null
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onTogglePlay) {
+            Icon(
+                imageVector = if (isPlaying) AppIcons.Pause else AppIcons.Play,
+                contentDescription = if (isPlaying) "Pause" else "Play",
+                tint = TextAndIconWhite,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        Text(
+            text = formatMs(positionMs),
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextAndIconWhite
+        )
+        StudioSlider(
+            value = progress,
+            onValueChange = onSeek,
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 12.dp)
+        )
+        Text(
+            text = formatMs(durationMs),
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextMuted
+        )
+        if (onFullscreen != null) {
+            IconButton(onClick = onFullscreen) {
+                Icon(
+                    imageVector = AppIcons.Maximize,
+                    contentDescription = "Full screen",
+                    tint = TextAndIconWhite,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        } else {
+            Spacer(modifier = Modifier.width(12.dp))
+        }
     }
 }
 

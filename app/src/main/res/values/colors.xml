@@ -1,12 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Strict Custom Design System Palette (ONLY 4 HEX CODES) -->
-    <!-- Global Background (all screens): #17191d -->
-    <color name="global_background">#17191d</color>
-    <!-- Surface/Cards Background: #313339 -->
-    <color name="surface_cards">#313339</color>
-    <!-- Primary Buttons: #2a5ed0 -->
-    <color name="primary_button">#2a5ed0</color>
-    <!-- All Text and Icons: #ffffff (White) -->
+    <!-- Same values as core/theme/Color.kt. Used before Compose draws its first frame. -->
+    <color name="global_background">#26282b</color>
+    <color name="surface_cards">#2e3033</color>
+    <color name="primary_button">#2f80ed</color>
     <color name="text_and_icons">#ffffff</color>
 </resources>

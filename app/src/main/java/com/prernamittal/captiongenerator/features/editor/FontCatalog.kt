@@ -1,5 +1,7 @@
 package com.prernamittal.captiongenerator.features.editor
 
+import com.prernamittal.captiongenerator.core.theme.PrimarySelectedOutline
+import com.prernamittal.captiongenerator.core.theme.PrimarySelectedFill
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -41,10 +43,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.prernamittal.captiongenerator.R
 
-internal val TileTop = Color(0xFF3A3D45)
-internal val TileBottom = Color(0xFF23252B)
-internal val ChipBackground = Color(0xFF313339)
-internal val Accent = Color(0xFF2A5ED0)
+internal val TileTop = Color(0xFF3E4044)
+internal val TileBottom = Color(0xFF2E3033)
+internal val ChipBackground = Color(0xFF383A3E)
+internal val Accent = Color(0xFF2F80ED)
 
 private const val PREVIEW_TEXT = "Auto Captions"
 
@@ -199,15 +201,18 @@ fun FontPickerGrid(
                 val selected = category == cat
                 Text(
                     text = if (cat == FontCategory.ALL) "${cat.label} (${fontsList.size})" else cat.label,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                    ),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = Color.White,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(if (selected) Accent else ChipBackground)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (selected) PrimarySelectedFill else ChipBackground)
+                        .border(
+                            1.dp,
+                            if (selected) PrimarySelectedOutline else Color.Transparent,
+                            RoundedCornerShape(10.dp)
+                        )
                         .clickable { category = cat }
-                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                        .padding(horizontal = 12.dp, vertical = 7.dp)
                 )
             }
         }

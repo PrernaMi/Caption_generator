@@ -1,5 +1,7 @@
 package com.prernamittal.captiongenerator.ai.download
 
+import com.prernamittal.captiongenerator.core.theme.SuccessGreen
+import com.prernamittal.captiongenerator.core.theme.AppIcons
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -16,9 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CloudDownload
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -46,9 +45,9 @@ import com.prernamittal.captiongenerator.core.theme.PercentProgressBar
 import java.util.Locale
 
 // STRICT 4-COLOR PALETTE ENFORCEMENT
-private val GlobalBackground = Color(0xFF17191D)
-private val SurfaceCardBackground = Color(0xFF313339)
-private val PrimaryButtonColor = Color(0xFF2A5ED0)
+private val GlobalBackground = Color(0xFF26282B)
+private val SurfaceCardBackground = Color(0xFF2E3033)
+private val PrimaryButtonColor = Color(0xFF2F80ED)
 private val TextAndIconWhite = Color(0xFFFFFFFF)
 
 /**
@@ -103,7 +102,7 @@ fun ModelDownloadConfirmDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.CloudDownload,
+                        imageVector = AppIcons.CloudDownload,
                         contentDescription = null,
                         tint = PrimaryButtonColor,
                         modifier = Modifier.size(30.dp)
@@ -131,14 +130,14 @@ fun ModelDownloadConfirmDialog(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            painter = painterResource(id = R.drawable.size_icon),
+                            imageVector = AppIcons.HardDrive,
                             contentDescription = null,
                             tint = PrimaryButtonColor,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "$modelSizeDisplay — one-time download",
+                            text = "$modelSizeDisplay, downloaded once",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = TextAndIconWhite
                         )
@@ -241,15 +240,16 @@ fun ModelDownloadProgressDialog(
                 ) {
                     when (state) {
                         is ModelDownloadState.Completed -> {
-                            Image(
-                                painter = painterResource(id = R.drawable.check_mark),
+                            Icon(
+                                imageVector = AppIcons.CircleCheck,
                                 contentDescription = null,
-                                modifier = Modifier.size(54.dp)
+                                tint = SuccessGreen,
+                                modifier = Modifier.size(48.dp)
                             )
                         }
                         is ModelDownloadState.Error -> {
                             Icon(
-                                imageVector = Icons.Outlined.ErrorOutline,
+                                imageVector = AppIcons.CircleAlert,
                                 contentDescription = null,
                                 tint = Color(0xFFFF5252),
                                 modifier = Modifier.size(32.dp)
@@ -257,7 +257,7 @@ fun ModelDownloadProgressDialog(
                         }
                         else -> {
                             Icon(
-                                imageVector = Icons.Outlined.CloudDownload,
+                                imageVector = AppIcons.CloudDownload,
                                 contentDescription = null,
                                 tint = PrimaryButtonColor,
                                 modifier = Modifier.size(32.dp)
@@ -271,7 +271,7 @@ fun ModelDownloadProgressDialog(
                 // Title
                 Text(
                     text = when (state) {
-                        is ModelDownloadState.Completed -> "Download Complete!"
+                        is ModelDownloadState.Completed -> "Download complete"
                         is ModelDownloadState.Error -> "Download Failed"
                         else -> "Downloading $languageDisplayName"
                     },

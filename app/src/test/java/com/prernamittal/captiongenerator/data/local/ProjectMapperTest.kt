@@ -90,4 +90,57 @@ class ProjectMapperTest {
         assertEquals(AnimationType.KARAOKE_HIGHLIGHT, restored.animation.type)
         assertEquals(1.2f, restored.animation.activeScaleMultiplier, 0.01f)
     }
+
+    @Test
+    fun projectSettingsAddedLater_surviveARoundTrip() {
+        val project = VideoProject(
+            id = "p",
+            name = "Clip",
+            sourceVideoUri = "file:///clip.mp4",
+            segments = listOf(
+                CaptionSegment(
+                    id = "s",
+                    text = "namaste dosto",
+                    startMs = 0,
+                    endMs = 1_000,
+                    words = listOf(
+                        RecognizedWord("w0", "namaste", 0, 500, emphasized = true),
+                        RecognizedWord("w1", "dosto", 500, 1_000)
+                    ),
+                    translation = "hello friends"
+                )
+            ),
+            canvasRatio = com.prernamittal.captiongenerator.domain.models.CanvasRatio.SQUARE,
+            fillCanvas = true,
+            trimStartMs = 1_500,
+            trimEndMs = 9_000,
+            captionLanguageMode = com.prernamittal.captiongenerator.domain.models.CaptionLanguageMode.BOTH,
+            audio = com.prernamittal.captiongenerator.domain.models.ProjectAudio(
+                originalVolume = 0.25f,
+                voiceOver = com.prernamittal.captiongenerator.domain.models.AudioTrack("file:///voice", "voice.m4a", 0.8f),
+                music = com.prernamittal.captiongenerator.domain.models.AudioTrack("file:///music", "song.mp3", 0.35f)
+            )
+        )
+        assertEquals(project, ProjectMapper.toDomain(ProjectMapper.toEntity(project)))
+    }
+
+    @Test
+    fun aRowSavedBeforeTheNewSettings_loadsWithDefaults() {
+        val entity = ProjectMapper.toEntity(VideoProject(id = "old", name = "Old", sourceVideoUri = "file:///old.mp4"))
+            .copy(extrasJson = "{}")
+        val loaded = ProjectMapper.toDomain(entity)
+        assertEquals(com.prernamittal.captiongenerator.domain.models.CanvasRatio.ORIGINAL, loaded.canvasRatio)
+        assertEquals(0L, loaded.trimEndMs)
+        assertEquals(1f, loaded.audio.originalVolume)
+        assertEquals(null, loaded.audio.music)
+        assertEquals(false, loaded.isTrimmed)
+    }
+
+    @Test
+    fun aSavedLook_readsBackTheSame() {
+        val style = CaptionStyle(fontName = "Poppins", fontSizeSp = 31f, isUppercase = true, highlightColorHex = 0xFFFFD60AL)
+        val animation = CaptionAnimation(type = AnimationType.POP_IN)
+        assertEquals(style to animation, ProjectMapper.styleFromJson(ProjectMapper.styleToJson(style, animation)))
+        assertEquals(null, ProjectMapper.styleFromJson("not json"))
+    }
 }

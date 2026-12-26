@@ -167,11 +167,15 @@ class SubtitleEngine(
     private val languageCode: String? = null,
     private val numThreads: Int = 2,
     private val debug: Boolean = false,
-    private val customBackendProvider: (() -> RecognizerBackend)? = null
+    private val customBackendProvider: (() -> RecognizerBackend)? = null,
+    /** Whisper models only: "transcribe" writes the spoken language, "translate" writes English. */
+    private val whisperTask: String = WHISPER_TRANSCRIBE
 ) : AutoCloseable, Closeable, SpeechRecognitionEngine {
 
     companion object {
         private const val TAG = "SubtitleEngine"
+        const val WHISPER_TRANSCRIBE = "transcribe"
+        const val WHISPER_TRANSLATE = "translate"
         private const val DEFAULT_SAMPLE_RATE = 16000
         private const val DEFAULT_FEATURE_DIM = 80
         private const val DEFAULT_TOKEN_DURATION_MS = 250L
@@ -407,7 +411,7 @@ class SubtitleEngine(
                         encoder = manifest.whisperEncoderFile?.absolutePath ?: "",
                         decoder = manifest.whisperDecoderFile?.absolutePath ?: "",
                         language = safeWhisperLanguage,
-                        task = "transcribe",
+                        task = whisperTask,
                         tailPaddings = -1,
                         enableTokenTimestamps = true,
                         enableSegmentTimestamps = true

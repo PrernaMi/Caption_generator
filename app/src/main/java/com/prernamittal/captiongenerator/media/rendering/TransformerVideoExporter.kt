@@ -1,5 +1,10 @@
 package com.prernamittal.captiongenerator.media.rendering
 
+import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.common.audio.ChannelMixingAudioProcessor
+import androidx.media3.common.audio.ChannelMixingMatrix
+import androidx.media3.transformer.EditedMediaItemSequence
+import com.prernamittal.captiongenerator.domain.models.CanvasRatio
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
@@ -65,10 +70,17 @@ class TransformerVideoExporter(
         return try {
             onProgress(0.02f)
             val source = withContext(Dispatchers.IO) { readSource(Uri.parse(project.sourceVideoUri)) }
-            val target = config.resolution.frameFor(source.width, source.height)
+            // Only the shape of the canvas matters here; the resolution sets its size
+            val canvas = project.canvasRatio
+            val target = if (canvas == CanvasRatio.ORIGINAL) {
+                config.resolution.frameFor(source.width, source.height)
+            } else {
+                config.resolution.frameFor(canvas.width, canvas.height)
+            }
             transform(
                 project = project,
                 config = config,
+                source = source,
                 frame = Size(target.width, target.height),
                 // Frames are dropped only when the video is clearly faster than the chosen rate
                 dropFramesTo = config.frameRate.takeIf { source.frameRate > it + 1f },
@@ -93,6 +105,7 @@ class TransformerVideoExporter(
     private suspend fun transform(
         project: VideoProject,
         config: ExportConfiguration,
+        source: Source,
         frame: Size,
         dropFramesTo: Int?,
         bitrateBps: Int,
@@ -125,17 +138,55 @@ class TransformerVideoExporter(
             })
             .build()
 
+        val trimStartMs = project.trimStartMs.coerceIn(0L, (source.durationMs - 1).coerceAtLeast(0L))
+        val trimEndMs = project.trimEndOr(source.durationMs).coerceAtLeast(trimStartMs + 1)
+        val keptMs = trimEndMs - trimStartMs
+
+        val layout = if (project.fillCanvas) Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP else Presentation.LAYOUT_SCALE_TO_FIT
         val videoEffects = ImmutableList.builder<Effect>().apply {
             if (dropFramesTo != null) add(FrameDropEffect.createDefaultFrameDropEffect(dropFramesTo.toFloat()))
-            add(Presentation.createForWidthAndHeight(frame.width, frame.height, Presentation.LAYOUT_SCALE_TO_FIT))
-            add(OverlayEffect(ImmutableList.of<TextureOverlay>(CaptionOverlay(project, frame))))
+            add(Presentation.createForWidthAndHeight(frame.width, frame.height, layout))
+            add(OverlayEffect(ImmutableList.of<TextureOverlay>(CaptionOverlay(project, frame, trimStartMs))))
         }.build()
-        val item = EditedMediaItem.Builder(MediaItem.fromUri(Uri.parse(project.sourceVideoUri)))
-            .setEffects(Effects(ImmutableList.of(), videoEffects))
+
+        val audio = project.audio
+        val video = MediaItem.Builder()
+            .setUri(Uri.parse(project.sourceVideoUri))
+            .apply { if (project.isTrimmed) setClippingConfiguration(clip(trimStartMs, trimEndMs)) }
+            .build()
+        val videoItem = EditedMediaItem.Builder(video)
+            .setRemoveAudio(audio.originalVolume <= 0f || !source.hasAudio)
+            .setEffects(Effects(volumeProcessors(audio.originalVolume), videoEffects))
             .build()
 
+        val sequences = ArrayList<EditedMediaItemSequence>()
+        sequences += EditedMediaItemSequence(ImmutableList.of(videoItem))
+        audio.voiceOver?.let { track ->
+            // Recorded against the whole video, so it is cut at the same places as the video
+            val length = withContext(Dispatchers.IO) { durationOf(Uri.parse(track.uri)) }
+            if (track.volume > 0f && length > trimStartMs) {
+                val item = MediaItem.Builder()
+                    .setUri(Uri.parse(track.uri))
+                    .setClippingConfiguration(clip(trimStartMs, minOf(trimEndMs, length)))
+                    .build()
+                sequences += EditedMediaItemSequence(ImmutableList.of(soundOnly(item, track.volume)))
+            }
+        }
+        audio.music?.let { track ->
+            val length = withContext(Dispatchers.IO) { durationOf(Uri.parse(track.uri)) }
+            if (track.volume > 0f && length > 0L) {
+                val item = MediaItem.Builder()
+                    .setUri(Uri.parse(track.uri))
+                    // Music longer than the video is cut; shorter music repeats until the video ends
+                    .apply { if (length > keptMs) setClippingConfiguration(clip(0L, keptMs)) }
+                    .build()
+                sequences += EditedMediaItemSequence(ImmutableList.of(soundOnly(item, track.volume)), length < keptMs)
+            }
+        }
+        val composition = Composition.Builder(sequences).build()
+
         try {
-            transformer.start(item, target.absolutePath)
+            transformer.start(composition, target.absolutePath)
             val progress = ProgressHolder()
             while (!finished.isCompleted) {
                 if (transformer.getProgress(progress) == Transformer.PROGRESS_STATE_AVAILABLE) {
@@ -149,10 +200,48 @@ class TransformerVideoExporter(
         }
     }
 
-    /** A transparent, frame-sized layer holding the caption for the frame being encoded. */
+    private fun clip(startMs: Long, endMs: Long) = MediaItem.ClippingConfiguration.Builder()
+        .setStartPositionMs(startMs)
+        .setEndPositionMs(endMs)
+        .build()
+
+    private fun soundOnly(item: MediaItem, volume: Float) = EditedMediaItem.Builder(item)
+        .setRemoveVideo(true)
+        .setEffects(Effects(volumeProcessors(volume), ImmutableList.of()))
+        .build()
+
+    /** Empty at full volume, so sound that needs no change is not processed at all. */
+    private fun volumeProcessors(volume: Float): ImmutableList<AudioProcessor> {
+        if (volume >= 0.995f || volume <= 0f) return ImmutableList.of()
+        val processor = ChannelMixingAudioProcessor()
+        for (channels in 1..MAX_CHANNELS) {
+            runCatching { ChannelMixingMatrix.create(channels, channels).scaleBy(volume) }
+                .onSuccess(processor::putChannelMixingMatrix)
+        }
+        return ImmutableList.of(processor)
+    }
+
+    private fun durationOf(media: Uri): Long {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(context, media)
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+        } catch (e: Exception) {
+            0L
+        } finally {
+            runCatching { retriever.release() }
+        }
+    }
+
+    /**
+     * A transparent, frame-sized layer holding the caption for the frame being encoded.
+     * [startMs] is where the exported video starts in the original one: caption times count from
+     * the original start, frame times from the exported start.
+     */
     private inner class CaptionOverlay(
         private val project: VideoProject,
-        private val frame: Size
+        private val frame: Size,
+        private val startMs: Long
     ) : BitmapOverlay() {
         private val renderer = CaptionRenderer(context)
 
@@ -169,13 +258,19 @@ class TransformerVideoExporter(
                 frame.width.toFloat(),
                 frame.height.toFloat(),
                 project,
-                presentationTimeUs / 1000
+                presentationTimeUs / 1000 + startMs
             )
             return bitmap
         }
     }
 
-    private class Source(val width: Int, val height: Int, val frameRate: Float)
+    private class Source(
+        val width: Int,
+        val height: Int,
+        val frameRate: Float,
+        val durationMs: Long,
+        val hasAudio: Boolean
+    )
 
     /** Upright size and frame rate of the video. The frame rate is 0 when the file does not state it. */
     private fun readSource(video: Uri): Source {
@@ -196,7 +291,8 @@ class TransformerVideoExporter(
                 0L
             }
             val frameRate = if (frames > 0 && durationMs > 0) frames * 1000f / durationMs else readFrameRate(video)
-            return Source(if (turned) h else w, if (turned) w else h, frameRate)
+            val hasAudio = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) != null
+            return Source(if (turned) h else w, if (turned) w else h, frameRate, durationMs, hasAudio)
         } finally {
             runCatching { retriever.release() }
         }
@@ -259,5 +355,6 @@ class TransformerVideoExporter(
 
     private companion object {
         const val TAG = "VideoExporter"
+        const val MAX_CHANNELS = 8
     }
 }

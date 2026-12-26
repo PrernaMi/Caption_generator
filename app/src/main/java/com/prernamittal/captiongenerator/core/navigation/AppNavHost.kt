@@ -79,7 +79,8 @@ fun AppNavHost(
                 onDeleteProject = { id ->
                     homeViewModel.deleteProject(id)
                 },
-                onRenameProject = homeViewModel::renameProject
+                onRenameProject = homeViewModel::renameProject,
+                onOpenLanguagePacks = { navController.navigate(NavDestination.ModelManager.route) }
             )
         }
 
@@ -197,11 +198,7 @@ fun AppNavHost(
 
         // 5. Model Download Manager Screen
         composable(NavDestination.ModelManager.route) {
-            val viewModel: ModelManagerViewModel = viewModel(
-                factory = ModelManagerViewModel.provideFactory(container.modelRepository)
-            )
-            ModelManagerScreen(
-                viewModel = viewModel,
+            com.prernamittal.captiongenerator.features.modelmanager.LanguagePacksScreen(
                 onBack = { navController.popBackStack() }
             )
         }

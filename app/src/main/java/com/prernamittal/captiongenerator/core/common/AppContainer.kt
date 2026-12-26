@@ -54,7 +54,11 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
     }
 
     override val projectRepository: ProjectRepository by lazy {
-        LocalProjectRepository(projectDao, com.prernamittal.captiongenerator.core.files.ProjectVideoStore(context))
+        LocalProjectRepository(
+            projectDao,
+            com.prernamittal.captiongenerator.core.files.ProjectVideoStore(context),
+            com.prernamittal.captiongenerator.core.files.ProjectAudioStore(context)
+        )
     }
 
     override val modelRepository: ModelRepository by lazy {

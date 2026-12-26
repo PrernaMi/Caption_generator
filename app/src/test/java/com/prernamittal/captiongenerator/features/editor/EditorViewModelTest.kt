@@ -111,4 +111,70 @@ class EditorViewModelTest {
         advanceUntilIdle()
         assertEquals("Fitness Reel", repo.getProjectById("proj-3")?.name)
     }
+
+    private fun viewModelWithClock(now: () -> Long): EditorViewModel {
+        val project = VideoProject(id = "undo", name = "Undo", sourceVideoUri = "file:///v.mp4")
+        return EditorViewModel("undo", FakeProjectRepository(project), clock = now)
+    }
+
+    @Test
+    fun undoAndRedo_stepThroughSeparateEdits() = runTest {
+        var now = 10_000L
+        val viewModel = viewModelWithClock { now }
+        advanceUntilIdle()
+
+        viewModel.updateStyle { it.copy(fontSizeSp = 30f) }
+        now += 5_000
+        viewModel.updateStyle { it.copy(fontSizeSp = 40f) }
+        assertEquals(true, viewModel.uiState.value.canUndo)
+        assertEquals(false, viewModel.uiState.value.canRedo)
+
+        viewModel.undo()
+        assertEquals(30f, viewModel.uiState.value.project?.style?.fontSizeSp)
+        viewModel.undo()
+        assertEquals(CaptionStyle().fontSizeSp, viewModel.uiState.value.project?.style?.fontSizeSp)
+        assertEquals(false, viewModel.uiState.value.canUndo)
+
+        viewModel.redo()
+        viewModel.redo()
+        assertEquals(40f, viewModel.uiState.value.project?.style?.fontSizeSp)
+        assertEquals(false, viewModel.uiState.value.canRedo)
+    }
+
+    @Test
+    fun quickChanges_areOneUndoStep() = runTest {
+        var now = 10_000L
+        val viewModel = viewModelWithClock { now }
+        advanceUntilIdle()
+
+        // A slider drag: many changes a few milliseconds apart
+        for (size in 21..40) {
+            now += 16
+            viewModel.updateStyle { it.copy(fontSizeSp = size.toFloat()) }
+        }
+        viewModel.undo()
+        assertEquals(CaptionStyle().fontSizeSp, viewModel.uiState.value.project?.style?.fontSizeSp)
+        assertEquals(false, viewModel.uiState.value.canUndo)
+    }
+
+    @Test
+    fun aNewEdit_clearsRedoAndUndoIsSaved() = runTest {
+        var now = 10_000L
+        val repository = FakeProjectRepository(VideoProject(id = "undo", name = "Undo", sourceVideoUri = "file:///v.mp4"))
+        val viewModel = EditorViewModel("undo", repository, clock = { now })
+        advanceUntilIdle()
+
+        viewModel.updateStyle { it.copy(isUppercase = true) }
+        now += 5_000
+        viewModel.undo()
+        advanceUntilIdle()
+        assertEquals(false, repository.getProjectById("undo")?.style?.isUppercase)
+        assertEquals(true, viewModel.uiState.value.canRedo)
+
+        // Straight after an undo the next edit is still a step of its own
+        viewModel.updateProject { it.copy(trimStartMs = 500) }
+        assertEquals(false, viewModel.uiState.value.canRedo)
+        viewModel.undo()
+        assertEquals(0L, viewModel.uiState.value.project?.trimStartMs)
+    }
 }

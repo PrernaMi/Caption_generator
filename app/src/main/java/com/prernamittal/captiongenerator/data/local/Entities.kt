@@ -1,5 +1,6 @@
 package com.prernamittal.captiongenerator.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -18,7 +19,9 @@ data class ProjectEntity(
     val status: String,
     val segmentsJson: String,
     val styleJson: String,
-    val animationJson: String
+    val animationJson: String,
+    /** Project settings added after version 1: canvas, trim, audio, caption language. */
+    @ColumnInfo(defaultValue = "{}") val extrasJson: String = "{}"
 )
 
 @Entity(tableName = "model_installations")

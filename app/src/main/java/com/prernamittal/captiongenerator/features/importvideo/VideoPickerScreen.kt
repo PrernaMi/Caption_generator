@@ -84,7 +84,8 @@ fun VideoPickerScreen(
     historyProjects: List<VideoProject> = emptyList(),
     onOpenProject: (projectId: String) -> Unit = {},
     onDeleteProject: (projectId: String) -> Unit = {},
-    onRenameProject: (projectId: String, newName: String) -> Unit = { _, _ -> }
+    onRenameProject: (projectId: String, newName: String) -> Unit = { _, _ -> },
+    onOpenLanguagePacks: (() -> Unit)? = null
 ) {
     var selectedVideoUri by remember { mutableStateOf<String?>(null) }
     var selectedVideoName by remember { mutableStateOf<String?>(null) }
@@ -215,17 +216,34 @@ fun VideoPickerScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                Column(modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = VnTextPrimary
-                    )
-                    Text(
-                        text = "Captions for any video, made on your phone",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = VnTextSecondary
-                    )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 4.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = VnTextPrimary
+                        )
+                        Text(
+                            text = "Captions for any video, made on your phone",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = VnTextSecondary
+                        )
+                    }
+                    if (onOpenLanguagePacks != null) {
+                        IconButton(onClick = onOpenLanguagePacks) {
+                            Icon(
+                                imageVector = AppIcons.Languages,
+                                contentDescription = "Language packs",
+                                tint = VnTextPrimary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
                 }
             }
 

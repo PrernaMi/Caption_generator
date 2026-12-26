@@ -5,7 +5,9 @@ data class RecognizedWord(
     val text: String,
     val startMs: Long,
     val endMs: Long,
-    val confidence: Float = 1.0f
+    val confidence: Float = 1.0f,
+    /** Drawn in the highlight colour and bold for the whole caption, not only while spoken. */
+    val emphasized: Boolean = false
 )
 
 data class CaptionSegment(
@@ -14,7 +16,9 @@ data class CaptionSegment(
     val startMs: Long,
     val endMs: Long,
     val words: List<RecognizedWord> = emptyList(),
-    val speakerTag: String? = null
+    val speakerTag: String? = null,
+    /** The caption in English, when the captions were translated. */
+    val translation: String? = null
 )
 
 data class CaptionStyle(

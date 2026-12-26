@@ -17,6 +17,7 @@ import android.text.style.CharacterStyle
 import android.text.style.MetricAffectingSpan
 import androidx.core.content.res.ResourcesCompat
 import com.prernamittal.captiongenerator.domain.models.AnimationType
+import com.prernamittal.captiongenerator.domain.models.CaptionLanguageMode
 import com.prernamittal.captiongenerator.domain.models.CaptionSegment
 import com.prernamittal.captiongenerator.domain.models.RecognizedWord
 import com.prernamittal.captiongenerator.domain.models.VideoProject
@@ -123,7 +124,15 @@ class CaptionRenderer(private val context: Context) {
     }
 
     private fun prepare(project: VideoProject, positionMs: Long, width: Float, height: Float): Prepared? {
-        val segment = segmentAt(project, positionMs) ?: return null
+        val spoken = segmentAt(project, positionMs) ?: return null
+        val translation = spoken.translation?.takeIf { it.isNotBlank() }
+        val mode = if (translation == null) CaptionLanguageMode.ORIGINAL else project.captionLanguageMode
+        // The translation has no word timings of its own: its words share the caption's time evenly
+        val segment = if (mode == CaptionLanguageMode.TRANSLATION && translation != null) {
+            spoken.copy(text = translation, words = emptyList())
+        } else {
+            spoken
+        }
         val style = project.style
         val font = fontsList.firstOrNull { it.key.equals(style.fontName, ignoreCase = true) } ?: fontsList.first()
         val animation = project.animation.type
@@ -143,11 +152,21 @@ class CaptionRenderer(private val context: Context) {
             textPaint.color = phraseColor(animation, progress, style.primaryColorHex.toInt())
             textPaint.letterSpacing = letterSpacing(animation, progress) / style.fontSizeSp
             val base = if (style.isUppercase) segment.text.uppercase() else segment.text
-            text = phraseText(animation, progress, base)
+            text = emphasized(phraseText(animation, progress, base), words, style.highlightColorHex.toInt())
+        }
+        val shown: CharSequence = if (mode == CaptionLanguageMode.BOTH && translation != null) {
+            SpannableStringBuilder(text).apply {
+                append('\n')
+                val start = length
+                append(if (style.isUppercase) translation.uppercase() else translation)
+                setSpan(SecondLine(style.primaryColorHex.toInt()), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        } else {
+            text
         }
 
         val maxTextWidth = (width - 2 * (SIDE_MARGIN + BOX_PADDING_X)).toInt().coerceAtLeast(1)
-        val textWidth = ceil(Layout.getDesiredWidth(text, textPaint)).toInt().coerceIn(1, maxTextWidth)
+        val textWidth = ceil(Layout.getDesiredWidth(shown, textPaint)).toInt().coerceIn(1, maxTextWidth)
         val alignment = when (style.textAlign.lowercase()) {
             "left" -> Layout.Alignment.ALIGN_NORMAL
             "right" -> Layout.Alignment.ALIGN_OPPOSITE
@@ -155,7 +174,7 @@ class CaptionRenderer(private val context: Context) {
         }
         val metrics = textPaint.fontMetrics
         val extraLine = (style.fontSizeSp * LINE_HEIGHT - (metrics.descent - metrics.ascent)).coerceAtLeast(0f)
-        val layout = StaticLayout.Builder.obtain(text, 0, text.length, TextPaint(textPaint), textWidth)
+        val layout = StaticLayout.Builder.obtain(shown, 0, shown.length, TextPaint(textPaint), textWidth)
             .setAlignment(alignment)
             .setLineSpacing(extraLine, 1f)
             // Font headroom above the first line made the text sit low in its box
@@ -224,6 +243,40 @@ class CaptionRenderer(private val context: Context) {
         }
     }
 
+    /** The smaller second line of a caption that shows both languages. */
+    private class SecondLine(private val color: Int) : MetricAffectingSpan() {
+        override fun updateDrawState(paint: TextPaint) = apply(paint)
+        override fun updateMeasureState(paint: TextPaint) = apply(paint)
+
+        private fun apply(paint: TextPaint) {
+            paint.textSize = paint.textSize * SECOND_LINE_SCALE
+            paint.color = color
+            paint.letterSpacing = 0f
+        }
+    }
+
+    /**
+     * Colours the emphasized words of a caption that is not animated word by word. [text] may be
+     * only the start of the caption while it is being revealed, so words are matched by position.
+     */
+    private fun emphasized(text: CharSequence, words: List<RecognizedWord>, highlight: Int): CharSequence {
+        if (words.none { it.emphasized }) return text
+        val result = SpannableStringBuilder(text)
+        var index = 0
+        var position = 0
+        while (position < text.length && index < words.size) {
+            while (position < text.length && text[position].isWhitespace()) position++
+            val start = position
+            while (position < text.length && !text[position].isWhitespace()) position++
+            if (position > start && words[index].emphasized) {
+                result.setSpan(WordStyle(highlight, Color.TRANSPARENT, false, 0, 0f), start, position, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                result.setSpan(WordShape(1f, true, 0f), start, position, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            index++
+        }
+        return result
+    }
+
     private fun karaokeText(project: VideoProject, words: List<RecognizedWord>, positionMs: Long): CharSequence {
         val style = project.style
         val type = project.animation.type
@@ -234,7 +287,7 @@ class CaptionRenderer(private val context: Context) {
         words.forEachIndexed { index, word ->
             val active = positionMs in word.startMs..word.endMs
             val color = when {
-                !active -> primary
+                !active -> if (word.emphasized) highlight else primary
                 type == AnimationType.KARAOKE_COLOR_SHIFT ->
                     Color.HSVToColor(floatArrayOf((positionMs / 5L) % 360f, 1f, 1f))
                 type == AnimationType.KARAOKE_FLASH -> Color.WHITE
@@ -272,7 +325,7 @@ class CaptionRenderer(private val context: Context) {
                 WordStyle(color, background, active && type == AnimationType.KARAOKE_UNDERLINE, glowColor, glowRadius),
                 start, result.length, flags
             )
-            result.setSpan(WordShape(sizeScale, active, shift), start, result.length, flags)
+            result.setSpan(WordShape(sizeScale, active || word.emphasized, shift), start, result.length, flags)
             if (index < words.lastIndex) result.append(' ')
         }
         return result
@@ -496,6 +549,7 @@ class CaptionRenderer(private val context: Context) {
         const val BOX_PADDING_Y = 6f
         const val BORDER_WIDTH = 1.5f
         const val LINE_HEIGHT = 1.35f
+        const val SECOND_LINE_SCALE = 0.78f
         const val LAYER_BLEED = 48f
         const val ALPHA_MASK = 0xFF000000L
         val DRAG_COLOR = 0xFF2A5ED0.toInt()

@@ -128,6 +128,8 @@ fun LanguageSetupBottomSheet(
     // Languages Catalog
     val allLanguages = remember {
         listOf(
+            // Whisper works out the language by itself when none is given
+            LanguageOption(AUTO_DETECT, "Auto detect", "Finds the spoken language for you", true, ModelManager.MODEL_WHISPER_GLOBAL),
             // Indian (AI4Bharat IndicConformer)
             LanguageOption("hi", "Hindi", "हिन्दी", true, ModelManager.MODEL_INDIC_CONFORMER),
             LanguageOption("hinglish", "Hinglish (Hindi+English)", "Hinglish", true, ModelManager.MODEL_HINGLISH_WHISPER),
@@ -175,6 +177,13 @@ fun LanguageSetupBottomSheet(
         ModelManager.getDetailedModelInfo(selectedLangCode)
     }
 
+    // What the download dialogs call the pack. Auto detect is not a language, so its pack is named.
+    val packName = if (selectedLangCode == AUTO_DETECT) {
+        "Global languages"
+    } else {
+        allLanguages.find { it.code == selectedLangCode }?.displayName ?: selectedLangCode
+    }
+
     val modelDownloader = remember { com.prernamittal.captiongenerator.ai.download.DefaultModelDownloader(context) }
     var showConfirmDialog by remember { mutableStateOf(false) }
     var downloadDialogState by remember { mutableStateOf<com.prernamittal.captiongenerator.ai.download.ModelDownloadState>(com.prernamittal.captiongenerator.ai.download.ModelDownloadState.Idle) }
@@ -194,7 +203,7 @@ fun LanguageSetupBottomSheet(
             val matchesCategory = when (selectedCategory) {
                 "Indian" -> ModelManager.INDIC_LANGUAGES.contains(lang.code)
                 "Hinglish" -> lang.code == "hinglish"
-                "Global" -> ModelManager.GLOBAL_LANGUAGES.contains(lang.code)
+                "Global" -> ModelManager.GLOBAL_LANGUAGES.contains(lang.code) || lang.code == AUTO_DETECT
                 else -> true
             }
             val matchesSearch = searchQuery.isBlank() ||
@@ -393,7 +402,7 @@ fun LanguageSetupBottomSheet(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "${allLanguages.find { it.code == selectedLangCode }?.displayName ?: selectedLangCode} Language Pack",
+                                text = selectedModelInfo.name,
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                 color = TextAndIconWhite
                             )
@@ -546,7 +555,7 @@ fun LanguageSetupBottomSheet(
     if (showConfirmDialog) {
         val selectedLang = allLanguages.find { it.code == selectedLangCode }
         com.prernamittal.captiongenerator.ai.download.ModelDownloadConfirmDialog(
-            languageDisplayName = selectedLang?.displayName ?: selectedLangCode,
+            languageDisplayName = packName,
             modelSizeDisplay = selectedModelInfo.sizeDisplay,
             onConfirmDownload = {
                 showConfirmDialog = false
@@ -573,7 +582,7 @@ fun LanguageSetupBottomSheet(
     // Real-Time Download Progress Dialog
     com.prernamittal.captiongenerator.ai.download.ModelDownloadProgressDialog(
         state = downloadDialogState,
-        languageDisplayName = allLanguages.find { it.code == selectedLangCode }?.displayName ?: selectedLangCode,
+        languageDisplayName = packName,
         onDismissRequest = {
             downloadJob?.cancel()
             downloadJob = null
@@ -588,3 +597,6 @@ fun LanguageSetupBottomSheet(
         }
     )
 }
+
+/** Language code for letting the speech model find the spoken language itself. */
+const val AUTO_DETECT = "auto"

@@ -191,15 +191,15 @@ object ModelManager {
                 )
             }
             else -> {
-                val displayName = normalized.replaceFirstChar { it.uppercase() }
+                // One pack serves every language outside the Indian set, auto detect and translation
                 AIModelInfo(
                     id = "whisper-multilingual-swift",
-                    name = "$displayName Language Pack",
+                    name = "Global Language Pack",
                     category = "Global",
                     sizeBytes = 375_775_317L,
                     sizeDisplay = "358 MB",
                     downloadUrl = "$HF_INDIC_REPO/whisper-multilingual-swift/encoder.int8.onnx",
-                    description = "Offline speech-to-text for $displayName.",
+                    description = "Offline speech-to-text for global languages, auto detect and translation to English.",
                     supportedLanguageCodes = listOf(normalized)
                 )
             }

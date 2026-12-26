@@ -19,18 +19,26 @@ data class EditorUiState(
     val project: VideoProject? = null,
     val isLoading: Boolean = false,
     val selectedSegment: CaptionSegment? = null,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val canUndo: Boolean = false,
+    val canRedo: Boolean = false
 )
 
 class EditorViewModel(
     private val projectId: String,
-    private val projectRepository: ProjectRepository
+    private val projectRepository: ProjectRepository,
+    private val clock: () -> Long = { System.nanoTime() / 1_000_000 }
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(EditorUiState(isLoading = true))
     val uiState: StateFlow<EditorUiState> = _uiState.asStateFlow()
 
     private var saveJob: Job? = null
+
+    // Edit history. A run of quick changes, such as one slider drag, is a single step.
+    private val undoStack = ArrayDeque<VideoProject>()
+    private val redoStack = ArrayDeque<VideoProject>()
+    private var lastEditAtMs = 0L
 
     init {
         loadProject()
@@ -71,6 +79,43 @@ class EditorViewModel(
 
     fun mergeWithNext(segmentId: String) = editSegments { CaptionEditing.mergeWithNext(it, segmentId) }
 
+    fun setWordEmphasis(segmentId: String, wordIndex: Int, emphasized: Boolean) =
+        editSegments { CaptionEditing.setWordEmphasis(it, segmentId, wordIndex, emphasized) }
+
+    fun retimeWord(segmentId: String, wordIndex: Int, startMs: Long, endMs: Long) =
+        editSegments { CaptionEditing.retimeWord(it, segmentId, wordIndex, startMs, endMs) }
+
+    /** Replaces every caption, for example with an imported subtitle file. */
+    fun replaceSegments(segments: List<CaptionSegment>) = editSegments { segments.sortedBy { it.startMs } }
+
+    /** Any other change to the project: canvas, trim, audio, caption language. */
+    fun updateProject(transform: (VideoProject) -> VideoProject) {
+        val current = _uiState.value.project ?: return
+        val updated = transform(current)
+        if (updated == current) return
+        persistProjectUpdate(updated.copy(modifiedAtEpochMs = System.currentTimeMillis()))
+    }
+
+    fun undo() {
+        val current = _uiState.value.project ?: return
+        val previous = undoStack.removeLastOrNull() ?: return
+        redoStack.addLast(current)
+        restore(previous)
+    }
+
+    fun redo() {
+        val current = _uiState.value.project ?: return
+        val next = redoStack.removeLastOrNull() ?: return
+        undoStack.addLast(current)
+        restore(next)
+    }
+
+    private fun restore(snapshot: VideoProject) {
+        // The next edit must start a new step, however soon it comes
+        lastEditAtMs = 0L
+        save(snapshot.copy(modifiedAtEpochMs = System.currentTimeMillis()))
+    }
+
     private fun editSegments(transform: (List<CaptionSegment>) -> List<CaptionSegment>) {
         val current = _uiState.value.project ?: return
         val updated = transform(current.segments)
@@ -108,7 +153,23 @@ class EditorViewModel(
     }
 
     private fun persistProjectUpdate(updated: VideoProject) {
-        _uiState.value = _uiState.value.copy(project = updated)
+        val current = _uiState.value.project
+        val now = clock()
+        if (current != null && now - lastEditAtMs > STEP_GAP_MS) {
+            undoStack.addLast(current)
+            if (undoStack.size > MAX_STEPS) undoStack.removeFirst()
+        }
+        lastEditAtMs = now
+        redoStack.clear()
+        save(updated)
+    }
+
+    private fun save(updated: VideoProject) {
+        _uiState.value = _uiState.value.copy(
+            project = updated,
+            canUndo = undoStack.isNotEmpty(),
+            canRedo = redoStack.isNotEmpty()
+        )
         saveJob?.cancel()
         saveJob = viewModelScope.launch {
             projectRepository.saveProject(updated)
@@ -116,6 +177,10 @@ class EditorViewModel(
     }
 
     companion object {
+        /** Changes closer together than this are one undo step. */
+        const val STEP_GAP_MS = 600L
+        const val MAX_STEPS = 60
+
         fun provideFactory(projectId: String, projectRepository: ProjectRepository): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")

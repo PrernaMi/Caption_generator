@@ -10,6 +10,7 @@ import com.prernamittal.captiongenerator.domain.models.RecognizedWord
 object CaptionEditing {
     const val MIN_DURATION_MS = 200L
     const val NEW_CAPTION_MS = 2000L
+    const val MIN_WORD_MS = 60L
 
     data class Range(val startMs: Long, val endMs: Long)
 
@@ -96,7 +97,9 @@ object CaptionEditing {
             id = newId,
             text = right.joinToString(" ") { it.text },
             words = right,
-            startMs = cutMs
+            startMs = cutMs,
+            // A translation cannot be cut at the same place; it stays with the first half
+            translation = null
         )
         return segments.flatMap { if (it.id == id) listOf(first, second) else listOf(it) }
     }
@@ -111,9 +114,69 @@ object CaptionEditing {
         val merged = first.copy(
             text = "${first.text} ${second.text}".trim(),
             words = alignedWords(first) + alignedWords(second),
-            endMs = maxOf(first.endMs, second.endMs)
+            endMs = maxOf(first.endMs, second.endMs),
+            translation = listOfNotNull(first.translation, second.translation).joinToString(" ").ifBlank { null }
         )
         return sorted.filterNot { it.id == second.id }.map { if (it.id == first.id) merged else it }
+    }
+
+    /** Words of a caption as they are drawn, one for each word of its text. */
+    fun wordsOf(segment: CaptionSegment): List<RecognizedWord> = alignedWords(segment)
+
+    fun setWordEmphasis(
+        segments: List<CaptionSegment>,
+        id: String,
+        wordIndex: Int,
+        emphasized: Boolean
+    ): List<CaptionSegment> = segments.map { segment ->
+        if (segment.id != id) return@map segment
+        val words = alignedWords(segment)
+        if (wordIndex !in words.indices || words[wordIndex].emphasized == emphasized) return@map segment
+        segment.copy(words = words.mapIndexed { i, word -> if (i == wordIndex) word.copy(emphasized = emphasized) else word })
+    }
+
+    /**
+     * Changes when one word is spoken. The word stays inside its caption and keeps at least
+     * [MIN_WORD_MS]; a neighbouring word it would overlap is shortened to make room.
+     */
+    fun retimeWord(
+        segments: List<CaptionSegment>,
+        id: String,
+        wordIndex: Int,
+        startMs: Long,
+        endMs: Long
+    ): List<CaptionSegment> = segments.map { segment ->
+        if (segment.id != id) return@map segment
+        val words = alignedWords(segment).toMutableList()
+        if (wordIndex !in words.indices) return@map segment
+
+        // Leave every other word of the caption room for its own minimum length
+        val earliest = segment.startMs + wordIndex * MIN_WORD_MS
+        val latest = segment.endMs - (words.lastIndex - wordIndex) * MIN_WORD_MS
+        if (latest - earliest < MIN_WORD_MS) return@map segment
+        val start = startMs.coerceIn(earliest, latest - MIN_WORD_MS)
+        val end = endMs.coerceIn(start + MIN_WORD_MS, latest)
+        words[wordIndex] = words[wordIndex].copy(startMs = start, endMs = end)
+
+        var limit = start
+        for (i in wordIndex - 1 downTo 0) {
+            val word = words[i]
+            if (word.endMs <= limit) break
+            val newEnd = limit
+            val newStart = minOf(word.startMs, newEnd - MIN_WORD_MS)
+            words[i] = word.copy(startMs = newStart, endMs = newEnd)
+            limit = newStart
+        }
+        limit = end
+        for (i in wordIndex + 1..words.lastIndex) {
+            val word = words[i]
+            if (word.startMs >= limit) break
+            val newStart = limit
+            val newEnd = maxOf(word.endMs, newStart + MIN_WORD_MS)
+            words[i] = word.copy(startMs = newStart, endMs = newEnd)
+            limit = newEnd
+        }
+        segment.copy(words = words)
     }
 
     /** Moves the words along with the caption, keeping their relative timing. */

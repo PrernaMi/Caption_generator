@@ -169,7 +169,8 @@ class CaptionGenerationViewModel(
         val project: VideoProject = projectRepository.getProjectById(projectId)
             ?: throw IllegalArgumentException("Project '$projectId' not found in database.")
 
-        val videoUri = Uri.parse(project.sourceVideoUri)
+        // With a voice-over, the captions are for what the voice-over says
+        val videoUri = Uri.parse(project.audio.voiceOver?.uri ?: project.sourceVideoUri)
 
         // ── Stage 1: Extract 16kHz mono WAV from the source video ──────────
         updateStage(PipelineStage.EXTRACTING_AUDIO, 0.05f, "Extracting audio from video…")
@@ -285,7 +286,8 @@ class CaptionGenerationViewModel(
         // Save completed project with segments and status to Room DB
         val updatedProject = project.copy(
             segments = captionSegments,
-            durationMs = subtitleResult.audioDurationMs,
+            // A voice-over can be shorter or longer than the video it is laid over
+            durationMs = if (project.audio.voiceOver == null) subtitleResult.audioDurationMs else project.durationMs,
             status = ProjectStatus.READY_FOR_EDITING,
             modifiedAtEpochMs = System.currentTimeMillis()
         )

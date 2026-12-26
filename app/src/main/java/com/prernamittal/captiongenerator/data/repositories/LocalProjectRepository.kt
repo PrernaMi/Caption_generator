@@ -1,5 +1,6 @@
 package com.prernamittal.captiongenerator.data.repositories
 
+import com.prernamittal.captiongenerator.core.files.ProjectAudioStore
 import com.prernamittal.captiongenerator.core.files.ProjectVideoStore
 import com.prernamittal.captiongenerator.data.local.ProjectDao
 import com.prernamittal.captiongenerator.data.local.ProjectMapper
@@ -10,7 +11,8 @@ import kotlinx.coroutines.flow.map
 
 class LocalProjectRepository(
     private val projectDao: ProjectDao,
-    private val videoStore: ProjectVideoStore
+    private val videoStore: ProjectVideoStore,
+    private val audioStore: ProjectAudioStore? = null
 ) : ProjectRepository {
 
     override fun getAllProjects(): Flow<List<VideoProject>> {
@@ -33,5 +35,6 @@ class LocalProjectRepository(
     override suspend fun deleteProject(id: String) {
         projectDao.deleteProjectById(id)
         videoStore.delete(id)
+        audioStore?.deleteAll(id)
     }
 }

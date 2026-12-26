@@ -1,5 +1,22 @@
 package com.prernamittal.captiongenerator.features.editor
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.prernamittal.captiongenerator.ai.translate.CaptionTranslator
+import com.prernamittal.captiongenerator.core.files.ProjectAudioStore
+import com.prernamittal.captiongenerator.core.theme.OutlineSubtle
+import com.prernamittal.captiongenerator.core.theme.TextFaint
+import com.prernamittal.captiongenerator.data.local.StyleTemplate
+import com.prernamittal.captiongenerator.data.local.StyleTemplateStore
+import com.prernamittal.captiongenerator.data.local.applyTo
+import com.prernamittal.captiongenerator.domain.models.CanvasRatio
+import com.prernamittal.captiongenerator.domain.models.CaptionLanguageMode
+import com.prernamittal.captiongenerator.domain.models.ProjectAudio
+import com.prernamittal.captiongenerator.media.audio.FfmpegAudioExtractor
+import com.prernamittal.captiongenerator.media.rendering.SubtitleFormats
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.util.UUID
 import com.prernamittal.captiongenerator.core.theme.AppIcons
 import com.prernamittal.captiongenerator.R
 import androidx.compose.ui.res.painterResource
@@ -179,15 +196,24 @@ import java.util.Locale
  * - Primary Buttons / Accents: #2a5ed0
  * - Text & Icons: #ffffff
  */
-enum class EditorBottomTool(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
+enum class EditorBottomTool(
+    val title: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    /** A short panel under the full-size video, instead of a panel that takes half the screen. */
+    val compact: Boolean = false
+) {
     CAPTIONS("Captions", AppIcons.Captions),
+    TRANSLATE("Translate", AppIcons.Languages),
     FONT_FAMILY("Font", AppIcons.Type),
-    FONT_SIZE("Size", AppIcons.ALargeSmall),
+    FONT_SIZE("Size", AppIcons.ALargeSmall, compact = true),
     COLOR("Color", AppIcons.Palette),
     ACTIVE_COLOR("Highlight", AppIcons.Sparkles),
     BACKGROUND_STYLE("Style", AppIcons.Layers),
-    OPACITY("Opacity", AppIcons.Droplet),
-    ANIMATION("Animation", AppIcons.WandSparkles)
+    OPACITY("Opacity", AppIcons.Droplet, compact = true),
+    ANIMATION("Animation", AppIcons.WandSparkles),
+    CANVAS("Ratio", AppIcons.Ratio, compact = true),
+    TRIM("Trim", AppIcons.Scissors, compact = true),
+    AUDIO("Audio", AppIcons.Music)
 }
 
 
@@ -802,6 +828,117 @@ fun EditorScreen(
     var showExportSheet by remember { mutableStateOf(false) }
     var videoPixelSize by remember { mutableStateOf(FrameSize(1080, 1920)) }
 
+    // Translation to English
+    val translator = remember {
+        CaptionTranslator(context.applicationContext, FfmpegAudioExtractor(context.applicationContext))
+    }
+    var translateState by remember { mutableStateOf<TranslateState>(TranslateState.Idle) }
+    var translateJob by remember { mutableStateOf<Job?>(null) }
+    var languagePackReady by remember { mutableStateOf(translator.isLanguagePackReady()) }
+
+    // Saved style templates
+    val templateStore = remember { StyleTemplateStore(context.applicationContext) }
+    var templates by remember { mutableStateOf<List<StyleTemplate>>(emptyList()) }
+    var namingTemplate by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { templates = templateStore.load() }
+
+    // Added sound, caption files and the questions asked before captions are replaced
+    val audioStore = remember { ProjectAudioStore(context.applicationContext) }
+    var addingAudio by remember { mutableStateOf(false) }
+    var confirmRegenerate by remember { mutableStateOf(false) }
+    var importedCaptions by remember { mutableStateOf<List<CaptionSegment>?>(null) }
+
+    fun addAudio(slot: ProjectAudioStore.Slot, picked: Uri?) {
+        val projectId = project?.id
+        if (picked == null || projectId == null) return
+        coroutineScope.launch {
+            addingAudio = true
+            val track = audioStore.keep(projectId, slot, picked)
+            addingAudio = false
+            if (track == null) {
+                Toast.makeText(context, "Could not open this file. Try another one.", Toast.LENGTH_LONG).show()
+            } else {
+                viewModel.updateProject {
+                    when (slot) {
+                        ProjectAudioStore.Slot.VOICE_OVER -> it.copy(audio = it.audio.copy(voiceOver = track))
+                        // Music sits behind the speech, so it starts quieter
+                        ProjectAudioStore.Slot.MUSIC -> it.copy(audio = it.audio.copy(music = track.copy(volume = 0.35f)))
+                    }
+                }
+            }
+        }
+    }
+    val pickVoiceOver = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) {
+        addAudio(ProjectAudioStore.Slot.VOICE_OVER, it)
+    }
+    val pickMusic = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) {
+        addAudio(ProjectAudioStore.Slot.MUSIC, it)
+    }
+    val pickCaptionFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { picked ->
+        if (picked != null) coroutineScope.launch {
+            val parsed = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(picked)?.use { input ->
+                        // Subtitle files are small; anything larger is not one
+                        val bytes = input.readNBytesCompat(MAX_CAPTION_FILE_BYTES)
+                        SubtitleFormats.parse(String(bytes, Charsets.UTF_8)) { UUID.randomUUID().toString() }
+                    }
+                }.getOrNull().orEmpty()
+            }
+            when {
+                parsed.isEmpty() -> Toast.makeText(
+                    context, "No captions found. Choose an .srt or .vtt file.", Toast.LENGTH_LONG
+                ).show()
+                project?.segments.isNullOrEmpty() -> viewModel.replaceSegments(parsed)
+                else -> importedCaptions = parsed
+            }
+        }
+    }
+
+    fun startTranslation() {
+        val current = project ?: return
+        translateJob = coroutineScope.launch {
+            try {
+                if (!languagePackReady) {
+                    translateState = TranslateState.Downloading(0f)
+                    val download = translator.downloadLanguagePack { translateState = TranslateState.Downloading(it) }
+                    if (download.isFailure) {
+                        translateState = TranslateState.Failed("Download failed. Check your internet connection and try again.")
+                        return@launch
+                    }
+                    languagePackReady = true
+                }
+                translateState = TranslateState.Translating(0f)
+                val result = translator.translate(current) { translateState = TranslateState.Translating(it) }
+                val translated = result.getOrNull()
+                if (translated == null) {
+                    translateState = TranslateState.Failed(
+                        result.exceptionOrNull()?.message ?: "Could not translate the captions. Please try again."
+                    )
+                    return@launch
+                }
+                // Captions may have been edited meanwhile, so the result is matched by caption
+                val byId = translated.associate { it.id to it.translation }
+                viewModel.updateProject { latest ->
+                    latest.copy(
+                        segments = latest.segments.map { it.copy(translation = byId[it.id] ?: it.translation) },
+                        captionLanguageMode = if (latest.captionLanguageMode == CaptionLanguageMode.ORIGINAL) {
+                            CaptionLanguageMode.BOTH
+                        } else {
+                            latest.captionLanguageMode
+                        }
+                    )
+                }
+                translateState = TranslateState.Idle
+            } finally {
+                // Cancelled part-way
+                if (translateState is TranslateState.Downloading || translateState is TranslateState.Translating) {
+                    translateState = TranslateState.Idle
+                }
+            }
+        }
+    }
+
     // Media3 ExoPlayer Instance
     val exoPlayer = remember {
         ExoPlayer.Builder(context).build().apply {
@@ -876,10 +1013,61 @@ fun EditorScreen(
         }
     }
 
+    // The part of the video that is kept. Caption times always count from the original start.
+    val trimStartMs = (project?.trimStartMs ?: 0L).coerceIn(0L, (videoDurationMs - 1).coerceAtLeast(0L))
+    val trimEndMs = (project?.trimEndOr(videoDurationMs) ?: videoDurationMs).coerceAtLeast(trimStartMs + 1)
+    val keptMs = trimEndMs - trimStartMs
+    val shownProgress = ((currentPositionMs - trimStartMs).toFloat() / keptMs).coerceIn(0f, 1f)
+
+    // Added sound plays from players of its own, kept in step with the video
+    val projectAudio = project?.audio ?: ProjectAudio()
+    val voicePlayer = rememberSoundPlayer(projectAudio.voiceOver?.uri, projectAudio.voiceOver?.volume ?: 1f, loop = false)
+    val musicPlayer = rememberSoundPlayer(projectAudio.music?.uri, projectAudio.music?.volume ?: 1f, loop = true)
+    LaunchedEffect(projectAudio.originalVolume) { exoPlayer.volume = projectAudio.originalVolume }
+
+    val currentTrimStartMs by rememberUpdatedState(trimStartMs)
+    val currentTrimEndMs by rememberUpdatedState(trimEndMs)
+    fun syncSound(videoMs: Long, playing: Boolean, force: Boolean) {
+        voicePlayer?.let { player ->
+            if (force || abs(player.currentPosition - videoMs) > SOUND_DRIFT_MS) player.seekTo(videoMs)
+            player.playWhenReady = playing
+        }
+        musicPlayer?.let { player ->
+            val length = player.duration
+            val sinceStart = (videoMs - currentTrimStartMs).coerceAtLeast(0L)
+            val expected = if (length > 0) sinceStart % length else 0L
+            if (force || abs(player.currentPosition - expected) > SOUND_DRIFT_MS) player.seekTo(expected)
+            player.playWhenReady = playing
+        }
+    }
+    LaunchedEffect(isPlaying, voicePlayer, musicPlayer) {
+        syncSound(exoPlayer.currentPosition, isPlaying, force = true)
+        while (isPlaying) {
+            val position = exoPlayer.currentPosition
+            // Playback stays inside the kept part and starts over at its end
+            if (position >= currentTrimEndMs || position < currentTrimStartMs - TRIM_SLACK_MS) {
+                exoPlayer.seekTo(currentTrimStartMs)
+                syncSound(currentTrimStartMs, playing = true, force = true)
+            } else {
+                syncSound(position, playing = true, force = false)
+            }
+            delay(100)
+        }
+    }
+    // A paused video left outside the kept part goes back to where that part starts
+    LaunchedEffect(trimStartMs, trimEndMs) {
+        if (!isPlaying && activeTool != EditorBottomTool.TRIM &&
+            (currentPositionMs < trimStartMs || currentPositionMs > trimEndMs)
+        ) {
+            currentPositionMs = trimStartMs
+            exoPlayer.seekTo(trimStartMs)
+        }
+    }
+
     val togglePlay = { if (isPlaying) exoPlayer.pause() else exoPlayer.play() }
     val seekToFraction: (Float) -> Unit = { progress ->
         playbackProgress = progress
-        val targetMs = (progress * videoDurationMs).toLong()
+        val targetMs = trimStartMs + (progress * keptMs).toLong()
         currentPositionMs = targetMs
         exoPlayer.seekTo(targetMs)
     }
@@ -982,7 +1170,23 @@ fun EditorScreen(
                     }
                 },
                 actions = {
-                    // Export Button (FFmpeg Hardsubbing)
+                    IconButton(onClick = viewModel::undo, enabled = uiState.canUndo, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            imageVector = AppIcons.Undo2,
+                            contentDescription = "Undo",
+                            tint = if (uiState.canUndo) TextAndIconWhite else TextFaint,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    IconButton(onClick = viewModel::redo, enabled = uiState.canRedo, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            imageVector = AppIcons.Redo2,
+                            contentDescription = "Redo",
+                            tint = if (uiState.canRedo) TextAndIconWhite else TextFaint,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(4.dp))
                     Button(
                         onClick = {
                             if (project != null) {
@@ -995,7 +1199,7 @@ fun EditorScreen(
                             contentColor = Color.Black
                         ),
                         shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
                         modifier = Modifier.padding(end = 12.dp)
                     ) {
@@ -1020,14 +1224,18 @@ fun EditorScreen(
             // ====================================================
             Box(
                 modifier = Modifier
-                    .weight(if (isFullscreen || activeTool == null || activeTool == EditorBottomTool.OPACITY || activeTool == EditorBottomTool.FONT_SIZE) 1f else 0.46f)
+                    .weight(if (isFullscreen || activeTool?.compact != false) 1f else 0.46f)
                     .fillMaxWidth()
                     .padding(horizontal = if (isFullscreen) 0.dp else 16.dp, vertical = 4.dp),
                 contentAlignment = Alignment.Center
             ) {
+                // The canvas has the shape of the export; the video is fitted or cropped inside it
+                val canvasRatio = project?.canvasRatio ?: CanvasRatio.ORIGINAL
+                val canvasAspect = canvasRatio.aspect(videoAspect)
+                val fillsCanvas = canvasRatio == CanvasRatio.ORIGINAL || project?.fillCanvas == true
                 Card(
                     modifier = Modifier
-                        .aspectRatio(videoAspect, matchHeightConstraintsFirst = videoAspect < 1f)
+                        .aspectRatio(canvasAspect, matchHeightConstraintsFirst = canvasAspect < 1f)
                         .clip(RoundedCornerShape(16.dp)),
                     colors = CardDefaults.cardColors(containerColor = SurfaceCardBackground),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -1056,6 +1264,13 @@ fun EditorScreen(
                                         ViewGroup.LayoutParams.MATCH_PARENT,
                                         ViewGroup.LayoutParams.MATCH_PARENT
                                     )
+                                }
+                            },
+                            update = { view ->
+                                view.resizeMode = if (fillsCanvas) {
+                                    AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                                } else {
+                                    AspectRatioFrameLayout.RESIZE_MODE_FIT
                                 }
                             },
                             modifier = Modifier.fillMaxSize()
@@ -1141,9 +1356,9 @@ fun EditorScreen(
                             }
                             PlaybackBar(
                                 isPlaying = isPlaying,
-                                positionMs = currentPositionMs,
-                                durationMs = videoDurationMs,
-                                progress = playbackProgress,
+                                positionMs = (currentPositionMs - trimStartMs).coerceIn(0L, keptMs),
+                                durationMs = keptMs,
+                                progress = shownProgress,
                                 onTogglePlay = togglePlay,
                                 onSeek = seekToFraction,
                                 modifier = Modifier
@@ -1159,9 +1374,9 @@ fun EditorScreen(
             if (!isFullscreen) {
                 PlaybackBar(
                     isPlaying = isPlaying,
-                    positionMs = currentPositionMs,
-                    durationMs = videoDurationMs,
-                    progress = playbackProgress,
+                    positionMs = (currentPositionMs - trimStartMs).coerceIn(0L, keptMs),
+                    durationMs = keptMs,
+                    progress = shownProgress,
                     onTogglePlay = togglePlay,
                     onSeek = seekToFraction,
                     onFullscreen = { isFullscreen = true },
@@ -1237,6 +1452,32 @@ fun EditorScreen(
                         }
                     }
                 }
+            } else if (activeTool == EditorBottomTool.CANVAS) {
+                CanvasPanel(
+                    ratio = project?.canvasRatio ?: CanvasRatio.ORIGINAL,
+                    fill = project?.fillCanvas == true,
+                    videoAspect = videoAspect,
+                    onRatioChange = { ratio -> viewModel.updateProject { it.copy(canvasRatio = ratio) } },
+                    onFillChange = { fill -> viewModel.updateProject { it.copy(fillCanvas = fill) } }
+                )
+            } else if (activeTool == EditorBottomTool.TRIM) {
+                TrimPanel(
+                    durationMs = videoDurationMs,
+                    startMs = trimStartMs,
+                    endMs = trimEndMs,
+                    positionMs = currentPositionMs,
+                    onChange = { start, end ->
+                        // Show the frame at the edge being moved
+                        val shown = if (start != trimStartMs) start else end
+                        exoPlayer.pause()
+                        currentPositionMs = shown
+                        exoPlayer.seekTo(shown)
+                        viewModel.updateProject {
+                            it.copy(trimStartMs = start, trimEndMs = if (end >= videoDurationMs) 0L else end)
+                        }
+                    },
+                    onReset = { viewModel.updateProject { it.copy(trimStartMs = 0L, trimEndMs = 0L) } }
+                )
             } else if (activeTool == EditorBottomTool.OPACITY) {
                 // ====================================================
                 // OPACITY TOOL
@@ -1354,8 +1595,9 @@ fun EditorScreen(
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         item {
-                                            Button(
-                                                onClick = {
+                                            CaptionActionsRow(
+                                                hasCaptions = segments.isNotEmpty(),
+                                                onAdd = {
                                                     exoPlayer.pause()
                                                     val slot = CaptionEditing.freeSlot(segments, currentPositionMs, videoDurationMs)
                                                     if (slot != null) {
@@ -1368,42 +1610,28 @@ fun EditorScreen(
                                                         ).show()
                                                     }
                                                 },
-                                                colors = ButtonDefaults.buttonColors(
-                                                    containerColor = PrimaryButtonColor,
-                                                    contentColor = TextAndIconWhite
-                                                ),
-                                                shape = RoundedCornerShape(10.dp),
-                                                modifier = Modifier.fillMaxWidth()
-                                            ) {
-                                                Icon(AppIcons.Plus, contentDescription = null, modifier = Modifier.size(18.dp))
-                                                Spacer(modifier = Modifier.width(8.dp))
-                                                Text("Add Caption", fontWeight = FontWeight.SemiBold)
-                                            }
-                                        }
-                                        if (segments.isNotEmpty()) item {
-                                            Button(
-                                                onClick = {
+                                                onImport = { pickCaptionFile.launch(arrayOf("*/*")) },
+                                                onExport = { format ->
                                                     coroutineScope.launch {
+                                                        // Only the captions of the kept part, timed from where it starts
+                                                        val kept = segments.filter { it.endMs > trimStartMs && it.startMs < trimEndMs }
                                                         val message = CaptionFileSaver
-                                                            .save(context, project?.name.orEmpty(), segments)
+                                                            .save(
+                                                                context = context,
+                                                                projectName = project?.name.orEmpty(),
+                                                                segments = kept,
+                                                                format = format,
+                                                                offsetMs = trimStartMs,
+                                                                useTranslation = project?.captionLanguageMode == CaptionLanguageMode.TRANSLATION
+                                                            )
                                                             .fold(
                                                                 onSuccess = { "Captions saved to $it" },
                                                                 onFailure = { "Could not save captions. Please try again." }
                                                             )
                                                         Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                                                     }
-                                                },
-                                                colors = ButtonDefaults.buttonColors(
-                                                    containerColor = SurfaceCardBackground,
-                                                    contentColor = TextAndIconWhite
-                                                ),
-                                                shape = RoundedCornerShape(10.dp),
-                                                modifier = Modifier.fillMaxWidth()
-                                            ) {
-                                                Icon(AppIcons.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                                                Spacer(modifier = Modifier.width(8.dp))
-                                                Text("Download Captions (.srt)", fontWeight = FontWeight.SemiBold)
-                                            }
+                                                }
+                                            )
                                         }
                                         items(segments, key = { it.id }) { segment ->
                                             val isPlayingSegment = currentPositionMs in segment.startMs..segment.endMs
@@ -1438,6 +1666,13 @@ fun EditorScreen(
                                                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                                                             color = TextAndIconWhite
                                                         )
+                                                        segment.translation?.takeIf { it.isNotBlank() }?.let { english ->
+                                                            Text(
+                                                                text = english,
+                                                                style = MaterialTheme.typography.bodySmall,
+                                                                color = TextMuted
+                                                            )
+                                                        }
                                                     }
                                                     IconButton(
                                                         onClick = {
@@ -1457,6 +1692,55 @@ fun EditorScreen(
                                             }
                                         }
                                     }
+                            }
+
+                            EditorBottomTool.TRANSLATE -> {
+                                TranslatePanel(
+                                    hasCaptions = !project?.segments.isNullOrEmpty(),
+                                    hasTranslation = project?.hasTranslation == true,
+                                    spokenInEnglish = project?.selectedLanguageCode?.lowercase() == "en",
+                                    languagePackReady = languagePackReady,
+                                    mode = project?.captionLanguageMode ?: CaptionLanguageMode.ORIGINAL,
+                                    state = translateState,
+                                    onModeChange = { mode -> viewModel.updateProject { it.copy(captionLanguageMode = mode) } },
+                                    onTranslate = { startTranslation() },
+                                    onCancel = { translateJob?.cancel() },
+                                    onRemove = {
+                                        viewModel.updateProject { current ->
+                                            current.copy(
+                                                segments = current.segments.map { it.copy(translation = null) },
+                                                captionLanguageMode = CaptionLanguageMode.ORIGINAL
+                                            )
+                                        }
+                                    }
+                                )
+                            }
+
+                            EditorBottomTool.AUDIO -> {
+                                AudioPanel(
+                                    audio = projectAudio,
+                                    busy = addingAudio,
+                                    onOriginalVolume = { volume ->
+                                        viewModel.updateProject { it.copy(audio = it.audio.copy(originalVolume = volume)) }
+                                    },
+                                    onPickVoiceOver = { pickVoiceOver.launch("audio/*") },
+                                    onVoiceOverVolume = { volume ->
+                                        viewModel.updateProject { it.copy(audio = it.audio.copy(voiceOver = it.audio.voiceOver?.copy(volume = volume))) }
+                                    },
+                                    onRemoveVoiceOver = { viewModel.updateProject { it.copy(audio = it.audio.copy(voiceOver = null)) } },
+                                    onPickMusic = { pickMusic.launch("audio/*") },
+                                    onMusicVolume = { volume ->
+                                        viewModel.updateProject { it.copy(audio = it.audio.copy(music = it.audio.music?.copy(volume = volume))) }
+                                    },
+                                    onRemoveMusic = { viewModel.updateProject { it.copy(audio = it.audio.copy(music = null)) } },
+                                    onRegenerateCaptions = {
+                                        if (project?.segments.isNullOrEmpty()) {
+                                            project?.let { onGenerateCaptions(it.id) }
+                                        } else {
+                                            confirmRegenerate = true
+                                        }
+                                    }
+                                )
                             }
 
                             EditorBottomTool.FONT_FAMILY -> {
@@ -1500,6 +1784,21 @@ fun EditorScreen(
                                         .padding(horizontal = 16.dp, vertical = 6.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
+                                    item {
+                                        TemplatesRow(
+                                            templates = templates,
+                                            onSaveCurrent = { namingTemplate = true },
+                                            onApply = { template ->
+                                                viewModel.updateProject {
+                                                    it.copy(style = template.applyTo(it.style), animation = template.animation)
+                                                }
+                                            },
+                                            onDelete = { template ->
+                                                coroutineScope.launch { templates = templateStore.delete(template.id) }
+                                            }
+                                        )
+                                    }
+
                                     // 1. Header & Quick Remove Shadow Button
                                     item {
                                         Row(
@@ -1685,36 +1984,36 @@ fun EditorScreen(
                                     }
 
                                     val stylePresets = listOf(
-                                        StylePresetItem("no_shadow", "1. Clean Float • नो शैडो / पारदर्शी", "Completely remove dark background, floating text", 0x00000000L, 8f, false, currentStyle.textAlign),
-                                        StylePresetItem("classic_pill", "2. Classic Dark Pill • क्लासिक पिल", "Soft translucent dark pill for clear contrast", 0x9917191DL, 8f, false, currentStyle.textAlign),
-                                        StylePresetItem("deep_black", "3. Deep Black Box • ब्लैक बॉक्स", "Solid black background for bright active videos", 0xE6000000L, 6f, false, currentStyle.textAlign),
-                                        StylePresetItem("capsule_round", "4. Capsule Oval • कैप्सूल राउंड", "Smooth fully rounded pill shape", 0x9911141BL, 24f, false, currentStyle.textAlign),
-                                        StylePresetItem("cinema_wide", "5. Cinema Bar • सिनेमा बार", "Cinematic translucent horizontal letterbox", 0x66000000L, 0f, false, "center"),
-                                        StylePresetItem("left_viral_hook", "6. Left Viral Hook • लेफ्ट हुक", "Left-aligned, bold ALL CAPS speech hook", 0x99000000L, 6f, true, "left"),
-                                        StylePresetItem("right_dialogue", "7. Right Dialogue • राइट अलाइन", "Right-aligned artistic cinema subtitle", 0x88000000L, 8f, false, "right"),
-                                        StylePresetItem("neon_cyan_aura", "8. Neon Cyan Box • नियॉन बॉक्स", "Cyber cyan tinted pill with glowing border", 0x4400E5FFL, 10f, true, currentStyle.textAlign, borderHex = 0xFF00E5FFL),
-                                        StylePresetItem("crimson_alert", "9. Crimson Alert • रेड बैनर", "High-energy red background for viral news", 0xCCB00020L, 6f, true, currentStyle.textAlign, borderHex = 0xFFFF5252L),
-                                        StylePresetItem("yellow_highlighter", "10. Yellow Marker • मार्कर बॉक्स", "Bright yellow highlighter marker box", 0xEEFFD700L, 6f, true, currentStyle.textAlign, textColorHex = 0xFF121212L),
-                                        StylePresetItem("frosted_glass", "11. Frosted Glass • फ्रॉस्टेड ग्लास", "Modern translucent glass pill with crisp outline", 0x38FFFFFFL, 14f, false, currentStyle.textAlign, borderHex = 0x88FFFFFFL),
-                                        StylePresetItem("royal_violet", "12. Royal Violet • रॉयल पर्पल", "Rich purple creator pill with neon trim", 0xCC4A148CL, 14f, false, currentStyle.textAlign, borderHex = 0xFFCE93D8L),
-                                        StylePresetItem("ocean_cobalt", "13. Ocean Cobalt • ओशन ब्लू", "Deep royal blue studio subtitle box", 0xCC1543A8L, 12f, false, currentStyle.textAlign, borderHex = 0xFF64B5F6L),
-                                        StylePresetItem("emerald_mint", "14. Emerald Mint • एमरल्ड बॉक्स", "Dark emerald pill with vibrant mint border", 0xCC004D40L, 12f, false, currentStyle.textAlign, borderHex = 0xFF00E676L),
-                                        StylePresetItem("paper_white", "15. Paper White Tag • व्हाइट टैग", "Clean high-contrast white tag with dark text", 0xF2FFFFFFL, 10f, false, currentStyle.textAlign, textColorHex = 0xFF121212L),
-                                        StylePresetItem("sunset_orange", "16. Sunset Orange • सनसेट ऑरेंज", "Warm orange creator box", 0xCCE65100L, 12f, false, currentStyle.textAlign, borderHex = 0xFFFFAB40L),
-                                        StylePresetItem("hot_pink_pop", "17. Hot Pink Pop • हॉट पिंक", "Bold pink ALL CAPS box", 0xCCC2185BL, 14f, true, currentStyle.textAlign, borderHex = 0xFFFF80ABL),
-                                        StylePresetItem("midnight_indigo", "18. Midnight Indigo • इंडिगो", "Deep indigo night box", 0xCC1A237EL, 10f, false, currentStyle.textAlign, borderHex = 0xFF8C9EFFL),
-                                        StylePresetItem("forest_lime", "19. Forest Lime • फॉरेस्ट", "Dark green box with lime trim", 0xCC1B5E20L, 10f, false, currentStyle.textAlign, borderHex = 0xFFB2FF59L),
-                                        StylePresetItem("gold_premium", "20. Gold Premium • गोल्ड", "Black box with gold text and border", 0xE6000000L, 8f, false, currentStyle.textAlign, borderHex = 0xFFFFD700L, textColorHex = 0xFFFFD700L),
-                                        StylePresetItem("peach_tag", "21. Soft Peach Tag • पीच टैग", "Light peach tag with dark text", 0xF2FFCCBCL, 12f, false, currentStyle.textAlign, textColorHex = 0xFF3E2723L),
-                                        StylePresetItem("mint_tag", "22. Mint Fresh Tag • मिंट टैग", "Fresh mint tag with green text", 0xF2B2DFDBL, 12f, false, currentStyle.textAlign, textColorHex = 0xFF004D40L),
-                                        StylePresetItem("sky_tag", "23. Sky Blue Tag • स्काई टैग", "Light blue tag with navy text", 0xF2BBDEFBL, 12f, false, currentStyle.textAlign, textColorHex = 0xFF0D47A1L),
-                                        StylePresetItem("lavender_dream", "24. Lavender Dream • लैवेंडर", "Soft lavender rounded tag", 0xF2E1BEE7L, 16f, false, currentStyle.textAlign, textColorHex = 0xFF4A148CL),
-                                        StylePresetItem("outline_frame", "25. Outline Frame • आउटलाइन", "No fill, thin white frame", 0x00000000L, 8f, false, currentStyle.textAlign, borderHex = 0xFFFFFFFFL),
-                                        StylePresetItem("neon_pink_glow", "26. Neon Pink Glow • नियॉन पिंक", "Pink tinted box with glowing border", 0x44FF1493L, 12f, true, currentStyle.textAlign, borderHex = 0xFFFF1493L),
-                                        StylePresetItem("neon_green_glow", "27. Neon Green Glow • नियॉन ग्रीन", "Green tinted box with glowing border", 0x4400FF66L, 12f, true, currentStyle.textAlign, borderHex = 0xFF00FF66L),
-                                        StylePresetItem("pebble_black", "28. Black Pebble • पेबल", "Soft rounded black box", 0xB3000000L, 18f, false, currentStyle.textAlign),
-                                        StylePresetItem("right_cinema_bar", "29. Right Cinema Bar • राइट बार", "Right-aligned sharp cinema bar", 0x99000000L, 0f, false, "right"),
-                                        StylePresetItem("breaking_news", "30. Breaking News • ब्रेकिंग न्यूज़", "Solid red ALL CAPS news tag", 0xFFD50000L, 2f, true, currentStyle.textAlign)
+                                        StylePresetItem("no_shadow", "Clean Float", "Completely remove dark background, floating text", 0x00000000L, 8f, false, currentStyle.textAlign),
+                                        StylePresetItem("classic_pill", "Classic Dark Pill", "Soft translucent dark pill for clear contrast", 0x9917191DL, 8f, false, currentStyle.textAlign),
+                                        StylePresetItem("deep_black", "Deep Black Box", "Solid black background for bright active videos", 0xE6000000L, 6f, false, currentStyle.textAlign),
+                                        StylePresetItem("capsule_round", "Capsule Oval", "Smooth fully rounded pill shape", 0x9911141BL, 24f, false, currentStyle.textAlign),
+                                        StylePresetItem("cinema_wide", "Cinema Bar", "Cinematic translucent horizontal letterbox", 0x66000000L, 0f, false, "center"),
+                                        StylePresetItem("left_viral_hook", "Left Viral Hook", "Left-aligned, bold ALL CAPS speech hook", 0x99000000L, 6f, true, "left"),
+                                        StylePresetItem("right_dialogue", "Right Dialogue", "Right-aligned artistic cinema subtitle", 0x88000000L, 8f, false, "right"),
+                                        StylePresetItem("neon_cyan_aura", "Neon Cyan Box", "Cyber cyan tinted pill with glowing border", 0x4400E5FFL, 10f, true, currentStyle.textAlign, borderHex = 0xFF00E5FFL),
+                                        StylePresetItem("crimson_alert", "Crimson Alert", "High-energy red background for viral news", 0xCCB00020L, 6f, true, currentStyle.textAlign, borderHex = 0xFFFF5252L),
+                                        StylePresetItem("yellow_highlighter", "Yellow Marker", "Bright yellow highlighter marker box", 0xEEFFD700L, 6f, true, currentStyle.textAlign, textColorHex = 0xFF121212L),
+                                        StylePresetItem("frosted_glass", "Frosted Glass", "Modern translucent glass pill with crisp outline", 0x38FFFFFFL, 14f, false, currentStyle.textAlign, borderHex = 0x88FFFFFFL),
+                                        StylePresetItem("royal_violet", "Royal Violet", "Rich purple creator pill with neon trim", 0xCC4A148CL, 14f, false, currentStyle.textAlign, borderHex = 0xFFCE93D8L),
+                                        StylePresetItem("ocean_cobalt", "Ocean Cobalt", "Deep royal blue studio subtitle box", 0xCC1543A8L, 12f, false, currentStyle.textAlign, borderHex = 0xFF64B5F6L),
+                                        StylePresetItem("emerald_mint", "Emerald Mint", "Dark emerald pill with vibrant mint border", 0xCC004D40L, 12f, false, currentStyle.textAlign, borderHex = 0xFF00E676L),
+                                        StylePresetItem("paper_white", "Paper White Tag", "Clean high-contrast white tag with dark text", 0xF2FFFFFFL, 10f, false, currentStyle.textAlign, textColorHex = 0xFF121212L),
+                                        StylePresetItem("sunset_orange", "Sunset Orange", "Warm orange creator box", 0xCCE65100L, 12f, false, currentStyle.textAlign, borderHex = 0xFFFFAB40L),
+                                        StylePresetItem("hot_pink_pop", "Hot Pink Pop", "Bold pink ALL CAPS box", 0xCCC2185BL, 14f, true, currentStyle.textAlign, borderHex = 0xFFFF80ABL),
+                                        StylePresetItem("midnight_indigo", "Midnight Indigo", "Deep indigo night box", 0xCC1A237EL, 10f, false, currentStyle.textAlign, borderHex = 0xFF8C9EFFL),
+                                        StylePresetItem("forest_lime", "Forest Lime", "Dark green box with lime trim", 0xCC1B5E20L, 10f, false, currentStyle.textAlign, borderHex = 0xFFB2FF59L),
+                                        StylePresetItem("gold_premium", "Gold Premium", "Black box with gold text and border", 0xE6000000L, 8f, false, currentStyle.textAlign, borderHex = 0xFFFFD700L, textColorHex = 0xFFFFD700L),
+                                        StylePresetItem("peach_tag", "Soft Peach Tag", "Light peach tag with dark text", 0xF2FFCCBCL, 12f, false, currentStyle.textAlign, textColorHex = 0xFF3E2723L),
+                                        StylePresetItem("mint_tag", "Mint Fresh Tag", "Fresh mint tag with green text", 0xF2B2DFDBL, 12f, false, currentStyle.textAlign, textColorHex = 0xFF004D40L),
+                                        StylePresetItem("sky_tag", "Sky Blue Tag", "Light blue tag with navy text", 0xF2BBDEFBL, 12f, false, currentStyle.textAlign, textColorHex = 0xFF0D47A1L),
+                                        StylePresetItem("lavender_dream", "Lavender Dream", "Soft lavender rounded tag", 0xF2E1BEE7L, 16f, false, currentStyle.textAlign, textColorHex = 0xFF4A148CL),
+                                        StylePresetItem("outline_frame", "Outline Frame", "No fill, thin white frame", 0x00000000L, 8f, false, currentStyle.textAlign, borderHex = 0xFFFFFFFFL),
+                                        StylePresetItem("neon_pink_glow", "Neon Pink Glow", "Pink tinted box with glowing border", 0x44FF1493L, 12f, true, currentStyle.textAlign, borderHex = 0xFFFF1493L),
+                                        StylePresetItem("neon_green_glow", "Neon Green Glow", "Green tinted box with glowing border", 0x4400FF66L, 12f, true, currentStyle.textAlign, borderHex = 0xFF00FF66L),
+                                        StylePresetItem("pebble_black", "Black Pebble", "Soft rounded black box", 0xB3000000L, 18f, false, currentStyle.textAlign),
+                                        StylePresetItem("right_cinema_bar", "Right Cinema Bar", "Right-aligned sharp cinema bar", 0x99000000L, 0f, false, "right"),
+                                        StylePresetItem("breaking_news", "Breaking News", "Solid red ALL CAPS news tag", 0xFFD50000L, 2f, true, currentStyle.textAlign)
                                     )
 
                                     items(stylePresets.chunked(3)) { rowPresets ->
@@ -1832,6 +2131,53 @@ fun EditorScreen(
             onDelete = {
                 viewModel.deleteSegment(segment.id)
                 close()
+            },
+            // Read from the project so each word change shows at once
+            words = segments.firstOrNull { it.id == segment.id }?.let(CaptionEditing::wordsOf).orEmpty(),
+            highlightColor = Color(0xFF000000L or ((project?.style?.highlightColorHex ?: 0xFF00E5FFL) and 0xFFFFFFL)),
+            onWordEmphasis = { index, emphasized -> viewModel.setWordEmphasis(segment.id, index, emphasized) },
+            onWordTime = { index, startMs, endMs -> viewModel.retimeWord(segment.id, index, startMs, endMs) }
+        )
+    }
+
+    if (namingTemplate) {
+        TemplateNameDialog(
+            suggestion = "My style ${templates.size + 1}",
+            onDismiss = { namingTemplate = false },
+            onSave = { name ->
+                namingTemplate = false
+                val current = project
+                if (current != null) coroutineScope.launch {
+                    templates = templateStore.add(name, current.style, current.animation)
+                    Toast.makeText(context, "Saved to My templates", Toast.LENGTH_SHORT).show()
+                }
+            }
+        )
+    }
+
+    if (confirmRegenerate) {
+        ConfirmDialog(
+            title = "Regenerate captions?",
+            message = "New captions replace the ${project?.segments?.size ?: 0} you have now, including your edits and the translation.",
+            confirmLabel = "Regenerate",
+            onDismiss = { confirmRegenerate = false },
+            onConfirm = {
+                confirmRegenerate = false
+                exoPlayer.pause()
+                project?.let { onGenerateCaptions(it.id) }
+            }
+        )
+    }
+
+    importedCaptions?.let { imported ->
+        ConfirmDialog(
+            title = "Replace captions?",
+            message = "The file has ${imported.size} captions. They replace the ${project?.segments?.size ?: 0} you have now. You can undo this.",
+            confirmLabel = "Replace",
+            onDismiss = { importedCaptions = null },
+            onConfirm = {
+                importedCaptions = null
+                viewModel.replaceSegments(imported)
             }
         )
     }
@@ -1863,9 +2209,9 @@ fun EditorScreen(
         val exported = exportedVideoUri
         ExportSheet(
             projectId = project.id,
-            sourceWidth = videoPixelSize.width,
-            sourceHeight = videoPixelSize.height,
-            durationMs = videoDurationMs,
+            sourceWidth = project.canvasRatio.takeIf { it != CanvasRatio.ORIGINAL }?.width ?: videoPixelSize.width,
+            sourceHeight = project.canvasRatio.takeIf { it != CanvasRatio.ORIGINAL }?.height ?: videoPixelSize.height,
+            durationMs = keptMs,
             phase = when {
                 isExporting -> ExportPhase.Exporting(exportProgress)
                 exported != null -> ExportPhase.Done(exported)
@@ -2299,3 +2645,114 @@ private fun formatMs(ms: Long): String {
     val seconds = totalSeconds % 60
     return String.format(Locale.US, "%02d:%02d", minutes, seconds)
 }
+
+/** A player for one added sound file, or null when there is none. Released when the file changes. */
+@Composable
+private fun rememberSoundPlayer(uri: String?, volume: Float, loop: Boolean): ExoPlayer? {
+    val context = LocalContext.current
+    val player = remember(uri) {
+        uri?.let {
+            ExoPlayer.Builder(context).build().apply {
+                setMediaItem(MediaItem.fromUri(Uri.parse(it)))
+                repeatMode = if (loop) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
+                playWhenReady = false
+                prepare()
+            }
+        }
+    }
+    DisposableEffect(player) {
+        onDispose { player?.release() }
+    }
+    LaunchedEffect(player, volume) { player?.volume = volume }
+    return player
+}
+
+@Composable
+private fun ConfirmDialog(
+    title: String,
+    message: String,
+    confirmLabel: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = SurfaceCardBackground,
+        title = { Text(title, style = MaterialTheme.typography.titleMedium, color = TextAndIconWhite) },
+        text = { Text(message, style = MaterialTheme.typography.bodyMedium, color = TextMuted) },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                colors = ButtonDefaults.buttonColors(containerColor = PrimaryButtonColor, contentColor = TextAndIconWhite),
+                shape = RoundedCornerShape(10.dp)
+            ) { Text(confirmLabel) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel", color = TextMuted) }
+        }
+    )
+}
+
+@Composable
+private fun TemplateNameDialog(suggestion: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var name by remember { mutableStateOf(suggestion) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = SurfaceCardBackground,
+        title = { Text("Save this look", style = MaterialTheme.typography.titleMedium, color = TextAndIconWhite) },
+        text = {
+            Column {
+                Text(
+                    "Font, size, colors, box and animation are saved. Use it on any video from the Style tab.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextMuted
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.take(StyleTemplateStore.MAX_NAME_LENGTH) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = PrimaryButtonColor,
+                        unfocusedBorderColor = OutlineSubtle,
+                        focusedTextColor = TextAndIconWhite,
+                        unfocusedTextColor = TextAndIconWhite,
+                        focusedContainerColor = GlobalBackground,
+                        unfocusedContainerColor = GlobalBackground,
+                        cursorColor = PrimaryButtonColor
+                    ),
+                    shape = RoundedCornerShape(10.dp)
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSave(name) },
+                enabled = name.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(containerColor = PrimaryButtonColor, contentColor = TextAndIconWhite),
+                shape = RoundedCornerShape(10.dp)
+            ) { Text("Save") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel", color = TextMuted) }
+        }
+    )
+}
+
+/** Reads at most [limit] bytes; java.io.InputStream.readNBytes needs a newer Android. */
+private fun java.io.InputStream.readNBytesCompat(limit: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buffer = ByteArray(8 * 1024)
+    while (out.size() < limit) {
+        val read = read(buffer, 0, minOf(buffer.size, limit - out.size()))
+        if (read < 0) break
+        out.write(buffer, 0, read)
+    }
+    return out.toByteArray()
+}
+
+private const val MAX_CAPTION_FILE_BYTES = 2 * 1024 * 1024
+/** How far an added sound may run from the video before it is moved back in step. */
+private const val SOUND_DRIFT_MS = 350L
+private const val TRIM_SLACK_MS = 150L

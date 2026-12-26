@@ -1198,10 +1198,10 @@ fun EditorScreen(
                             containerColor = TextAndIconWhite,
                             contentColor = Color.Black
                         ),
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                        shape = RoundedCornerShape(6.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
-                        modifier = Modifier.padding(end = 12.dp)
+                        modifier = Modifier.padding(end = 12.dp).height(34.dp)
                     ) {
                         Text(
                             text = "Export",
@@ -2069,33 +2069,50 @@ fun EditorScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(GlobalBackground)
-                        .padding(top = 4.dp, bottom = 8.dp),
+                        .padding(top = 2.dp, bottom = 4.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     items(EditorBottomTool.entries) { tool ->
                         val isOpen = activeTool == tool
-                        val tint = if (isOpen) PrimaryButtonColor else TextAndIconWhite
+                        // The open tool is marked by a neutral raised tile, not by colour.
+                        val tint = TextAndIconWhite
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(if (isOpen) PrimarySelectedFill else Color.Transparent)
+                                .background(if (isOpen) SurfaceRaised else Color.Transparent)
                                 .clickable { activeTool = if (isOpen) null else tool }
-                                .widthIn(min = 68.dp)
-                                .padding(horizontal = 8.dp, vertical = 8.dp)
+                                .widthIn(min = 64.dp)
+                                .padding(horizontal = 8.dp, vertical = 6.dp)
                         ) {
-                            Icon(
-                                imageVector = tool.icon,
-                                contentDescription = null,
-                                tint = tint,
-                                modifier = Modifier.size(24.dp)
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Box {
+                                Icon(
+                                    imageVector = tool.icon,
+                                    contentDescription = null,
+                                    tint = tint,
+                                    modifier = Modifier.size(21.dp)
+                                )
+                                if (isOpen) {
+                                    // Outline icons have one stroke weight, so the open tool is
+                                    // drawn again a hair to each side to read as bold.
+                                    listOf(-0.45f to 0f, 0.45f to 0f, 0f to -0.45f, 0f to 0.45f).forEach { (dx, dy) ->
+                                        Icon(
+                                            imageVector = tool.icon,
+                                            contentDescription = null,
+                                            tint = tint,
+                                            modifier = Modifier.offset(dx.dp, dy.dp).size(21.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(3.dp))
                             Text(
                                 text = tool.title,
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = if (isOpen) FontWeight.Bold else FontWeight.Normal
+                                ),
                                 color = tint,
                                 maxLines = 1
                             )
@@ -2684,7 +2701,7 @@ private fun ConfirmDialog(
             Button(
                 onClick = onConfirm,
                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryButtonColor, contentColor = TextAndIconWhite),
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedCornerShape(6.dp)
             ) { Text(confirmLabel) }
         },
         dismissButton = {
@@ -2731,7 +2748,7 @@ private fun TemplateNameDialog(suggestion: String, onDismiss: () -> Unit, onSave
                 onClick = { onSave(name) },
                 enabled = name.isNotBlank(),
                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryButtonColor, contentColor = TextAndIconWhite),
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedCornerShape(6.dp)
             ) { Text("Save") }
         },
         dismissButton = {

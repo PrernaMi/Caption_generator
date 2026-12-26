@@ -246,7 +246,7 @@ fun LanguagePacksScreen(onBack: () -> Unit) {
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = DangerRed, contentColor = TextAndIconWhite),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(6.dp)
                 ) { Text("Delete") }
             },
             dismissButton = {

@@ -65,7 +65,7 @@ object AppIcons {
     val Palette: ImageVector by lazy { strokeIcon("Palette", listOf("M13 6.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0Z", "M17 10.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0Z", "M8 7.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0Z", "M6 12.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0Z", "M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z")) }
     val Pause: ImageVector by lazy { strokeIcon("Pause", listOf("M15 4h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1v-14a1 1 0 0 1 1 -1Z", "M7 4h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1v-14a1 1 0 0 1 1 -1Z"), filled = true) }
     val Pencil: ImageVector by lazy { strokeIcon("Pencil", listOf("M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z", "m15 5 4 4")) }
-    val Play: ImageVector by lazy { strokeIcon("Play", listOf("M6 3L20 12L6 21L6 3Z"), filled = true) }
+    val Play: ImageVector by lazy { strokeIcon("Play", listOf("M8.5 6L18 12L8.5 18Z"), filled = true, strokeWidth = 4f) }
     val Plus: ImageVector by lazy { strokeIcon("Plus", listOf("M5 12h14", "M12 5v14")) }
     val Proportions: ImageVector by lazy { strokeIcon("Proportions", listOf("M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2Z", "M12 9v11", "M2 9h13a2 2 0 0 1 2 2v9")) }
     val Ratio: ImageVector by lazy { strokeIcon("Ratio", listOf("M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-16a2 2 0 0 1 2 -2Z", "M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2Z")) }
@@ -94,7 +94,7 @@ object AppIcons {
     val X: ImageVector by lazy { strokeIcon("X", listOf("M18 6 6 18", "m6 6 12 12")) }
 }
 
-private fun strokeIcon(name: String, paths: List<String>, filled: Boolean = false): ImageVector {
+private fun strokeIcon(name: String, paths: List<String>, filled: Boolean = false, strokeWidth: Float = 1.8f): ImageVector {
     val builder = ImageVector.Builder(
         name = name,
         defaultWidth = 24.dp,
@@ -107,7 +107,7 @@ private fun strokeIcon(name: String, paths: List<String>, filled: Boolean = fals
             pathData = addPathNodes(path),
             fill = if (filled) SolidColor(Color.White) else null,
             stroke = SolidColor(Color.White),
-            strokeLineWidth = 1.8f,
+            strokeLineWidth = strokeWidth,
             strokeLineCap = StrokeCap.Round,
             strokeLineJoin = StrokeJoin.Round
         )

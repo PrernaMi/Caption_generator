@@ -136,15 +136,20 @@ private fun PanelAction(
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
-    val shape = RoundedCornerShape(12.dp)
-    val content = if (enabled) TextAndIconWhite else TextFaint
+    val shape = RoundedCornerShape(6.dp)
+    // The main action uses the same white fill as the Export button, the others stay quiet.
+    val content = when {
+        !enabled -> TextFaint
+        accent -> Color.Black
+        else -> TextAndIconWhite
+    }
     Row(
         modifier = modifier
             .clip(shape)
-            .background(if (accent) PrimaryButtonColor else SurfaceCardBackground)
-            .border(1.dp, if (accent) PrimaryButtonColor else OutlineSubtle, shape)
+            .background(if (accent) TextAndIconWhite else SurfaceCardBackground)
+            .border(1.dp, if (accent) TextAndIconWhite else OutlineSubtle, shape)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 11.dp),
+            .padding(vertical = 9.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {

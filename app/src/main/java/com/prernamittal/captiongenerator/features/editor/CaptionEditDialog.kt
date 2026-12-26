@@ -201,7 +201,7 @@ fun CaptionEditDialog(
                     containerColor = PrimaryButtonColor,
                     contentColor = TextAndIconWhite
                 ),
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(6.dp)
             ) {
                 Text("Save", fontWeight = FontWeight.Bold)
             }

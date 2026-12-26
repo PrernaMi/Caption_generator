@@ -221,8 +221,8 @@ fun PrimaryButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = 50.dp),
-        shape = RoundedCornerShape(14.dp),
+        modifier = modifier.heightIn(min = 44.dp),
+        shape = RoundedCornerShape(6.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = PrimaryButtonColor,
             contentColor = TextAndIconWhite,
@@ -249,8 +249,8 @@ fun SecondaryButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 50.dp),
-        shape = RoundedCornerShape(14.dp),
+        modifier = modifier.heightIn(min = 44.dp),
+        shape = RoundedCornerShape(6.dp),
         colors = ButtonDefaults.buttonColors(containerColor = SurfaceRaised, contentColor = TextAndIconWhite),
         border = BorderStroke(1.dp, OutlineSubtle),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)

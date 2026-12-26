@@ -400,8 +400,8 @@ fun GenerationProgressScreen(
                     ) {
                         OutlinedButton(
                             onClick = { viewModel.cancelGeneration(); onBack() },
-                            modifier = Modifier.weight(1f).height(52.dp),
-                            shape = RoundedCornerShape(12.dp)
+                            modifier = Modifier.weight(1f).height(44.dp),
+                            shape = RoundedCornerShape(6.dp)
                         ) {
                             Icon(AppIcons.X, null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
@@ -409,9 +409,9 @@ fun GenerationProgressScreen(
                         }
                         Button(
                             onClick = { viewModel.startGeneration() },
-                            modifier = Modifier.weight(1.5f).height(52.dp),
+                            modifier = Modifier.weight(1.5f).height(44.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = PrimaryButtonColor),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(6.dp)
                         ) {
                             Text(
                                 text = "Retry",
@@ -425,10 +425,10 @@ fun GenerationProgressScreen(
                 uiState.isComplete -> {
                     Button(
                         onClick = { onNavigateToEditor(uiState.completedProjectId ?: projectId) },
-                        modifier = Modifier.fillMaxWidth().height(54.dp),
+                        modifier = Modifier.fillMaxWidth().height(44.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = PrimaryButtonColor),
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(6.dp)
                     ) {
                         Icon(
                             imageVector = AppIcons.Pencil,
@@ -448,8 +448,8 @@ fun GenerationProgressScreen(
                 else -> {
                     OutlinedButton(
                         onClick = { viewModel.cancelGeneration(); onBack() },
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
-                        shape = RoundedCornerShape(12.dp)
+                        modifier = Modifier.fillMaxWidth().height(44.dp),
+                        shape = RoundedCornerShape(6.dp)
                     ) {
                         Icon(AppIcons.X, null, modifier = Modifier.size(18.dp), tint = TextAndIconWhite)
                         Spacer(modifier = Modifier.width(6.dp))

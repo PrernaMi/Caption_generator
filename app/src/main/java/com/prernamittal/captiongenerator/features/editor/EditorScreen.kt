@@ -173,6 +173,7 @@ import com.prernamittal.captiongenerator.domain.models.ExportResolution
 import com.prernamittal.captiongenerator.domain.models.RecognizedWord
 import com.prernamittal.captiongenerator.media.rendering.CaptionFileSaver
 import com.prernamittal.captiongenerator.media.rendering.CaptionRenderer
+import com.prernamittal.captiongenerator.media.rendering.CaptionShapes
 import com.prernamittal.captiongenerator.media.rendering.TransformerVideoExporter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
@@ -1800,6 +1801,36 @@ fun EditorScreen(
                                         )
                                     }
 
+                                    item {
+                                        Text(
+                                            text = "Stylish",
+                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = TextAndIconWhite
+                                        )
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                    }
+
+                                    items(designerStyles.chunked(3)) { rowStyles ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            rowStyles.forEach { designer ->
+                                                val applied = designer.applyTo(currentStyle)
+                                                DesignerStyleTile(
+                                                    style = applied,
+                                                    title = designer.title,
+                                                    selected = applied == currentStyle,
+                                                    renderer = captionRenderer,
+                                                    modifier = Modifier.weight(1f),
+                                                    onClick = { viewModel.updateStyle { designer.applyTo(it) } }
+                                                )
+                                            }
+                                            repeat(3 - rowStyles.size) { Spacer(modifier = Modifier.weight(1f)) }
+                                        }
+                                    }
+
+
                                     // 1. Header & Quick Remove Shadow Button
                                     item {
                                         Row(
@@ -1974,10 +2005,9 @@ fun EditorScreen(
                                         }
                                     }
 
-                                    // 4. 15 Ready-to-use Style Presets Header
                                     item {
                                         Text(
-                                            text = "Presets",
+                                            text = "Boxes",
                                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                             color = TextAndIconWhite
                                         )
@@ -2023,24 +2053,32 @@ fun EditorScreen(
                                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                                         ) {
                                             rowPresets.forEach { preset ->
-                                                val isPresetSelected = (preset.bgHex == 0x00000000L && isTransparentBg && preset.borderHex == currentStyle.boxBorderColorHex) ||
-                                                    (preset.bgHex == rawBg && preset.radiusDp == currentStyle.cornerRadiusDp && preset.align == currentStyle.textAlign && preset.borderHex == currentStyle.boxBorderColorHex)
-                                                StylePresetTile(
-                                                    preset = preset,
+                                                val isPlainBox = currentStyle.boxShape == CaptionShapes.ROUNDED &&
+                                                    currentStyle.textEffect == CaptionShapes.EFFECT_NONE &&
+                                                    currentStyle.boxShadowColorHex == 0L && currentStyle.tiltDegrees == 0f
+                                                val isPresetSelected = isPlainBox && ((preset.bgHex == 0x00000000L && isTransparentBg && preset.borderHex == currentStyle.boxBorderColorHex) ||
+                                                    (preset.bgHex == rawBg && preset.radiusDp == currentStyle.cornerRadiusDp && preset.align == currentStyle.textAlign && preset.borderHex == currentStyle.boxBorderColorHex))
+                                                val applyPreset = { it: CaptionStyle ->
+                                                    it.copy(
+                                                        backgroundColorHex = preset.bgHex,
+                                                        cornerRadiusDp = preset.radiusDp,
+                                                        textAlign = preset.align,
+                                                        isUppercase = preset.upper,
+                                                        boxBorderColorHex = preset.borderHex,
+                                                        boxShape = CaptionShapes.ROUNDED,
+                                                        boxShadowColorHex = 0L,
+                                                        textEffect = CaptionShapes.EFFECT_NONE,
+                                                        tiltDegrees = 0f,
+                                                        primaryColorHex = preset.textColorHex ?: if (it.primaryColorHex == 0xFF121212L) 0xFFFFFFFFL else it.primaryColorHex
+                                                    )
+                                                }
+                                                DesignerStyleTile(
+                                                    style = applyPreset(currentStyle),
+                                                    title = preset.title,
                                                     selected = isPresetSelected,
+                                                    renderer = captionRenderer,
                                                     modifier = Modifier.weight(1f),
-                                                    onClick = {
-                                                        viewModel.updateStyle {
-                                                            it.copy(
-                                                                backgroundColorHex = preset.bgHex,
-                                                                cornerRadiusDp = preset.radiusDp,
-                                                                textAlign = preset.align,
-                                                                isUppercase = preset.upper,
-                                                                boxBorderColorHex = preset.borderHex,
-                                                                primaryColorHex = preset.textColorHex ?: if (it.primaryColorHex == 0xFF121212L) 0xFFFFFFFFL else it.primaryColorHex
-                                                            )
-                                                        }
-                                                    }
+                                                    onClick = { viewModel.updateStyle(applyPreset) }
                                                 )
                                             }
                                             repeat(3 - rowPresets.size) { Spacer(modifier = Modifier.weight(1f)) }
@@ -2360,64 +2398,6 @@ private fun PlaybackBar(
         } else {
             Spacer(modifier = Modifier.width(12.dp))
         }
-    }
-}
-
-/** One style preset as a tile, like the tiles in the Font tab. */
-@Composable
-private fun StylePresetTile(
-    preset: StylePresetItem,
-    selected: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    val shape = RoundedCornerShape(12.dp)
-    val boxShape = RoundedCornerShape(minOf(preset.radiusDp, 12f).dp)
-    val align = when (preset.align) {
-        "left" -> Alignment.CenterStart
-        "right" -> Alignment.CenterEnd
-        else -> Alignment.Center
-    }
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp),
-        modifier = modifier.clickable(onClick = onClick)
-    ) {
-        Box(
-            contentAlignment = align,
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1.65f)
-                .clip(shape)
-                .background(Brush.verticalGradient(listOf(TileTop, TileBottom)))
-                .then(if (selected) Modifier.border(2.dp, Color.White, shape) else Modifier)
-                .padding(horizontal = 6.dp)
-        ) {
-            Text(
-                text = if (preset.upper) "AUTO CAPTIONS" else "Auto Captions",
-                color = Color(preset.textColorHex ?: 0xFFFFFFFFL),
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                modifier = Modifier
-                    .clip(boxShape)
-                    .background(if (preset.bgHex == 0L) Color.Transparent else Color(preset.bgHex))
-                    .then(
-                        if (preset.borderHex != 0L) Modifier.border(1.dp, Color(preset.borderHex), boxShape)
-                        else Modifier
-                    )
-                    .padding(horizontal = 6.dp, vertical = 3.dp)
-            )
-        }
-        Text(
-            text = preset.title.substringAfter(". ").substringBefore(" •"),
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
-            ),
-            color = if (selected) Accent else Color.White.copy(alpha = 0.7f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }
 

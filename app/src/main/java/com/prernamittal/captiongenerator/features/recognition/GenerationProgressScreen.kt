@@ -5,7 +5,6 @@ import com.prernamittal.captiongenerator.core.theme.ButtonFill
 import androidx.compose.ui.graphics.StrokeCap
 import com.prernamittal.captiongenerator.core.theme.SurfaceRaised
 import com.prernamittal.captiongenerator.core.theme.DangerRed
-import com.prernamittal.captiongenerator.core.theme.SuccessGreen
 import com.prernamittal.captiongenerator.core.theme.AppIcons
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
@@ -19,7 +18,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,9 +65,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.prernamittal.captiongenerator.R
 import com.prernamittal.captiongenerator.core.theme.GlobalBackground
-import com.prernamittal.captiongenerator.core.theme.PrimaryButtonColor
 import com.prernamittal.captiongenerator.core.theme.SurfaceCardBackground
 import com.prernamittal.captiongenerator.core.theme.TextAndIconWhite
+import com.prernamittal.captiongenerator.core.theme.TextFaint
+import com.prernamittal.captiongenerator.core.theme.TextMuted
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -163,7 +162,7 @@ fun GenerationProgressScreen(
                                     uiState.isComplete -> Icon(
                                         imageVector = AppIcons.CircleCheck,
                                         contentDescription = null,
-                                        tint = SuccessGreen,
+                                        tint = ButtonFill,
                                         modifier = Modifier.size(44.dp)
                                     )
                                     uiState.isError -> Icon(
@@ -173,7 +172,7 @@ fun GenerationProgressScreen(
                                         modifier = Modifier.size(44.dp)
                                     )
                                     else -> CircularProgressIndicator(
-                                        color = PrimaryButtonColor,
+                                        color = ButtonFill,
                                         trackColor = SurfaceRaised,
                                         strokeWidth = 4.dp,
                                         strokeCap = StrokeCap.Round,
@@ -207,7 +206,7 @@ fun GenerationProgressScreen(
                                     else -> "Transcribing on your device • Zero data leaves your phone"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
-                                color = TextAndIconWhite.copy(alpha = 0.7f),
+                                color = TextMuted,
                                 textAlign = TextAlign.Center
                             )
 
@@ -243,12 +242,12 @@ fun GenerationProgressScreen(
                                     Text(
                                         text = if (uiState.isComplete) "Completed" else "Overall Progress",
                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                                        color = TextAndIconWhite.copy(alpha = 0.65f)
+                                        color = TextMuted
                                     )
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(6.dp))
-                                            .background(PrimaryButtonColor.copy(alpha = 0.18f))
+                                            .background(ButtonFill.copy(alpha = 0.18f))
                                             .padding(horizontal = 8.dp, vertical = 2.dp)
                                     ) {
                                         Text(
@@ -264,14 +263,9 @@ fun GenerationProgressScreen(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(10.dp)
-                                        .clip(RoundedCornerShape(5.dp))
-                                        .background(GlobalBackground)
-                                        .border(
-                                            width = 0.5.dp,
-                                            color = TextAndIconWhite.copy(alpha = 0.08f),
-                                            shape = RoundedCornerShape(5.dp)
-                                        )
+                                        .height(6.dp)
+                                        .clip(RoundedCornerShape(3.dp))
+                                        .background(SurfaceRaised)
                                 ) {
                                     val fraction = animatedProgress.coerceIn(0.02f, 1f)
                                     Box(
@@ -282,12 +276,12 @@ fun GenerationProgressScreen(
                                             .background(
                                                 brush = Brush.horizontalGradient(
                                                     colors = if (uiState.isComplete) {
-                                                        listOf(SuccessGreen, SuccessGreen)
+                                                        listOf(ButtonFill, ButtonFill)
                                                     } else {
                                                         listOf(
-                                                            PrimaryButtonColor.copy(alpha = shimmerAlpha),
-                                                            PrimaryButtonColor,
-                                                            PrimaryButtonColor
+                                                            ButtonFill.copy(alpha = shimmerAlpha),
+                                                            ButtonFill,
+                                                            ButtonFill
                                                         )
                                                     }
                                                 )
@@ -482,7 +476,7 @@ private fun PipelineStageRow(
                 .background(
                     when {
                         isComplete -> Color.Transparent
-                        isInProgress -> PrimaryButtonColor.copy(alpha = 0.12f)
+                        isInProgress -> ButtonFill.copy(alpha = 0.12f)
                         else -> SurfaceCardBackground
                     }
                 ),
@@ -490,20 +484,20 @@ private fun PipelineStageRow(
         ) {
             when {
                 isInProgress -> CircularProgressIndicator(
-                    color = PrimaryButtonColor,
+                    color = ButtonFill,
                     strokeWidth = 2.dp,
                     modifier = Modifier.size(20.dp)
                 )
                 isComplete -> Icon(
                     imageVector = AppIcons.CircleCheck,
                     contentDescription = null,
-                    tint = SuccessGreen,
+                    tint = ButtonFill,
                     modifier = Modifier.size(22.dp)
                 )
                 else -> Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = TextAndIconWhite.copy(alpha = 0.35f),
+                    tint = TextFaint,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -516,15 +510,15 @@ private fun PipelineStageRow(
                     fontWeight = if (isInProgress) FontWeight.Bold else FontWeight.Medium
                 ),
                 color = when {
-                    isInProgress -> PrimaryButtonColor
+                    isInProgress -> TextAndIconWhite
                     isComplete -> TextAndIconWhite
-                    else -> TextAndIconWhite.copy(alpha = 0.45f)
+                    else -> TextFaint
                 }
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.labelSmall,
-                color = TextAndIconWhite.copy(alpha = 0.5f)
+                color = TextMuted
             )
         }
     }
@@ -537,13 +531,13 @@ private fun StatChip(label: String, value: String, icon: ImageVector) {
             modifier = Modifier
                 .size(44.dp)
                 .clip(CircleShape)
-                .background(PrimaryButtonColor.copy(alpha = 0.15f)),
+                .background(ButtonFill.copy(alpha = 0.15f)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = PrimaryButtonColor,
+                tint = ButtonFill,
                 modifier = Modifier.size(22.dp)
             )
         }
@@ -556,7 +550,7 @@ private fun StatChip(label: String, value: String, icon: ImageVector) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = TextAndIconWhite.copy(alpha = 0.6f)
+            color = TextMuted
         )
     }
 }

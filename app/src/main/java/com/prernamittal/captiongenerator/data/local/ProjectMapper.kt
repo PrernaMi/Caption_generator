@@ -197,6 +197,11 @@ object ProjectMapper {
             put("backgroundColorHex", style.backgroundColorHex)
             put("cornerRadiusDp", style.cornerRadiusDp.toDouble())
             put("boxBorderColorHex", style.boxBorderColorHex)
+            put("boxShape", style.boxShape)
+            put("boxShadowColorHex", style.boxShadowColorHex)
+            put("textEffect", style.textEffect)
+            put("textEffectColorHex", style.textEffectColorHex)
+            put("tiltDegrees", style.tiltDegrees.toDouble())
             put("verticalPositionBias", style.verticalPositionBias.toDouble())
             put("horizontalOffsetFraction", style.horizontalOffsetFraction.toDouble())
             put("isUppercase", style.isUppercase)
@@ -221,6 +226,11 @@ object ProjectMapper {
                 backgroundColorHex = obj.optLong("backgroundColorHex", 0x66000000),
                 cornerRadiusDp = obj.optDouble("cornerRadiusDp", 8.0).toFloat(),
                 boxBorderColorHex = obj.optLong("boxBorderColorHex", 0L),
+                boxShape = obj.optString("boxShape", "rounded"),
+                boxShadowColorHex = obj.optLong("boxShadowColorHex", 0L),
+                textEffect = obj.optString("textEffect", "none"),
+                textEffectColorHex = obj.optLong("textEffectColorHex", 0xFF000000),
+                tiltDegrees = obj.optDouble("tiltDegrees", 0.0).toFloat(),
                 verticalPositionBias = obj.optDouble("verticalPositionBias", 0.85).toFloat(),
                 horizontalOffsetFraction = obj.optDouble("horizontalOffsetFraction", 0.0).toFloat(),
                 isUppercase = obj.optBoolean("isUppercase", false),

@@ -33,6 +33,15 @@ data class CaptionStyle(
     val backgroundColorHex: Long = 0x66000000,
     val cornerRadiusDp: Float = 8f,
     val boxBorderColorHex: Long = 0L,
+    /** Shape of the box: one of the shape keys in CaptionShapes. */
+    val boxShape: String = "rounded",
+    /** Colour of a hard copy of the box drawn under it, shifted down and right. 0 = none. */
+    val boxShadowColorHex: Long = 0L,
+    /** How the letters are decorated: one of the effect keys in CaptionShapes. */
+    val textEffect: String = "none",
+    val textEffectColorHex: Long = 0xFF000000,
+    /** Turns the whole caption, in degrees. */
+    val tiltDegrees: Float = 0f,
     val verticalPositionBias: Float = 0.85f,
     /** Sideways drag from the aligned position, as a fraction of the video width. */
     val horizontalOffsetFraction: Float = 0f,

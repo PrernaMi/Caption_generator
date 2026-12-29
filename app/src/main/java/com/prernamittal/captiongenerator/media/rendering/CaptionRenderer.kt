@@ -5,7 +5,9 @@ import android.graphics.Camera
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
+import android.graphics.CornerPathEffect
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.text.Layout
@@ -17,6 +19,8 @@ import android.text.style.CharacterStyle
 import android.text.style.MetricAffectingSpan
 import androidx.core.content.res.ResourcesCompat
 import com.prernamittal.captiongenerator.domain.models.AnimationType
+import com.prernamittal.captiongenerator.domain.models.CaptionAnimation
+import com.prernamittal.captiongenerator.domain.models.CaptionStyle
 import com.prernamittal.captiongenerator.domain.models.CaptionLanguageMode
 import com.prernamittal.captiongenerator.domain.models.CaptionSegment
 import com.prernamittal.captiongenerator.domain.models.RecognizedWord
@@ -42,6 +46,10 @@ class CaptionRenderer(private val context: Context) {
     private val typefaces = HashMap<Int, Typeface>()
     private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
     private val shapePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val boxPath = Path()
+
+    /** While set, every letter is drawn in this colour: used for the outline and shadow copies. */
+    private var colorOverride: Int? = null
 
     private class Prepared(
         val segment: CaptionSegment,
@@ -68,16 +76,47 @@ class CaptionRenderer(private val context: Context) {
         if (width <= 0f || height <= 0f) return
         val scale = min(width, height) / DESIGN_SHORT_SIDE
         val prepared = prepare(project, positionMs, width / scale, height / scale) ?: return
-        val style = project.style
-        val box = prepared.box
-
         canvas.save()
         canvas.scale(scale, scale)
+        drawPrepared(canvas, prepared, project, positionMs, dragging)
+        canvas.restore()
+    }
+
+    /**
+     * Draws one caption in [style] in the middle of a [width] by [height] area, as large as fits.
+     * Used for the style tiles in the editor, so a tile shows exactly what the style does.
+     */
+    fun drawSample(canvas: Canvas, width: Float, height: Float, style: CaptionStyle, text: String) {
+        if (width <= 0f || height <= 0f) return
+        val project = VideoProject(
+            name = "",
+            sourceVideoUri = "",
+            segments = listOf(CaptionSegment(id = "sample", text = text, startMs = 0L, endMs = 1000L)),
+            style = style.copy(horizontalOffsetFraction = 0f, textAlign = "center", fontSizeSp = 22f),
+            animation = CaptionAnimation(type = AnimationType.NONE)
+        )
+        val prepared = prepare(project, 0L, DESIGN_SHORT_SIDE, DESIGN_SHORT_SIDE) ?: return
+        val box = prepared.box
+        val fit = min(width * SAMPLE_WIDTH / box.width(), height * SAMPLE_HEIGHT / box.height())
+        canvas.save()
+        canvas.translate(width / 2, height / 2)
+        canvas.scale(fit, fit)
+        canvas.translate(-box.centerX(), -box.centerY())
+        drawPrepared(canvas, prepared, project, 0L, dragging = false)
+        canvas.restore()
+    }
+
+    /** Draws [prepared] on a canvas that is already in design units. */
+    private fun drawPrepared(canvas: Canvas, prepared: Prepared, project: VideoProject, positionMs: Long, dragging: Boolean) {
+        val style = project.style
+        val box = prepared.box
+        canvas.save()
 
         // Phrase animations move the whole box; karaoke styles animate single words instead
         val animation = project.animation.type
         val motion = if (animation.isKaraoke) Motion() else motionFor(animation, progressIn(prepared.segment, positionMs))
         applyMotion(canvas, motion, box)
+        if (style.tiltDegrees != 0f) canvas.rotate(style.tiltDegrees, box.centerX(), box.centerY())
         val layer = if (motion.alpha < 1f) {
             canvas.saveLayerAlpha(
                 box.left - LAYER_BLEED, box.top - LAYER_BLEED, box.right + LAYER_BLEED, box.bottom + LAYER_BLEED,
@@ -87,30 +126,162 @@ class CaptionRenderer(private val context: Context) {
             null
         }
 
+        drawBox(canvas, style, box, prepared.layout, dragging)
+
+        // Outlines, shadows and glows reach a little outside the box
+        canvas.clipRect(box.left - EFFECT_BLEED, box.top - EFFECT_BLEED, box.right + EFFECT_BLEED, box.bottom + EFFECT_BLEED)
+        canvas.translate(box.left + BOX_PADDING_X, box.top + BOX_PADDING_Y)
+        drawText(canvas, prepared.layout, style)
+
+        if (layer != null) canvas.restoreToCount(layer)
+        canvas.restore()
+    }
+
+    private fun drawBox(canvas: Canvas, style: CaptionStyle, box: RectF, layout: StaticLayout, dragging: Boolean) {
+        val shape = style.boxShape
         val radius = style.cornerRadiusDp
-        if (style.backgroundColorHex and ALPHA_MASK != 0L) {
+        val hasFill = style.backgroundColorHex and ALPHA_MASK != 0L
+        val hasBorder = style.boxBorderColorHex and ALPHA_MASK != 0L
+        val hasShadow = style.boxShadowColorHex and ALPHA_MASK != 0L
+        val accent = CaptionShapes.isAccent(shape)
+
+        if (shape == CaptionShapes.MARKER) {
+            markerBars(box, layout, boxPath)
+        } else {
+            CaptionShapes.outline(if (accent) CaptionShapes.ROUNDED else shape, box, radius, boxPath)
+        }
+        val softness = CaptionShapes.cornerSoftness(shape)
+        shapePaint.pathEffect = if (softness > 0f) CornerPathEffect(softness) else null
+        shapePaint.strokeJoin = Paint.Join.ROUND
+        shapePaint.strokeCap = Paint.Cap.ROUND
+        val outlined = hasBorder && !accent && shape != CaptionShapes.MARKER
+
+        if (hasShadow && (hasFill || outlined)) {
+            shapePaint.style = Paint.Style.FILL
+            shapePaint.color = style.boxShadowColorHex.toInt()
+            canvas.save()
+            canvas.translate(BOX_SHADOW_OFFSET, BOX_SHADOW_OFFSET)
+            canvas.drawPath(boxPath, shapePaint)
+            canvas.restore()
+        }
+        if (hasFill) {
             shapePaint.style = Paint.Style.FILL
             shapePaint.color = style.backgroundColorHex.toInt()
-            canvas.drawRoundRect(box, radius, radius, shapePaint)
+            canvas.drawPath(boxPath, shapePaint)
         }
-        val hasBorder = style.boxBorderColorHex and ALPHA_MASK != 0L
-        if (hasBorder || dragging) {
+        if (outlined) {
             shapePaint.style = Paint.Style.STROKE
             shapePaint.strokeWidth = BORDER_WIDTH
-            shapePaint.color = if (dragging) DRAG_COLOR else style.boxBorderColorHex.toInt()
+            shapePaint.color = style.boxBorderColorHex.toInt()
+            if (shape == CaptionShapes.ROUNDED) {
+                // Kept inside the box, so a plain box is exactly as large as before
+                val inset = BORDER_WIDTH / 2
+                canvas.drawRoundRect(
+                    RectF(box.left + inset, box.top + inset, box.right - inset, box.bottom - inset),
+                    radius, radius, shapePaint
+                )
+            } else {
+                canvas.drawPath(boxPath, shapePaint)
+            }
+        }
+        shapePaint.pathEffect = null
+
+        if (accent) {
+            shapePaint.color = if (hasBorder) style.boxBorderColorHex.toInt() else style.highlightColorHex.toInt()
+            val left = box.left + BOX_PADDING_X
+            val right = box.right - BOX_PADDING_X
+            when (shape) {
+                CaptionShapes.UNDERLINE -> {
+                    shapePaint.style = Paint.Style.FILL
+                    canvas.drawRoundRect(left, box.bottom - 4.6f, right, box.bottom - 1.6f, 1.5f, 1.5f, shapePaint)
+                }
+                CaptionShapes.SQUIGGLE -> {
+                    shapePaint.style = Paint.Style.STROKE
+                    shapePaint.strokeWidth = 1.9f
+                    CaptionShapes.squiggle(left, right, box.bottom - 3f, boxPath)
+                    canvas.drawPath(boxPath, shapePaint)
+                }
+                else -> {
+                    shapePaint.style = Paint.Style.STROKE
+                    shapePaint.strokeWidth = 2.2f
+                    CaptionShapes.brackets(box, boxPath)
+                    canvas.drawPath(boxPath, shapePaint)
+                }
+            }
+        }
+
+        if (dragging) {
+            shapePaint.style = Paint.Style.STROKE
+            shapePaint.strokeWidth = BORDER_WIDTH
+            shapePaint.color = DRAG_COLOR
             val inset = BORDER_WIDTH / 2
             canvas.drawRoundRect(
                 RectF(box.left + inset, box.top + inset, box.right - inset, box.bottom - inset),
                 radius, radius, shapePaint
             )
         }
+    }
 
-        canvas.clipRect(box)
-        canvas.translate(box.left + BOX_PADDING_X, box.top + BOX_PADDING_Y)
-        prepared.layout.draw(canvas)
+    /** A leaning highlighter bar behind each line of [layout]. */
+    private fun markerBars(box: RectF, layout: StaticLayout, path: Path) {
+        path.rewind()
+        val originX = box.left + BOX_PADDING_X
+        val originY = box.top + BOX_PADDING_Y
+        for (line in 0 until layout.lineCount) {
+            if (layout.getLineEnd(line) <= layout.getLineStart(line)) continue
+            val left = originX + layout.getLineLeft(line) - MARKER_PAD_X
+            val right = originX + layout.getLineRight(line) + MARKER_PAD_X
+            val baseline = originY + layout.getLineBaseline(line)
+            val top = baseline + layout.getLineAscent(line) - MARKER_PAD_Y
+            // The line's own descent also holds the space between lines
+            val bottom = baseline + min(layout.getLineDescent(line).toFloat(), layout.paint.descent()) + MARKER_PAD_Y
+            path.moveTo(left + MARKER_LEAN, top)
+            path.lineTo(right + MARKER_LEAN, top)
+            path.lineTo(right - MARKER_LEAN, bottom)
+            path.lineTo(left - MARKER_LEAN, bottom)
+            path.close()
+        }
+    }
 
-        if (layer != null) canvas.restoreToCount(layer)
-        canvas.restore()
+    /** Draws the text, first the copies that make up the outline, shadow or glow, then the letters. */
+    private fun drawText(canvas: Canvas, layout: StaticLayout, style: CaptionStyle) {
+        val paint = layout.paint
+        val effectColor = style.textEffectColorHex.toInt()
+
+        fun copy(dx: Float, dy: Float, stroke: Float) {
+            colorOverride = effectColor
+            val color = paint.color
+            paint.color = effectColor
+            if (stroke > 0f) {
+                paint.style = Paint.Style.FILL_AND_STROKE
+                paint.strokeWidth = stroke
+                paint.strokeJoin = Paint.Join.ROUND
+            }
+            canvas.save()
+            canvas.translate(dx, dy)
+            layout.draw(canvas)
+            canvas.restore()
+            paint.style = Paint.Style.FILL
+            paint.strokeWidth = 0f
+            paint.color = color
+            colorOverride = null
+        }
+
+        when (style.textEffect) {
+            CaptionShapes.EFFECT_OUTLINE -> copy(0f, 0f, OUTLINE_WIDTH)
+            CaptionShapes.EFFECT_SHADOW -> copy(TEXT_SHADOW_OFFSET, TEXT_SHADOW_OFFSET, 0f)
+            CaptionShapes.EFFECT_POP -> {
+                copy(POP_OFFSET, POP_OFFSET, OUTLINE_WIDTH)
+                copy(0f, 0f, OUTLINE_WIDTH)
+            }
+            CaptionShapes.EFFECT_DEPTH -> for (step in DEPTH_STEPS downTo 1) copy(step * DEPTH_STEP, step * DEPTH_STEP, 0f)
+            CaptionShapes.EFFECT_GLOW -> {
+                paint.setShadowLayer(GLOW_RADIUS, 0f, 0f, effectColor)
+                layout.draw(canvas)
+            }
+        }
+        layout.draw(canvas)
+        paint.clearShadowLayer()
     }
 
     /** The caption on screen at [positionMs], if any: it leaves shortly after its speech ends. */
@@ -213,7 +384,7 @@ class CaptionRenderer(private val context: Context) {
 
     // ---------------------------------------------------------------- karaoke (per word)
 
-    private class WordStyle(
+    private inner class WordStyle(
         private val color: Int,
         private val background: Int,
         private val underline: Boolean,
@@ -221,9 +392,14 @@ class CaptionRenderer(private val context: Context) {
         private val shadowRadius: Float
     ) : CharacterStyle() {
         override fun updateDrawState(paint: TextPaint) {
+            paint.isUnderlineText = underline
+            val override = colorOverride
+            if (override != null) {
+                paint.color = override
+                return
+            }
             paint.color = color
             paint.bgColor = background
-            paint.isUnderlineText = underline
             if (shadowRadius > 0f) paint.setShadowLayer(shadowRadius, 0f, 0f, shadowColor)
         }
     }
@@ -244,13 +420,13 @@ class CaptionRenderer(private val context: Context) {
     }
 
     /** The smaller second line of a caption that shows both languages. */
-    private class SecondLine(private val color: Int) : MetricAffectingSpan() {
+    private inner class SecondLine(private val color: Int) : MetricAffectingSpan() {
         override fun updateDrawState(paint: TextPaint) = apply(paint)
         override fun updateMeasureState(paint: TextPaint) = apply(paint)
 
         private fun apply(paint: TextPaint) {
             paint.textSize = paint.textSize * SECOND_LINE_SCALE
-            paint.color = color
+            paint.color = colorOverride ?: color
             paint.letterSpacing = 0f
         }
     }
@@ -551,6 +727,19 @@ class CaptionRenderer(private val context: Context) {
         const val LINE_HEIGHT = 1.35f
         const val SECOND_LINE_SCALE = 0.78f
         const val LAYER_BLEED = 48f
+        const val EFFECT_BLEED = 12f
+        const val BOX_SHADOW_OFFSET = 3f
+        const val OUTLINE_WIDTH = 2.6f
+        const val TEXT_SHADOW_OFFSET = 1.6f
+        const val POP_OFFSET = 2.2f
+        const val DEPTH_STEPS = 6
+        const val DEPTH_STEP = 0.55f
+        const val GLOW_RADIUS = 7f
+        const val MARKER_PAD_X = 6f
+        const val MARKER_PAD_Y = 1.5f
+        const val MARKER_LEAN = 2.5f
+        const val SAMPLE_WIDTH = 0.74f
+        const val SAMPLE_HEIGHT = 0.46f
         const val ALPHA_MASK = 0xFF000000L
         val DRAG_COLOR = 0xFF2A5ED0.toInt()
         val GLOW_YELLOW = 0xFFFFE600.toInt()

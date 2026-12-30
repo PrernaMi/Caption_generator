@@ -51,7 +51,7 @@ fun StudioSlider(
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     steps: Int = 0,
     activeColor: Color = PrimaryButtonColor,
-    inactiveColor: Color = Color(0xFF4A4C51),
+    inactiveColor: Color = Color(0xFF58595B),
     thumbColor: Color = Color.White,
     trackHeight: Dp = 4.dp,
     thumbSize: Dp = 16.dp,
@@ -187,7 +187,7 @@ fun StudioChip(
     Row(
         modifier = modifier
             .clip(shape)
-            .background(if (selected) PrimarySelectedFill else SurfaceRaised)
+            .background(SurfaceRaised)
             .border(1.dp, if (selected) PrimarySelectedOutline else Color.Transparent, shape)
             .clickable(enabled = enabled, onClick = onClick)
             .heightIn(min = 36.dp)

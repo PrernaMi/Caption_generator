@@ -1,6 +1,7 @@
 package com.prernamittal.captiongenerator.ai.download
 
 import androidx.compose.animation.core.animateFloatAsState
+import com.prernamittal.captiongenerator.core.theme.AccentOnDark
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -73,7 +74,7 @@ fun ModelDownloadProgressDialog(
         val accent = when (state) {
             is ModelDownloadState.Completed -> SuccessGreen
             is ModelDownloadState.Error -> DangerSoft
-            else -> ButtonFill
+            else -> AccentOnDark
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -128,7 +129,7 @@ fun ModelDownloadProgressDialog(
                         .fillMaxWidth()
                         .height(6.dp)
                         .clip(RoundedCornerShape(3.dp)),
-                    color = ButtonFill,
+                    color = AccentOnDark,
                     trackColor = SurfaceRaised
                 )
             }
@@ -140,7 +141,7 @@ fun ModelDownloadProgressDialog(
                     label = "DownloadProgress"
                 )
                 Spacer(modifier = Modifier.height(14.dp))
-                PercentProgressBar(progress = animatedProgress, activeColor = ButtonFill)
+                PercentProgressBar(progress = animatedProgress, activeColor = AccentOnDark)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth()) {
                     val mbDownloaded = state.bytesDownloaded / (1024f * 1024f)

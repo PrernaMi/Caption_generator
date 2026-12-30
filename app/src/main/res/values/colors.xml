@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Same values as core/theme/Color.kt. Used before Compose draws its first frame. -->
-    <color name="global_background">#26282b</color>
-    <color name="surface_cards">#2e3033</color>
-    <color name="primary_button">#2f80ed</color>
+    <color name="global_background">#2b2c2c</color>
+    <color name="surface_cards">#373838</color>
+    <color name="primary_button">#c4452a</color>
     <color name="text_and_icons">#ffffff</color>
 </resources>

@@ -1,6 +1,7 @@
 package com.prernamittal.captiongenerator.features.importvideo
 
 import com.prernamittal.captiongenerator.core.theme.DangerSoft
+import com.prernamittal.captiongenerator.core.theme.AccentOnDark
 import com.prernamittal.captiongenerator.core.theme.GlobalBackground
 import com.prernamittal.captiongenerator.core.theme.ButtonFill
 import com.prernamittal.captiongenerator.core.theme.SecondaryButton
@@ -169,9 +170,9 @@ fun VideoPickerScreen(
                     unfocusedTextColor = VnTextPrimary,
                     focusedContainerColor = GlobalBackground,
                     unfocusedContainerColor = GlobalBackground,
-                    focusedBorderColor = ButtonFill,
+                    focusedBorderColor = AccentOnDark,
                     unfocusedBorderColor = OutlineSubtle,
-                    cursorColor = ButtonFill
+                    cursorColor = AccentOnDark
                 )
             )
             Spacer(modifier = Modifier.height(18.dp))

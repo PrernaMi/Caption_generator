@@ -1,6 +1,7 @@
 package com.prernamittal.captiongenerator.features.editor
 
 import com.prernamittal.captiongenerator.core.theme.OnButtonFill
+import com.prernamittal.captiongenerator.core.theme.AccentOnDark
 import com.prernamittal.captiongenerator.core.theme.ButtonFill
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.geometry.Offset
@@ -55,7 +56,6 @@ import com.prernamittal.captiongenerator.core.theme.GlobalBackground
 import com.prernamittal.captiongenerator.core.theme.OutlineSubtle
 import com.prernamittal.captiongenerator.core.theme.PrimaryButton
 import com.prernamittal.captiongenerator.core.theme.PrimaryButtonColor
-import com.prernamittal.captiongenerator.core.theme.PrimarySelectedFill
 import com.prernamittal.captiongenerator.core.theme.PrimarySelectedOutline
 import com.prernamittal.captiongenerator.core.theme.SecondaryButton
 import com.prernamittal.captiongenerator.core.theme.StudioCard
@@ -149,7 +149,7 @@ private fun PanelAction(
         modifier = modifier
             .clip(shape)
             .background(if (accent) ButtonFill else SurfaceCardBackground)
-            .border(1.dp, if (accent) ButtonFill else OutlineSubtle, shape)
+            .border(1.dp, if (accent) AccentOnDark else OutlineSubtle, shape)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 9.dp),
         horizontalArrangement = Arrangement.Center,
@@ -285,7 +285,7 @@ private fun ProgressCard(label: String, progress: Float, onCancel: () -> Unit) {
                     .fillMaxWidth()
                     .height(6.dp)
                     .clip(RoundedCornerShape(3.dp)),
-                color = PrimaryButtonColor,
+                color = AccentOnDark,
                 trackColor = SurfaceRaised,
                 gapSize = 0.dp,
                 drawStopIndicator = {}
@@ -358,7 +358,7 @@ private fun RatioTile(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .clip(shape)
-            .background(if (selected) PrimarySelectedFill else GlobalBackground)
+            .background(GlobalBackground)
             .border(1.dp, if (selected) PrimarySelectedOutline else OutlineSubtle, shape)
             .clickable(onClick = onClick)
             .padding(vertical = 10.dp)
@@ -437,8 +437,8 @@ fun TrimPanel(
                         .height(4.dp)
                 ) {
                     val y = size.height / 2
-                    drawLine(Color(0xFF4A4C51), Offset(0f, y), Offset(size.width, y), size.height, StrokeCap.Round)
-                    drawLine(PrimaryButtonColor, Offset(size.width * from, y), Offset(size.width * to, y), size.height, StrokeCap.Round)
+                    drawLine(Color(0xFF58595B), Offset(0f, y), Offset(size.width, y), size.height, StrokeCap.Round)
+                    drawLine(AccentOnDark, Offset(size.width * from, y), Offset(size.width * to, y), size.height, StrokeCap.Round)
                 }
             },
             modifier = Modifier.fillMaxWidth()
@@ -450,7 +450,7 @@ fun TrimPanel(
             StudioChip(text = "End here", selected = false, enabled = canEndHere, onClick = { onChange(startMs, positionMs) })
             Spacer(modifier = Modifier.weight(1f))
             TextButton(shape = RoundedCornerShape(6.dp), onClick = onReset, enabled = startMs > 0L || endMs < durationMs) {
-                Text("Reset", color = if (startMs > 0L || endMs < durationMs) PrimaryButtonColor else TextFaint)
+                Text("Reset", color = if (startMs > 0L || endMs < durationMs) AccentOnDark else TextFaint)
             }
         }
     }
@@ -586,7 +586,7 @@ private fun TrackCard(
             TrackHeader(icon = icon, title = title, detail = track?.name ?: emptyDetail) {
                 if (track == null) {
                     TextButton(shape = RoundedCornerShape(6.dp), onClick = onPick, enabled = !busy) {
-                        Text(if (busy) "Adding" else "Add", color = if (busy) TextFaint else PrimaryButtonColor)
+                        Text(if (busy) "Adding" else "Add", color = if (busy) TextFaint else AccentOnDark)
                     }
                 } else {
                     IconButton(onClick = onPick, enabled = !busy) {

@@ -1,7 +1,6 @@
 package com.prernamittal.captiongenerator.features.editor
 
 import com.prernamittal.captiongenerator.core.theme.PrimarySelectedOutline
-import com.prernamittal.captiongenerator.core.theme.PrimarySelectedFill
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,10 +42,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.prernamittal.captiongenerator.R
 
-internal val TileTop = Color(0xFF3E4044)
-internal val TileBottom = Color(0xFF2E3033)
-internal val ChipBackground = Color(0xFF383A3E)
-internal val Accent = Color(0xFF2F80ED)
+internal val TileTop = Color(0xFF4B4C4C)
+internal val TileBottom = Color(0xFF373838)
+internal val ChipBackground = Color(0xFF444545)
+internal val Accent = Color(0xFFDE5A3E)
 
 private const val PREVIEW_TEXT = "Auto Captions"
 
@@ -205,7 +204,7 @@ fun FontPickerGrid(
                     color = Color.White,
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
-                        .background(if (selected) PrimarySelectedFill else ChipBackground)
+                        .background(ChipBackground)
                         .border(
                             1.dp,
                             if (selected) PrimarySelectedOutline else Color.Transparent,
@@ -250,7 +249,7 @@ private fun FontTile(font: FontItem, selected: Boolean, onClick: () -> Unit) {
                 .aspectRatio(1.65f)
                 .clip(shape)
                 .background(Brush.verticalGradient(listOf(TileTop, TileBottom)))
-                .then(if (selected) Modifier.border(2.dp, Color.White, shape) else Modifier)
+                .then(if (selected) Modifier.border(1.5.dp, PrimarySelectedOutline, shape) else Modifier)
         ) {
             FittedPreview(font)
             if (font.isNew) {

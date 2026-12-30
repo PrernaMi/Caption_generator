@@ -678,7 +678,7 @@ class CaptionRenderer(private val context: Context) {
     private fun phraseColor(type: AnimationType, progress: Float, base: Int): Int {
         fun blink(rate: Float) = (progress * rate).toInt() % 2 == 0
         return when (type) {
-            AnimationType.NEON_PULSE -> if (blink(4f)) DRAG_COLOR else 0xFFFF007F.toInt()
+            AnimationType.NEON_PULSE -> if (blink(4f)) NEON_BLUE else 0xFFFF007F.toInt()
             AnimationType.COLOR_CYCLE -> Color.HSVToColor(floatArrayOf((progress * 360f) % 360f, 0.85f, 1f))
             AnimationType.SHIMMER_SWEEP -> if (blink(5f)) 0xFFFFD700.toInt() else base
             AnimationType.FIRE_GLOW -> if (blink(6f)) 0xFFFF6D00.toInt() else 0xFFFFAB00.toInt()
@@ -741,7 +741,9 @@ class CaptionRenderer(private val context: Context) {
         const val SAMPLE_WIDTH = 0.74f
         const val SAMPLE_HEIGHT = 0.46f
         const val ALPHA_MASK = 0xFF000000L
-        val DRAG_COLOR = 0xFF2A5ED0.toInt()
+        /** Frame around the caption while it is dragged: the brand colour. */
+        val DRAG_COLOR = 0xFFDE5A3E.toInt()
+        val NEON_BLUE = 0xFF2A5ED0.toInt()
         val GLOW_YELLOW = 0xFFFFE600.toInt()
         val WHITESPACE = Regex("\\s+")
     }

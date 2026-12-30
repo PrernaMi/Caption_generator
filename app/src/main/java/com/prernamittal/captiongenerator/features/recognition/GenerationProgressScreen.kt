@@ -1,6 +1,7 @@
 package com.prernamittal.captiongenerator.features.recognition
 
 import com.prernamittal.captiongenerator.core.theme.OnButtonFill
+import com.prernamittal.captiongenerator.core.theme.AccentOnDark
 import com.prernamittal.captiongenerator.core.theme.ButtonFill
 import androidx.compose.ui.graphics.StrokeCap
 import com.prernamittal.captiongenerator.core.theme.SurfaceRaised
@@ -162,7 +163,7 @@ fun GenerationProgressScreen(
                                     uiState.isComplete -> Icon(
                                         imageVector = AppIcons.CircleCheck,
                                         contentDescription = null,
-                                        tint = ButtonFill,
+                                        tint = AccentOnDark,
                                         modifier = Modifier.size(44.dp)
                                     )
                                     uiState.isError -> Icon(
@@ -172,7 +173,7 @@ fun GenerationProgressScreen(
                                         modifier = Modifier.size(44.dp)
                                     )
                                     else -> CircularProgressIndicator(
-                                        color = ButtonFill,
+                                        color = AccentOnDark,
                                         trackColor = SurfaceRaised,
                                         strokeWidth = 4.dp,
                                         strokeCap = StrokeCap.Round,
@@ -247,7 +248,7 @@ fun GenerationProgressScreen(
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(6.dp))
-                                            .background(ButtonFill.copy(alpha = 0.18f))
+                                            .background(AccentOnDark.copy(alpha = 0.18f))
                                             .padding(horizontal = 8.dp, vertical = 2.dp)
                                     ) {
                                         Text(
@@ -276,12 +277,12 @@ fun GenerationProgressScreen(
                                             .background(
                                                 brush = Brush.horizontalGradient(
                                                     colors = if (uiState.isComplete) {
-                                                        listOf(ButtonFill, ButtonFill)
+                                                        listOf(AccentOnDark, AccentOnDark)
                                                     } else {
                                                         listOf(
-                                                            ButtonFill.copy(alpha = shimmerAlpha),
-                                                            ButtonFill,
-                                                            ButtonFill
+                                                            AccentOnDark.copy(alpha = shimmerAlpha),
+                                                            AccentOnDark,
+                                                            AccentOnDark
                                                         )
                                                     }
                                                 )
@@ -476,7 +477,7 @@ private fun PipelineStageRow(
                 .background(
                     when {
                         isComplete -> Color.Transparent
-                        isInProgress -> ButtonFill.copy(alpha = 0.12f)
+                        isInProgress -> AccentOnDark.copy(alpha = 0.12f)
                         else -> SurfaceCardBackground
                     }
                 ),
@@ -484,14 +485,14 @@ private fun PipelineStageRow(
         ) {
             when {
                 isInProgress -> CircularProgressIndicator(
-                    color = ButtonFill,
+                    color = AccentOnDark,
                     strokeWidth = 2.dp,
                     modifier = Modifier.size(20.dp)
                 )
                 isComplete -> Icon(
                     imageVector = AppIcons.CircleCheck,
                     contentDescription = null,
-                    tint = ButtonFill,
+                    tint = AccentOnDark,
                     modifier = Modifier.size(22.dp)
                 )
                 else -> Icon(
@@ -531,13 +532,13 @@ private fun StatChip(label: String, value: String, icon: ImageVector) {
             modifier = Modifier
                 .size(44.dp)
                 .clip(CircleShape)
-                .background(ButtonFill.copy(alpha = 0.15f)),
+                .background(AccentOnDark.copy(alpha = 0.15f)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = ButtonFill,
+                tint = AccentOnDark,
                 modifier = Modifier.size(22.dp)
             )
         }

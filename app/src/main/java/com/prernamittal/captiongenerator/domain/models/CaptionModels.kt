@@ -30,7 +30,8 @@ data class CaptionStyle(
     val strokeWidthDp: Float = 2.5f,
     val shadowColorHex: Long = 0xAA000000,
     val shadowRadiusDp: Float = 4f,
-    val backgroundColorHex: Long = 0x66000000,
+    /** Fill of the caption box. 0 = no box: a new project starts with bare text. */
+    val backgroundColorHex: Long = 0L,
     val cornerRadiusDp: Float = 8f,
     val boxBorderColorHex: Long = 0L,
     /** Shape of the box: one of the shape keys in CaptionShapes. */

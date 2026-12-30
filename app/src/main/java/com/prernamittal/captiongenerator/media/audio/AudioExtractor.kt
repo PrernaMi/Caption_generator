@@ -1,6 +1,11 @@
 package com.prernamittal.captiongenerator.media.audio
 
 import com.prernamittal.captiongenerator.core.theme.AppIcons
+import com.prernamittal.captiongenerator.core.theme.GlobalBackground
+import com.prernamittal.captiongenerator.core.theme.SurfaceCardBackground
+import com.prernamittal.captiongenerator.core.theme.PrimaryButtonColor
+import com.prernamittal.captiongenerator.core.theme.TextAndIconWhite
+import com.prernamittal.captiongenerator.core.theme.AccentOnDark
 import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -40,10 +45,6 @@ import java.io.FileOutputStream
 import java.io.IOException
 
 // STRICT 4-COLOR PALETTE ENFORCEMENT
-private val GlobalBackground = Color(0xFF26282B)
-private val SurfaceCardBackground = Color(0xFF2E3033)
-private val PrimaryButtonColor = Color(0xFF2F80ED)
-private val TextAndIconWhite = Color(0xFFFFFFFF)
 
 /**
  * Audio Extraction Exception containing details and FFmpeg failure logs.
@@ -247,7 +248,7 @@ fun AudioExtractionLoaderDialog(
                     Icon(
                         imageVector = AppIcons.AudioLines,
                         contentDescription = null,
-                        tint = PrimaryButtonColor,
+                        tint = AccentOnDark,
                         modifier = Modifier.size(32.dp)
                     )
                 }
@@ -277,7 +278,7 @@ fun AudioExtractionLoaderDialog(
                         .fillMaxWidth()
                         .height(6.dp)
                         .clip(RoundedCornerShape(3.dp)),
-                    color = PrimaryButtonColor,
+                    color = AccentOnDark,
                     trackColor = GlobalBackground
                 )
 

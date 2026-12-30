@@ -1,6 +1,7 @@
 package com.prernamittal.captiongenerator.features.editor
 
 import androidx.compose.foundation.background
+import com.prernamittal.captiongenerator.core.theme.AccentOnDark
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -248,7 +249,7 @@ private fun ExportingContent(progress: Float, onCancel: () -> Unit) {
     LinearProgressIndicator(
         progress = { shown },
         modifier = Modifier.fillMaxWidth(),
-        color = PrimaryButtonColor,
+        color = AccentOnDark,
         trackColor = SurfaceRaised
     )
     Spacer(modifier = Modifier.height(14.dp))

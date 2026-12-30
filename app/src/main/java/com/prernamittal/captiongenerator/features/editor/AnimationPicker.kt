@@ -1,7 +1,6 @@
 package com.prernamittal.captiongenerator.features.editor
 
 import com.prernamittal.captiongenerator.core.theme.PrimarySelectedOutline
-import com.prernamittal.captiongenerator.core.theme.PrimarySelectedFill
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -80,7 +79,7 @@ fun AnimationPickerGrid(
                     color = Color.White,
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
-                        .background(if (isSelected) PrimarySelectedFill else ChipBackground)
+                        .background(ChipBackground)
                         .border(
                             1.dp,
                             if (isSelected) PrimarySelectedOutline else Color.Transparent,
@@ -131,7 +130,7 @@ private fun AnimationTile(
                 .aspectRatio(1.65f)
                 .clip(shape)
                 .background(Brush.verticalGradient(listOf(TileTop, TileBottom)))
-                .then(if (selected) Modifier.border(2.dp, Color.White, shape) else Modifier)
+                .then(if (selected) Modifier.border(1.5.dp, PrimarySelectedOutline, shape) else Modifier)
         ) {
             LiveAnimationCardPreview(
                 animType = item.type,

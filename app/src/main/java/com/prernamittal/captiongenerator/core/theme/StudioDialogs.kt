@@ -56,7 +56,7 @@ fun StudioDialog(
         )
     ) {
         val shape = RoundedCornerShape(16.dp)
-        val selection = TextSelectionColors(handleColor = ButtonFill, backgroundColor = ButtonFill.copy(alpha = 0.35f))
+        val selection = TextSelectionColors(handleColor = AccentOnDark, backgroundColor = AccentOnDark.copy(alpha = 0.35f))
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
@@ -100,7 +100,7 @@ fun StudioConfirmDialog(
     destructive: Boolean = false
 ) {
     StudioDialog(onDismiss = onDismiss) {
-        val accent = if (destructive) DangerSoft else ButtonFill
+        val accent = if (destructive) DangerSoft else AccentOnDark
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier

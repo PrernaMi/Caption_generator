@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.prernamittal.captiongenerator.core.theme.PrimarySelectedOutline
 import com.prernamittal.captiongenerator.domain.models.CaptionStyle
 import com.prernamittal.captiongenerator.media.rendering.CaptionRenderer
 import com.prernamittal.captiongenerator.media.rendering.CaptionShapes
@@ -175,7 +176,7 @@ fun DesignerStyleTile(
                 .aspectRatio(1.65f)
                 .clip(shape)
                 .background(Brush.verticalGradient(listOf(TileTop, TileBottom)))
-                .then(if (selected) Modifier.border(2.dp, Color.White, shape) else Modifier)
+                .then(if (selected) Modifier.border(1.5.dp, PrimarySelectedOutline, shape) else Modifier)
         ) {
             drawIntoCanvas { renderer.drawSample(it.nativeCanvas, size.width, size.height, style, "Captions") }
         }

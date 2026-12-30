@@ -1,6 +1,8 @@
 package com.prernamittal.captiongenerator.features.editor
 
 import com.prernamittal.captiongenerator.core.theme.DangerSoft
+import com.prernamittal.captiongenerator.core.theme.PrimarySelectedOutline
+import com.prernamittal.captiongenerator.core.theme.AccentOnDark
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -150,13 +152,13 @@ fun CaptionEditDialog(
                 textStyle = MaterialTheme.typography.bodyLarge,
                 placeholder = { Text("Type the caption", color = TextFaint) },
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = ButtonFill,
+                    focusedBorderColor = AccentOnDark,
                     unfocusedBorderColor = OutlineSubtle,
                     focusedTextColor = TextAndIconWhite,
                     unfocusedTextColor = TextAndIconWhite,
                     focusedContainerColor = GlobalBackground,
                     unfocusedContainerColor = GlobalBackground,
-                    cursorColor = ButtonFill
+                    cursorColor = AccentOnDark
                 ),
                 shape = FieldShape
             )
@@ -267,8 +269,8 @@ private fun WordsSection(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .clip(shape)
-                    .background(if (isSelected) SurfaceRaised else GlobalBackground)
-                    .border(1.dp, if (isSelected) ButtonFill else OutlineSubtle, shape)
+                    .background(GlobalBackground)
+                    .border(1.dp, if (isSelected) PrimarySelectedOutline else OutlineSubtle, shape)
                     .clickable { onSelect(index) }
                     .padding(horizontal = 10.dp, vertical = 6.dp)
             ) {
@@ -357,7 +359,7 @@ private fun TimeRow(label: String, valueMs: Long, onStep: (Long) -> Unit, onNow:
         Text(
             text = "Now",
             style = MaterialTheme.typography.labelLarge,
-            color = ButtonFill,
+            color = AccentOnDark,
             modifier = Modifier
                 .clip(RoundedCornerShape(6.dp))
                 .border(1.dp, OutlineSubtle, RoundedCornerShape(6.dp))

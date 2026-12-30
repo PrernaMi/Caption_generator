@@ -1,6 +1,7 @@
 package com.prernamittal.captiongenerator.features.languages
 
 import com.prernamittal.captiongenerator.core.theme.OnButtonFill
+import com.prernamittal.captiongenerator.core.theme.AccentOnDark
 import com.prernamittal.captiongenerator.core.theme.ButtonFill
 import com.prernamittal.captiongenerator.core.theme.SuccessGreen
 import androidx.compose.foundation.BorderStroke
@@ -9,7 +10,6 @@ import com.prernamittal.captiongenerator.core.theme.DangerRed
 import com.prernamittal.captiongenerator.core.theme.SurfaceRaised
 import com.prernamittal.captiongenerator.core.theme.OutlineSubtle
 import com.prernamittal.captiongenerator.core.theme.PrimarySelectedOutline
-import com.prernamittal.captiongenerator.core.theme.PrimarySelectedFill
 import com.prernamittal.captiongenerator.core.theme.StudioChip
 import com.prernamittal.captiongenerator.core.theme.AppIcons
 import android.content.Context
@@ -334,7 +334,7 @@ fun LanguageSetupBottomSheet(
                             .fillMaxWidth()
                             .clickable { selectedLangCode = lang.code },
                         colors = CardDefaults.cardColors(
-                            containerColor = if (isSelected) PrimarySelectedFill else SurfaceCardBackground
+                            containerColor = SurfaceCardBackground
                         ),
                         border = BorderStroke(1.dp, if (isSelected) PrimarySelectedOutline else OutlineSubtle),
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -366,7 +366,7 @@ fun LanguageSetupBottomSheet(
                                 Icon(
                                     imageVector = AppIcons.CircleCheck,
                                     contentDescription = "Selected",
-                                    tint = ButtonFill,
+                                    tint = AccentOnDark,
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
@@ -455,7 +455,7 @@ fun LanguageSetupBottomSheet(
                                 .fillMaxWidth()
                                 .height(6.dp)
                                 .clip(RoundedCornerShape(3.dp)),
-                            color = PrimaryButtonColor,
+                            color = AccentOnDark,
                             trackColor = GlobalBackground
                         )
                         Spacer(modifier = Modifier.height(6.dp))

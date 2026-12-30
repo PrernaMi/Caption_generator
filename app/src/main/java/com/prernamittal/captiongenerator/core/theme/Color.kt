@@ -4,38 +4,49 @@ import androidx.compose.ui.graphics.Color
 
 // The app's colours. Every screen reads these names, so a change here restyles the whole app.
 
-// Page background behind every screen
-val GlobalBackground = Color(0xFF26282B)
+// The brand palette. Everything below is built from these five.
+val BrandPrimary = Color(0xFFC4452A)
+val BrandPrimaryLight = Color(0xFFDE5A3E)
+val BrandPrimaryDark = Color(0xFF9E3320)
+val BrandSecondary = Color(0xFF444545)
+val BrandSecondaryLight = Color(0xFF58595B)
+
+// Page background behind every screen: a darker step of the brand grey
+val GlobalBackground = Color(0xFF2B2C2C)
 
 // Cards, sheets and dialogs
-val SurfaceCardBackground = Color(0xFF2E3033)
+val SurfaceCardBackground = Color(0xFF373838)
 
 // Chips, input fields and other controls that sit on a card
-val SurfaceRaised = Color(0xFF383A3E)
+val SurfaceRaised = BrandSecondary
 
 // Thin line around cards and controls
-val OutlineSubtle = Color(0xFF3E3F43)
+val OutlineSubtle = BrandSecondaryLight
 
-// Main action colour: primary buttons, sliders, switches, selected items
-val PrimaryButtonColor = Color(0xFF2F80ED)
+// Main action colour as a fill: sliders, switches, selected items
+val PrimaryButtonColor = BrandPrimary
+
+// The brand colour for icons, text and thin lines. The lighter step reads better on dark grey.
+val AccentOnDark = BrandPrimaryLight
 
 // A calm red for delete actions inside dialogs and menus, where the full red shouts.
 val DangerSoft = Color(0xFFE58A8A)
 
 // Fill and content colour of every main action button.
-val ButtonFill = Color(0xFF9FBBD6)
-val OnButtonFill = Color(0xFF111418)
+val ButtonFill = BrandPrimary
+val OnButtonFill = Color(0xFFFFFFFF)
 
-// Fill and line of a selected chip
-val PrimarySelectedFill = Color(0xFF39485B)
-val PrimarySelectedOutline = Color(0xFF5375A1)
+// A selected chip, tab or tile keeps its normal fill and gets this line around it.
+// PrimarySelectedFill is only left for the Material colour scheme.
+val PrimarySelectedFill = Color(0xFF5C3730)
+val PrimarySelectedOutline = BrandPrimary
 
 // Main text and icons
 val TextAndIconWhite = Color(0xFFFFFFFF)
 
 // Supporting text (subtitles, hints) and the least important text (captions, disabled)
-val TextMuted = Color(0xFFA6A9AF)
-val TextFaint = Color(0xFF7C7F86)
+val TextMuted = Color(0xFFB4B5B6)
+val TextFaint = Color(0xFF8C8D8F)
 
 val DangerRed = Color(0xFFFF5A5F)
 val SuccessGreen = Color(0xFF34C77B)
@@ -48,9 +59,9 @@ val VnSurfaceVariant = SurfaceCardBackground
 val VnSurfaceElevated = SurfaceRaised
 
 val VnPrimaryViolet = PrimaryButtonColor
-val VnPrimaryVioletLight = PrimaryButtonColor
-val VnCyanAccent = PrimaryButtonColor
-val VnSakuraPink = PrimaryButtonColor
+val VnPrimaryVioletLight = AccentOnDark
+val VnCyanAccent = AccentOnDark
+val VnSakuraPink = AccentOnDark
 val VnGold = PremiumGold
 
 val VnTextPrimary = TextAndIconWhite

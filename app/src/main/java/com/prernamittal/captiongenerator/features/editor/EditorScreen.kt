@@ -1,6 +1,8 @@
 package com.prernamittal.captiongenerator.features.editor
 
 import com.prernamittal.captiongenerator.core.theme.OnButtonFill
+import com.prernamittal.captiongenerator.core.theme.PrimarySelectedOutline
+import com.prernamittal.captiongenerator.core.theme.AccentOnDark
 import com.prernamittal.captiongenerator.core.theme.ButtonFill
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -104,7 +106,6 @@ import androidx.compose.runtime.Composable
 import com.prernamittal.captiongenerator.domain.models.FrameSize
 import androidx.compose.foundation.layout.widthIn
 import com.prernamittal.captiongenerator.core.theme.SurfaceRaised
-import com.prernamittal.captiongenerator.core.theme.PrimarySelectedFill
 import com.prernamittal.captiongenerator.core.theme.SuccessGreen
 import com.prernamittal.captiongenerator.core.theme.StudioCard
 import com.prernamittal.captiongenerator.core.theme.TextMuted
@@ -354,7 +355,7 @@ fun LiveAnimationCardPreview(
                             val wordScale = if (isActive) 1.25f else 0.95f
                             Text(
                                 text = w,
-                                color = if (isActive) PrimaryButtonColor else TextAndIconWhite.copy(alpha = 0.6f),
+                                color = if (isActive) AccentOnDark else TextAndIconWhite.copy(alpha = 0.6f),
                                 fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.Normal,
                                 fontSize = 13.sp,
                                 modifier = Modifier.graphicsLayer {
@@ -412,7 +413,7 @@ fun LiveAnimationCardPreview(
                         AnimationType.KARAOKE_UNDERLINE -> {
                             Text(
                                 text = w,
-                                color = if (isActive) PrimaryButtonColor else TextAndIconWhite.copy(alpha = 0.6f),
+                                color = if (isActive) AccentOnDark else TextAndIconWhite.copy(alpha = 0.6f),
                                 fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
                                 textDecoration = if (isActive) TextDecoration.Underline else TextDecoration.None,
                                 fontSize = 13.sp
@@ -440,7 +441,7 @@ fun LiveAnimationCardPreview(
                             val waveY = sin(progress * 4f * PI.toFloat() + idx * 1.4f) * 5f
                             Text(
                                 text = w,
-                                color = if (isActive) PrimaryButtonColor else TextAndIconWhite.copy(alpha = 0.75f),
+                                color = if (isActive) AccentOnDark else TextAndIconWhite.copy(alpha = 0.75f),
                                 fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
                                 fontSize = 13.sp,
                                 modifier = Modifier.graphicsLayer { translationY = waveY }
@@ -450,7 +451,7 @@ fun LiveAnimationCardPreview(
                             // Standard KARAOKE_HIGHLIGHT
                             Text(
                                 text = w,
-                                color = if (isActive) PrimaryButtonColor else TextAndIconWhite.copy(alpha = 0.6f),
+                                color = if (isActive) AccentOnDark else TextAndIconWhite.copy(alpha = 0.6f),
                                 fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
                                 fontSize = if (isActive) 14.sp else 12.sp
                             )
@@ -475,7 +476,7 @@ fun LiveAnimationCardPreview(
                     val s = 0.8f + 0.45f * abs(sin(progress * PI.toFloat()))
                     Text(
                         text = sampleText,
-                        color = PrimaryButtonColor,
+                        color = AccentOnDark,
                         fontWeight = FontWeight.Black,
                         fontSize = 13.sp,
                         modifier = Modifier.graphicsLayer { scaleX = s; scaleY = s }
@@ -548,7 +549,7 @@ fun LiveAnimationCardPreview(
                     val ty = -abs(sin(progress * 2f * PI.toFloat())) * 14f
                     Text(
                         text = sampleText,
-                        color = PrimaryButtonColor,
+                        color = AccentOnDark,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
                         modifier = Modifier.graphicsLayer { translationY = ty }
@@ -1126,7 +1127,7 @@ fun EditorScreen(
                                 Icon(
                                     imageVector = AppIcons.Check,
                                     contentDescription = "Save name",
-                                    tint = PrimaryButtonColor,
+                                    tint = AccentOnDark,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -1660,7 +1661,7 @@ fun EditorScreen(
                                                         Text(
                                                             text = "${formatMs(segment.startMs)} - ${formatMs(segment.endMs)}",
                                                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                            color = if (isPlayingSegment) PrimaryButtonColor else TextAndIconWhite.copy(alpha = 0.6f)
+                                                            color = if (isPlayingSegment) AccentOnDark else TextAndIconWhite.copy(alpha = 0.6f)
                                                         )
                                                         Spacer(modifier = Modifier.height(2.dp))
                                                         Text(
@@ -1846,7 +1847,8 @@ fun EditorScreen(
                                             Box(
                                                 modifier = Modifier
                                                     .clip(RoundedCornerShape(8.dp))
-                                                    .background(if (isTransparentBg) PrimarySelectedFill else SurfaceRaised)
+                                                    .background(SurfaceRaised)
+.border(1.dp, if (isTransparentBg) PrimarySelectedOutline else Color.Transparent, RoundedCornerShape(8.dp))
                                                     .clickable {
                                                         val newBg = if (isTransparentBg) 0x9917191DL else 0x00000000L
                                                         viewModel.updateStyle { it.copy(backgroundColorHex = newBg) }
@@ -1886,7 +1888,8 @@ fun EditorScreen(
                                                         modifier = Modifier
                                                             .weight(1f)
                                                             .clip(RoundedCornerShape(8.dp))
-                                                            .background(if (isLeft) PrimarySelectedFill else SurfaceRaised)
+                                                            .background(SurfaceRaised)
+.border(1.dp, if (isLeft) PrimarySelectedOutline else Color.Transparent, RoundedCornerShape(8.dp))
                                                             .clickable {
                                                                 viewModel.updateStyle { it.copy(textAlign = "left") }
                                                             }
@@ -1905,7 +1908,8 @@ fun EditorScreen(
                                                         modifier = Modifier
                                                             .weight(1f)
                                                             .clip(RoundedCornerShape(8.dp))
-                                                            .background(if (isCenter) PrimarySelectedFill else SurfaceRaised)
+                                                            .background(SurfaceRaised)
+.border(1.dp, if (isCenter) PrimarySelectedOutline else Color.Transparent, RoundedCornerShape(8.dp))
                                                             .clickable {
                                                                 viewModel.updateStyle { it.copy(textAlign = "center") }
                                                             }
@@ -1924,7 +1928,8 @@ fun EditorScreen(
                                                         modifier = Modifier
                                                             .weight(1f)
                                                             .clip(RoundedCornerShape(8.dp))
-                                                            .background(if (isRight) PrimarySelectedFill else SurfaceRaised)
+                                                            .background(SurfaceRaised)
+.border(1.dp, if (isRight) PrimarySelectedOutline else Color.Transparent, RoundedCornerShape(8.dp))
                                                             .clickable {
                                                                 viewModel.updateStyle { it.copy(textAlign = "right") }
                                                             }
@@ -1943,7 +1948,8 @@ fun EditorScreen(
                                                         modifier = Modifier
                                                             .weight(1f)
                                                             .clip(RoundedCornerShape(8.dp))
-                                                            .background(if (isUpper) PrimarySelectedFill else SurfaceRaised)
+                                                            .background(SurfaceRaised)
+.border(1.dp, if (isUpper) PrimarySelectedOutline else Color.Transparent, RoundedCornerShape(8.dp))
                                                             .clickable {
                                                                 viewModel.updateStyle { it.copy(isUppercase = !it.isUppercase) }
                                                             }
@@ -2121,7 +2127,7 @@ fun EditorScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(if (isOpen) SurfaceRaised else Color.Transparent)
+                                .border(1.dp, if (isOpen) PrimarySelectedOutline else Color.Transparent, RoundedCornerShape(12.dp))
                                 .clickable { activeTool = if (isOpen) null else tool }
                                 .widthIn(min = 64.dp)
                                 .padding(horizontal = 8.dp, vertical = 6.dp)
@@ -2713,13 +2719,13 @@ private fun TemplateNameDialog(suggestion: String, onDismiss: () -> Unit, onSave
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = PrimaryButtonColor,
+                        focusedBorderColor = AccentOnDark,
                         unfocusedBorderColor = OutlineSubtle,
                         focusedTextColor = TextAndIconWhite,
                         unfocusedTextColor = TextAndIconWhite,
                         focusedContainerColor = GlobalBackground,
                         unfocusedContainerColor = GlobalBackground,
-                        cursorColor = PrimaryButtonColor
+                        cursorColor = AccentOnDark
                     ),
                     shape = RoundedCornerShape(10.dp)
                 )

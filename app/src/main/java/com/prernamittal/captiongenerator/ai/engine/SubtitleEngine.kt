@@ -721,6 +721,9 @@ class SubtitleEngine(
             }
         }
 
+        // Hindi and other non-Latin text: the tokens have lost letters, see repairWordsFromFullText
+        repairWordsFromFullText(tokens, fullText)?.let { return it }
+
         val words = mutableListOf<WordTimestamp>()
         val currentWordBuilder = StringBuilder()
         var wordStartMs = -1L

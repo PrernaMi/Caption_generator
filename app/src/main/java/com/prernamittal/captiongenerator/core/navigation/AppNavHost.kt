@@ -80,7 +80,8 @@ fun AppNavHost(
                     homeViewModel.deleteProject(id)
                 },
                 onRenameProject = homeViewModel::renameProject,
-                onOpenLanguagePacks = { navController.navigate(NavDestination.ModelManager.route) }
+                onOpenLanguagePacks = { navController.navigate(NavDestination.ModelManager.route) },
+                onOpenStorage = { navController.navigate(NavDestination.SettingsStorage.route) }
             )
         }
 
@@ -347,13 +348,10 @@ fun AppNavHost(
 
         // 13. Settings & Storage Screen
         composable(NavDestination.SettingsStorage.route) {
-            val settingsViewModel: SettingsViewModel = viewModel(
-                factory = SettingsViewModel.provideFactory(container.settingsRepository)
-            )
-            SettingsStorageScreen(
-                viewModel = settingsViewModel,
+            com.prernamittal.captiongenerator.features.settings.StorageScreen(
                 storageManager = container.storageManager,
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onOpenLanguagePacks = { navController.navigate(NavDestination.ModelManager.route) }
             )
         }
 

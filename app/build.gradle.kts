@@ -134,6 +134,9 @@ dependencies {
     // Lottie Animation
     implementation(libs.lottie.compose)
 
+    // Google Play in-app review (the rating dialog is drawn by Google Play)
+    implementation(libs.play.review)
+
     // Unit Testing
     testImplementation(libs.junit)
     testImplementation(libs.json)

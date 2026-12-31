@@ -21,6 +21,7 @@ ffmpegKit = "6.1.1"
 onnxruntime = "1.20.0"
 sherpaOnnx = "v2.0.4"
 lottieCompose = "6.6.0"
+playReview = "2.0.2"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -80,6 +81,9 @@ sherpa-onnx = { group = "com.github.k2-fsa.sherpa-onnx", name = "sherpa-onnx", v
 
 # Lottie
 lottie-compose = { group = "com.airbnb.android", name = "lottie-compose", version.ref = "lottieCompose" }
+
+# Google Play in-app review
+play-review = { group = "com.google.android.play", name = "review", version.ref = "playReview" }
 
 # Testing
 junit = { group = "junit", name = "junit", version.ref = "junit" }

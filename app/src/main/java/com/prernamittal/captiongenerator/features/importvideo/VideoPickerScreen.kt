@@ -8,6 +8,13 @@ import com.prernamittal.captiongenerator.core.theme.SecondaryButton
 import com.prernamittal.captiongenerator.core.theme.StudioDialog
 import com.prernamittal.captiongenerator.core.theme.StudioConfirmDialog
 import androidx.compose.foundation.clickable
+import androidx.activity.compose.BackHandler
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.prernamittal.captiongenerator.features.home.AppDrawerContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.HorizontalDivider
@@ -96,7 +103,8 @@ fun VideoPickerScreen(
     onOpenProject: (projectId: String) -> Unit = {},
     onDeleteProject: (projectId: String) -> Unit = {},
     onRenameProject: (projectId: String, newName: String) -> Unit = { _, _ -> },
-    onOpenLanguagePacks: (() -> Unit)? = null
+    onOpenLanguagePacks: (() -> Unit)? = null,
+    onOpenStorage: (() -> Unit)? = null
 ) {
     var selectedVideoUri by remember { mutableStateOf<String?>(null) }
     var selectedVideoName by remember { mutableStateOf<String?>(null) }
@@ -187,6 +195,30 @@ fun VideoPickerScreen(
         pickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
     }
 
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val drawerScope = rememberCoroutineScope()
+    val closeDrawer: () -> Unit = { drawerScope.launch { drawerState.close() } }
+    // The drawer belongs to the home screen only: it needs the places it links to
+    val hasDrawer = onOpenLanguagePacks != null && onOpenStorage != null
+    BackHandler(enabled = drawerState.isOpen, onBack = closeDrawer)
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        gesturesEnabled = hasDrawer,
+        scrimColor = Color.Black.copy(alpha = 0.6f),
+        drawerContent = {
+            if (hasDrawer) {
+                AppDrawerContent(
+                    isOpen = drawerState.isOpen,
+                    projectCount = historyProjects.size,
+                    onClose = closeDrawer,
+                    onNewVideo = launchPicker,
+                    onOpenLanguagePacks = { onOpenLanguagePacks?.invoke() },
+                    onOpenStorage = { onOpenStorage?.invoke() }
+                )
+            }
+        }
+    ) {
     Scaffold(containerColor = VnBackground) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -200,9 +232,20 @@ fun VideoPickerScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 4.dp, top = 4.dp, bottom = 4.dp),
+                        .padding(start = if (hasDrawer) 0.dp else 4.dp, top = 4.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    if (hasDrawer) {
+                        IconButton(onClick = { drawerScope.launch { drawerState.open() } }) {
+                            Icon(
+                                imageVector = AppIcons.Menu,
+                                contentDescription = "Open menu",
+                                tint = VnTextPrimary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(4.dp))
+                    }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.app_name),
@@ -210,9 +253,11 @@ fun VideoPickerScreen(
                             color = VnTextPrimary
                         )
                         Text(
-                            text = "Captions for any video, made on your phone",
+                            text = "Captions made on your phone",
                             style = MaterialTheme.typography.bodySmall,
-                            color = VnTextSecondary
+                            color = VnTextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     if (onOpenLanguagePacks != null) {
@@ -269,6 +314,7 @@ fun VideoPickerScreen(
                 }
             }
         }
+    }
     }
 }
 

@@ -1,5 +1,6 @@
 package com.prernamittal.captiongenerator.core.navigation
 
+import com.prernamittal.captiongenerator.core.analytics.Analytics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -42,6 +43,15 @@ fun AppNavHost(
     navController: NavHostController,
     container: AppContainer
 ) {
+    // Every screen change is reported once, under a short readable name
+    androidx.compose.runtime.DisposableEffect(navController) {
+        val listener = androidx.navigation.NavController.OnDestinationChangedListener { _, destination, _ ->
+            Analytics.screen(screenName(destination.route))
+        }
+        navController.addOnDestinationChangedListener(listener)
+        onDispose { navController.removeOnDestinationChangedListener(listener) }
+    }
+
     NavHost(
         navController = navController,
         startDestination = NavDestination.Home.route
@@ -67,6 +77,7 @@ fun AppNavHost(
                     navController.navigate(NavDestination.VideoPreview.createRoute(uri, name))
                 },
                 onVideoAndLanguageSelected = { uri, name, langCode, modelId ->
+                    Analytics.log("video_imported", "language" to langCode)
                     coroutineScope.launch {
                         val newId = homeViewModel.createNewProjectWithDetails(name, uri, langCode, modelId)
                         navController.navigate(NavDestination.GenerationProgress.createRoute(newId))
@@ -74,6 +85,7 @@ fun AppNavHost(
                 },
                 historyProjects = generatedHistory,
                 onOpenProject = { id ->
+                    Analytics.log("project_opened")
                     navController.navigate(NavDestination.Editor.createRoute(id))
                 },
                 onDeleteProject = { id ->
@@ -363,4 +375,13 @@ fun AppNavHost(
             )
         }
     }
+}
+
+/** The name a screen is reported under: its route without the arguments, for example "editor". */
+private fun screenName(route: String?): String = when (val base = route.orEmpty().substringBefore('/').substringBefore('?')) {
+    NavDestination.Home.route -> "home"
+    NavDestination.ModelManager.route -> "language_packs"
+    NavDestination.SettingsStorage.route -> "storage"
+    "" -> "unknown"
+    else -> base
 }

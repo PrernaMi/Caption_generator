@@ -1,5 +1,6 @@
 package com.prernamittal.captiongenerator.core.review
 
+import com.prernamittal.captiongenerator.core.analytics.Analytics
 import android.app.Activity
 import android.content.Context
 import com.google.android.play.core.review.ReviewManagerFactory
@@ -37,6 +38,7 @@ object ReviewPrompter {
      * declines (no Play Store, app not installed from it, already rated, asked too recently).
      */
     fun ask(activity: Activity) {
+        Analytics.log("review_requested")
         val manager = ReviewManagerFactory.create(activity)
         manager.requestReviewFlow().addOnCompleteListener { request ->
             if (request.isSuccessful && !activity.isFinishing && !activity.isDestroyed) {

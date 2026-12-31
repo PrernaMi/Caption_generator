@@ -1,5 +1,6 @@
 package com.prernamittal.captiongenerator.features.modelmanager
 
+import com.prernamittal.captiongenerator.core.analytics.Analytics
 import android.content.Context
 import android.text.format.Formatter
 import androidx.compose.foundation.background
@@ -241,6 +242,7 @@ fun LanguagePacksScreen(onBack: () -> Unit) {
                     onClick = {
                         pendingDelete = null
                         scope.launch {
+                            Analytics.log("pack_deleted", "pack" to pack.folder.name)
                             LanguagePacks.delete(pack)
                             packs = LanguagePacks.installed(context)
                         }

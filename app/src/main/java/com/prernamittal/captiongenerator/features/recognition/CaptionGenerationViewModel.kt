@@ -1,5 +1,6 @@
 package com.prernamittal.captiongenerator.features.recognition
 
+import com.prernamittal.captiongenerator.core.analytics.Analytics
 import android.content.Context
 import android.net.Uri
 import android.util.Log
@@ -129,6 +130,7 @@ class CaptionGenerationViewModel(
                     return@launch
                 }
                 Log.e(TAG, "Caption generation failed: ${throwable.message}", throwable)
+                Analytics.log("captions_failed", "stage" to _uiState.value.stage.name.lowercase())
                 // Exception text names files and engines, so the user gets a per-stage message
                 val userMessage = when (_uiState.value.stage) {
                     PipelineStage.EXTRACTING_AUDIO -> "Could not read audio from this video."
@@ -294,6 +296,12 @@ class CaptionGenerationViewModel(
         projectRepository.saveProject(updatedProject)
 
         Log.i(TAG, "Stage 4 complete: ${captionSegments.size} segments saved to DB for project $projectId")
+        Analytics.log(
+            "captions_generated",
+            "language" to project.selectedLanguageCode,
+            "captions" to captionSegments.size,
+            "video_seconds" to subtitleResult.audioDurationMs / 1000
+        )
 
         // ── Complete ─────────────────────────────────────────────────────────
         _uiState.value = _uiState.value.copy(

@@ -191,7 +191,7 @@ fun TranslatePanel(
     ) {
         PanelTitle(
             "Translate to English",
-            "Listens to the video again and writes every caption in English. It runs on your phone, nothing is uploaded."
+            "Listens to the video again and writes every caption in English. It runs on your phone, your video is not uploaded."
         )
         Spacer(modifier = Modifier.height(14.dp))
 

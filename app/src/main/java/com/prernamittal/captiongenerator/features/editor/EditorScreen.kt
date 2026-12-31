@@ -1,5 +1,6 @@
 package com.prernamittal.captiongenerator.features.editor
 
+import com.prernamittal.captiongenerator.core.analytics.Analytics
 import com.prernamittal.captiongenerator.core.theme.OnButtonFill
 import com.prernamittal.captiongenerator.core.theme.PrimarySelectedOutline
 import com.prernamittal.captiongenerator.core.theme.AccentOnDark
@@ -889,6 +890,7 @@ fun EditorScreen(
                     }
                 }.getOrNull().orEmpty()
             }
+            if (parsed.isNotEmpty()) Analytics.log("caption_file_imported", "captions" to parsed.size)
             when {
                 parsed.isEmpty() -> Toast.makeText(
                     context, "No captions found. Choose an .srt or .vtt file.", Toast.LENGTH_LONG
@@ -901,6 +903,7 @@ fun EditorScreen(
 
     fun startTranslation() {
         val current = project ?: return
+        Analytics.log("translate_started", "language" to current.selectedLanguageCode)
         translateJob = coroutineScope.launch {
             try {
                 if (!languagePackReady) {
@@ -919,8 +922,10 @@ fun EditorScreen(
                     translateState = TranslateState.Failed(
                         result.exceptionOrNull()?.message ?: "Could not translate the captions. Please try again."
                     )
+                    Analytics.log("translate_failed")
                     return@launch
                 }
+                Analytics.log("translate_done", "captions" to translated.size)
                 // Captions may have been edited meanwhile, so the result is matched by caption
                 val byId = translated.associate { it.id to it.translation }
                 viewModel.updateProject { latest ->
@@ -1615,6 +1620,7 @@ fun EditorScreen(
                                                 },
                                                 onImport = { pickCaptionFile.launch(arrayOf("*/*")) },
                                                 onExport = { format ->
+                                                    Analytics.log("caption_file_saved", "format" to format.toString().lowercase())
                                                     coroutineScope.launch {
                                                         // Only the captions of the kept part, timed from where it starts
                                                         val kept = segments.filter { it.endMs > trimStartMs && it.startMs < trimEndMs }
@@ -1792,6 +1798,7 @@ fun EditorScreen(
                                             templates = templates,
                                             onSaveCurrent = { namingTemplate = true },
                                             onApply = { template ->
+                                                Analytics.log("template_applied")
                                                 viewModel.updateProject {
                                                     it.copy(style = template.applyTo(it.style), animation = template.animation)
                                                 }
@@ -1824,7 +1831,10 @@ fun EditorScreen(
                                                     selected = applied == currentStyle,
                                                     renderer = captionRenderer,
                                                     modifier = Modifier.weight(1f),
-                                                    onClick = { viewModel.updateStyle { designer.applyTo(it) } }
+                                                    onClick = {
+                                                        Analytics.log("style_applied", "style" to designer.title)
+                                                        viewModel.updateStyle { designer.applyTo(it) }
+                                                    }
                                                 )
                                             }
                                             repeat(3 - rowStyles.size) { Spacer(modifier = Modifier.weight(1f)) }
@@ -2128,7 +2138,10 @@ fun EditorScreen(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(12.dp))
                                 .border(1.dp, if (isOpen) PrimarySelectedOutline else Color.Transparent, RoundedCornerShape(12.dp))
-                                .clickable { activeTool = if (isOpen) null else tool }
+                                .clickable {
+                                    if (!isOpen) Analytics.log("tool_opened", "tool" to tool.name.lowercase())
+                                    activeTool = if (isOpen) null else tool
+                                }
                                 .widthIn(min = 64.dp)
                                 .padding(horizontal = 8.dp, vertical = 6.dp)
                         ) {
@@ -2211,6 +2224,7 @@ fun EditorScreen(
                 val current = project
                 if (current != null) coroutineScope.launch {
                     templates = templateStore.add(name, current.style, current.animation)
+                    Analytics.log("template_saved")
                     Toast.makeText(context, "Saved to My templates", Toast.LENGTH_SHORT).show()
                 }
             }
@@ -2287,13 +2301,22 @@ fun EditorScreen(
                 isExporting = true
                 exportProgress = 0f
                 exportErrorMessage = null
+                val exportDetails = arrayOf<Pair<String, Any?>>(
+                    "size" to config.resolution.name.lowercase(),
+                    "fps" to config.frameRate,
+                    "quality" to config.quality.name.lowercase(),
+                    "codec" to config.codec.name.lowercase()
+                )
+                Analytics.log("export_started", *exportDetails)
                 exportJob = coroutineScope.launch {
+                    var exportOutcome = "export_cancelled"
                     try {
                         val result = TransformerVideoExporter(context).exportVideoWithSubtitles(
                             config = config,
                             project = project,
                             onProgress = { p -> exportProgress = p }
                         )
+                        exportOutcome = if (result.isSuccess) "export_done" else "export_failed"
                         if (result.isSuccess) {
                             exportedVideoUri = result.getOrNull()
                         } else {
@@ -2303,6 +2326,7 @@ fun EditorScreen(
                     } finally {
                         // Also runs when the user cancels the export
                         isExporting = false
+                        Analytics.log(exportOutcome, *exportDetails)
                     }
                 }
             },

@@ -1,5 +1,6 @@
 package com.prernamittal.captiongenerator.app
 
+import com.prernamittal.captiongenerator.core.analytics.Analytics
 import android.app.Application
 import com.prernamittal.captiongenerator.core.common.AppContainer
 import com.prernamittal.captiongenerator.core.common.DefaultAppContainer
@@ -28,5 +29,6 @@ class OfflineCaptionApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = DefaultAppContainer(this)
+        Analytics.init(this)
     }
 }

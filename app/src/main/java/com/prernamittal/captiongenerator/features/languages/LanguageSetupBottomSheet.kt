@@ -1,5 +1,6 @@
 package com.prernamittal.captiongenerator.features.languages
 
+import com.prernamittal.captiongenerator.core.analytics.Analytics
 import com.prernamittal.captiongenerator.core.theme.OnButtonFill
 import com.prernamittal.captiongenerator.core.theme.AccentOnDark
 import com.prernamittal.captiongenerator.core.theme.ButtonFill
@@ -558,6 +559,7 @@ fun LanguageSetupBottomSheet(
                         val result = modelDownloader.downloadLanguageModel(selectedLangCode) { state ->
                             downloadDialogState = state
                         }
+                        Analytics.log(if (result.isSuccess) "pack_downloaded" else "pack_download_failed", "language" to selectedLangCode)
                         if (result.isSuccess) {
                             isModelDownloaded = true
                             modelReadyTrigger++

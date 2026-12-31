@@ -249,7 +249,7 @@ private fun ProgressRing(progress: Float, isComplete: Boolean, isError: Boolean)
     }
 }
 
-/** Tells the user that nothing is uploaded. */
+/** Tells the user that the video stays on the phone. */
 @Composable
 private fun OfflineNote() {
     Row(
@@ -263,7 +263,7 @@ private fun OfflineNote() {
         Icon(AppIcons.Cpu, contentDescription = null, tint = TextMuted, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(6.dp))
         Text(
-            text = "Made on your phone. Nothing is uploaded.",
+            text = "Made on your phone. Your video is not uploaded.",
             style = MaterialTheme.typography.labelMedium,
             color = TextMuted
         )

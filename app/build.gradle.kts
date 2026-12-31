@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.google.services)
 }
 
 // Release signing details live in key.properties (project root), which is not committed to git
@@ -136,6 +137,10 @@ dependencies {
 
     // Google Play in-app review (the rating dialog is drawn by Google Play)
     implementation(libs.play.review)
+
+    // Firebase Analytics: which screens and features are used (never video, audio or caption text)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.analytics)
 
     // Unit Testing
     testImplementation(libs.junit)

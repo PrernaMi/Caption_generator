@@ -1,5 +1,6 @@
 package com.prernamittal.captiongenerator.features.home
 
+import com.prernamittal.captiongenerator.core.analytics.Analytics
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -131,7 +132,7 @@ fun AppDrawerContent(
             DrawerRow(
                 icon = AppIcons.Clapperboard,
                 label = "New video",
-                onClick = { onClose(); onNewVideo() }
+                onClick = { Analytics.log("drawer_item_tapped", "item" to "new_video"); onClose(); onNewVideo() }
             )
 
             SectionLabel("Library")
@@ -139,34 +140,34 @@ fun AppDrawerContent(
                 icon = AppIcons.Languages,
                 label = "Language packs",
                 trailing = packCount?.takeIf { it > 0 }?.toString(),
-                onClick = { onClose(); onOpenLanguagePacks() }
+                onClick = { Analytics.log("drawer_item_tapped", "item" to "language_packs"); onClose(); onOpenLanguagePacks() }
             )
             DrawerRow(
                 icon = AppIcons.HardDrive,
                 label = "Storage",
-                onClick = { onClose(); onOpenStorage() }
+                onClick = { Analytics.log("drawer_item_tapped", "item" to "storage"); onClose(); onOpenStorage() }
             )
 
             SectionLabel("More")
             DrawerRow(
                 icon = AppIcons.Sparkles,
                 label = "How it works",
-                onClick = { showHowItWorks = true }
+                onClick = { Analytics.log("drawer_item_tapped", "item" to "how_it_works"); showHowItWorks = true }
             )
             DrawerRow(
                 icon = AppIcons.Share,
                 label = "Share the app",
-                onClick = { onClose(); shareApp(context) }
+                onClick = { Analytics.log("drawer_item_tapped", "item" to "share_app"); onClose(); shareApp(context) }
             )
             DrawerRow(
                 icon = AppIcons.Star,
                 label = "Rate on Play Store",
-                onClick = { onClose(); openStorePage(context) }
+                onClick = { Analytics.log("drawer_item_tapped", "item" to "rate_app"); onClose(); openStorePage(context) }
             )
             DrawerRow(
                 icon = AppIcons.Info,
                 label = "About",
-                onClick = { showAbout = true }
+                onClick = { Analytics.log("drawer_item_tapped", "item" to "about"); showAbout = true }
             )
             Spacer(modifier = Modifier.height(12.dp))
         }
@@ -403,8 +404,9 @@ private fun AboutDialog(version: String, onDismiss: () -> Unit) {
         Text(text = "Version $version", style = MaterialTheme.typography.bodySmall, color = TextMuted)
         Spacer(modifier = Modifier.height(14.dp))
         Text(
-            text = "Captions are made on your phone. Your videos and audio are never uploaded. " +
-                "The internet is used only to download a language pack.",
+            text = "Captions are made on your phone. Your videos, audio and captions are never uploaded. " +
+                "The internet is used to download language packs and to send anonymous usage statistics, " +
+                "such as which screens and features are opened.",
             style = MaterialTheme.typography.bodyMedium,
             color = TextMuted
         )

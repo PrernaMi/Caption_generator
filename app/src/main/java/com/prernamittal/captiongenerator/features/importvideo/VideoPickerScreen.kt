@@ -3,7 +3,6 @@ package com.prernamittal.captiongenerator.features.importvideo
 import com.prernamittal.captiongenerator.core.theme.DangerSoft
 import com.prernamittal.captiongenerator.core.theme.AccentOnDark
 import com.prernamittal.captiongenerator.core.theme.GlobalBackground
-import com.prernamittal.captiongenerator.core.theme.ButtonFill
 import com.prernamittal.captiongenerator.core.theme.SecondaryButton
 import com.prernamittal.captiongenerator.core.theme.StudioDialog
 import com.prernamittal.captiongenerator.core.theme.StudioConfirmDialog
@@ -24,7 +23,6 @@ import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,9 +41,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,20 +50,17 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.border
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -76,17 +69,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.prernamittal.captiongenerator.R
 import com.prernamittal.captiongenerator.core.theme.AppIcons
-import com.prernamittal.captiongenerator.core.theme.DangerRed
 import com.prernamittal.captiongenerator.core.theme.OutlineSubtle
 import com.prernamittal.captiongenerator.core.theme.PrimaryButton
-import com.prernamittal.captiongenerator.core.theme.PrimaryButtonColor
 import com.prernamittal.captiongenerator.core.theme.StudioCard
 import com.prernamittal.captiongenerator.core.theme.SurfaceRaised
-import com.prernamittal.captiongenerator.core.theme.TextAndIconWhite
-import com.prernamittal.captiongenerator.core.theme.TextFaint
 import com.prernamittal.captiongenerator.core.theme.VnBackground
 import com.prernamittal.captiongenerator.core.theme.VnPrimaryViolet
-import com.prernamittal.captiongenerator.core.theme.VnSurface
 import com.prernamittal.captiongenerator.core.theme.VnSurfaceElevated
 import com.prernamittal.captiongenerator.core.theme.VnTextPrimary
 import com.prernamittal.captiongenerator.core.theme.VnTextSecondary
@@ -343,7 +331,14 @@ private fun ImportCard(onImport: () -> Unit) {
                     )
                 }
                 Spacer(modifier = Modifier.width(14.dp))
-                CaptionedFramePicture(modifier = Modifier.size(width = 68.dp, height = 96.dp))
+                Image(
+                    painter = painterResource(R.drawable.app_icon),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(68.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .border(1.dp, OutlineSubtle, RoundedCornerShape(16.dp))
+                )
             }
             Spacer(modifier = Modifier.height(16.dp))
             PrimaryButton(
@@ -361,49 +356,6 @@ private fun ImportCard(onImport: () -> Unit) {
                 modifier = Modifier.fillMaxWidth()
             )
         }
-    }
-}
-
-/** Small drawing of a vertical video with two caption lines, one word highlighted. */
-@Composable
-private fun CaptionedFramePicture(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        val line = 1.5.dp.toPx()
-        val corner = CornerRadius(12.dp.toPx())
-        drawRoundRect(color = SurfaceRaised, cornerRadius = corner)
-        drawRoundRect(color = OutlineSubtle, cornerRadius = corner, style = Stroke(line))
-
-        // Play mark in the middle of the frame
-        val centre = Offset(size.width / 2f, size.height * 0.36f)
-        val half = 7.dp.toPx()
-        drawPath(
-            path = Path().apply {
-                moveTo(centre.x - half * 0.7f, centre.y - half)
-                lineTo(centre.x + half, centre.y)
-                lineTo(centre.x - half * 0.7f, centre.y + half)
-                close()
-            },
-            color = TextFaint
-        )
-
-        val barHeight = 6.dp.toPx()
-        val barCorner = CornerRadius(barHeight / 2f)
-        val left = size.width * 0.16f
-        val firstY = size.height * 0.66f
-        val secondY = firstY + barHeight * 1.9f
-        drawRoundRect(TextAndIconWhite, Offset(left, firstY), Size(size.width * 0.30f, barHeight), barCorner)
-        drawRoundRect(
-            PrimaryButtonColor,
-            Offset(left + size.width * 0.35f, firstY),
-            Size(size.width * 0.33f, barHeight),
-            barCorner
-        )
-        drawRoundRect(
-            TextAndIconWhite,
-            Offset(size.width * 0.26f, secondY),
-            Size(size.width * 0.48f, barHeight),
-            barCorner
-        )
     }
 }
 

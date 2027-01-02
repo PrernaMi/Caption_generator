@@ -1,6 +1,10 @@
 package com.prernamittal.captiongenerator.features.editor
 
 import androidx.compose.foundation.background
+import com.prernamittal.captiongenerator.core.theme.OutlineSubtle
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import com.prernamittal.captiongenerator.core.theme.AccentOnDark
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,7 +56,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import com.prernamittal.captiongenerator.core.theme.AppIcons
-import com.prernamittal.captiongenerator.core.theme.PrimaryButtonColor
 import com.prernamittal.captiongenerator.core.theme.SecondaryButton
 import com.prernamittal.captiongenerator.core.theme.SurfaceRaised
 import com.prernamittal.captiongenerator.domain.models.FrameSize
@@ -282,37 +285,57 @@ private fun DoneContent(
     val pictureShape = RoundedCornerShape(16.dp)
 
     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        // The tick sits half over the bottom edge of the picture
-        Box(contentAlignment = Alignment.BottomCenter) {
+        // The finished video, with a play mark on it: a tap plays it
+        Box(
+            modifier = Modifier
+                .then(
+                    if (aspect < 1f) Modifier.height(200.dp).aspectRatio(aspect, matchHeightConstraintsFirst = true)
+                    else Modifier.width(240.dp).aspectRatio(aspect)
+                )
+                .clip(pictureShape)
+                .background(SurfaceRaised)
+                .border(1.dp, OutlineSubtle, pictureShape)
+                .clickable(onClickLabel = "Play the video", onClick = onPlay),
+            contentAlignment = Alignment.Center
+        ) {
+            VideoThumbnail(videoUri = videoUri)
             Box(
                 modifier = Modifier
-                    .padding(bottom = 20.dp)
-                    .then(
-                        if (aspect < 1f) Modifier.height(180.dp).aspectRatio(aspect, matchHeightConstraintsFirst = true)
-                        else Modifier.width(220.dp).aspectRatio(aspect)
-                    )
-                    .clip(pictureShape)
-                    .background(SurfaceRaised),
-                contentAlignment = Alignment.Center
-            ) {
-                VideoThumbnail(videoUri = videoUri)
-            }
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
-                    .background(PrimaryButtonColor),
+                    .background(Color.Black.copy(alpha = 0.5f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = AppIcons.Check,
+                    imageVector = AppIcons.Play,
                     contentDescription = null,
                     tint = TextAndIconWhite,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
         Spacer(modifier = Modifier.height(14.dp))
+        Row(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(AccentOnDark.copy(alpha = 0.14f))
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = AppIcons.CircleCheck,
+                contentDescription = null,
+                tint = AccentOnDark,
+                modifier = Modifier.size(14.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = "Saved to gallery",
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = AccentOnDark
+            )
+        }
+        Spacer(modifier = Modifier.height(10.dp))
         Text(
             text = "Your video is ready",
             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
@@ -321,19 +344,24 @@ private fun DoneContent(
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = buildString {
-                append("Saved to gallery, ${frame.width} × ${frame.height}")
-                if (fileBytes > 0) append(", ${formatMegabytes(fileBytes)}")
+                append("${frame.width} × ${frame.height}")
+                if (fileBytes > 0) append("  ·  ${formatMegabytes(fileBytes)}")
             },
             style = MaterialTheme.typography.bodyMedium,
             color = TextMuted
         )
         Spacer(modifier = Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SecondaryButton(text = "Play", onClick = onPlay, modifier = Modifier.weight(1f))
-            PrimaryButton(text = "Share", onClick = onShare, modifier = Modifier.weight(1f))
+            SecondaryButton(text = "Play", icon = AppIcons.Play, onClick = onPlay, modifier = Modifier.weight(1f))
+            PrimaryButton(text = "Share", icon = AppIcons.Share, onClick = onShare, modifier = Modifier.weight(1f))
         }
         Spacer(modifier = Modifier.height(10.dp))
-        SecondaryButton(text = "Make another", onClick = onMakeAnother, modifier = Modifier.fillMaxWidth())
+        SecondaryButton(
+            text = "Make another",
+            icon = AppIcons.RefreshCw,
+            onClick = onMakeAnother,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 

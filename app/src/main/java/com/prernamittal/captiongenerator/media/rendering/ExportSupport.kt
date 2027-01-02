@@ -26,6 +26,16 @@ object ExportSupport {
                     val type = info.supportedTypes.firstOrNull { it.equals(codec.mimeType, ignoreCase = true) }
                     type?.let { info.getCapabilitiesForType(it).videoCapabilities }
                 }
-                .map { capabilities -> { w: Int, h: Int -> capabilities.isSizeSupported(w, h) } }
+                .map { capabilities ->
+                    { w: Int, h: Int ->
+                        // Encoders that need sides in steps of 16 reject 1080 and still encode it, padded to 1088
+                        capabilities.isSizeSupported(w, h) || capabilities.isSizeSupported(
+                            roundUp(w, capabilities.widthAlignment),
+                            roundUp(h, capabilities.heightAlignment)
+                        )
+                    }
+                }
         }.getOrDefault(emptyList())
+
+    private fun roundUp(value: Int, step: Int): Int = if (step <= 1) value else (value + step - 1) / step * step
 }

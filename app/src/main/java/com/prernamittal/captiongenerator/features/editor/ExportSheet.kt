@@ -1,6 +1,14 @@
 package com.prernamittal.captiongenerator.features.editor
 
 import androidx.compose.foundation.background
+import com.prernamittal.captiongenerator.core.theme.BrandPrimaryLight
+import com.prernamittal.captiongenerator.core.theme.BrandPrimary
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.Canvas
 import com.prernamittal.captiongenerator.core.theme.OutlineSubtle
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.clickable
@@ -285,55 +293,38 @@ private fun DoneContent(
     val pictureShape = RoundedCornerShape(16.dp)
 
     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        // The finished video, with a play mark on it: a tap plays it
-        Box(
-            modifier = Modifier
-                .then(
-                    if (aspect < 1f) Modifier.height(200.dp).aspectRatio(aspect, matchHeightConstraintsFirst = true)
-                    else Modifier.width(240.dp).aspectRatio(aspect)
-                )
-                .clip(pictureShape)
-                .background(SurfaceRaised)
-                .border(1.dp, OutlineSubtle, pictureShape)
-                .clickable(onClickLabel = "Play the video", onClick = onPlay),
-            contentAlignment = Alignment.Center
-        ) {
-            VideoThumbnail(videoUri = videoUri)
+        // The finished video: a tap plays it. The tick sits half over its bottom edge
+        Box(contentAlignment = Alignment.BottomCenter) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.5f)),
+                    .padding(bottom = 22.dp)
+                    .then(
+                        if (aspect < 1f) Modifier.height(200.dp).aspectRatio(aspect, matchHeightConstraintsFirst = true)
+                        else Modifier.width(240.dp).aspectRatio(aspect)
+                    )
+                    .clip(pictureShape)
+                    .background(SurfaceRaised)
+                    .border(1.dp, OutlineSubtle, pictureShape)
+                    .clickable(onClickLabel = "Play the video", onClick = onPlay),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = AppIcons.Play,
-                    contentDescription = null,
-                    tint = TextAndIconWhite,
-                    modifier = Modifier.size(20.dp)
-                )
+                VideoThumbnail(videoUri = videoUri)
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.5f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = AppIcons.Play,
+                        contentDescription = null,
+                        tint = TextAndIconWhite,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
-        }
-        Spacer(modifier = Modifier.height(14.dp))
-        Row(
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(AccentOnDark.copy(alpha = 0.14f))
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = AppIcons.CircleCheck,
-                contentDescription = null,
-                tint = AccentOnDark,
-                modifier = Modifier.size(14.dp)
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = "Saved to gallery",
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = AccentOnDark
-            )
+            DoneTick()
         }
         Spacer(modifier = Modifier.height(10.dp))
         Text(
@@ -344,7 +335,7 @@ private fun DoneContent(
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = buildString {
-                append("${frame.width} × ${frame.height}")
+                append("Saved to gallery  ·  ${frame.width} × ${frame.height}")
                 if (fileBytes > 0) append("  ·  ${formatMegabytes(fileBytes)}")
             },
             style = MaterialTheme.typography.bodyMedium,
@@ -362,6 +353,34 @@ private fun DoneContent(
             onClick = onMakeAnother,
             modifier = Modifier.fillMaxWidth()
         )
+    }
+}
+
+/** Success mark: a bold tick on a brand-coloured disc, ringed in the sheet colour so it reads as cut into the picture. */
+@Composable
+private fun DoneTick() {
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(GlobalBackground)
+            .padding(4.dp)
+            .clip(CircleShape)
+            .background(Brush.verticalGradient(listOf(BrandPrimaryLight, BrandPrimary))),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.size(18.dp)) {
+            val tick = Path().apply {
+                moveTo(size.width * 0.10f, size.height * 0.54f)
+                lineTo(size.width * 0.39f, size.height * 0.82f)
+                lineTo(size.width * 0.92f, size.height * 0.22f)
+            }
+            drawPath(
+                path = tick,
+                color = Color.White,
+                style = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            )
+        }
     }
 }
 
